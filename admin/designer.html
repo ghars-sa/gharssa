@@ -1644,6 +1644,109 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  setTimeout(draw,1000);
  setInterval(()=>{bar.style.width=wrap.offsetWidth+'px'},1500);
 })();
+/* ---------- تبويبات مثل كانفا: كل شيء في مكانه ---------- */
+(function(){
+ const toolsPanel=document.querySelector('.panel.tools');
+ function pane(name){let s=toolsPanel.querySelector('[data-pane="'+name+'"]');
+  if(!s){s=document.createElement('section');s.dataset.pane=name;s.hidden=true;toolsPanel.appendChild(s)}return s}
+ function addText(str,size,fill,extra={}){
+  const o=txt(str,DW/2-400,DH/2-60,size,fill,{width:800,...extra});
+  add(o,str.slice(0,24));canvas.setActiveObject(o);canvas.requestRenderAll();syncProps();pushHistory();
+  toast('أُضيف النص ✓ — عدّله بالنقر المزدوج')}
+ // تبويب النص
+ const tp=pane('textpane');
+ const combos=[
+  ['رائع','#FF7AC6',90],['مبروك','#FDB515',90],['شكرًا لكم!','#fff',80],['تميّز وإبداع','#0AA4AD',80],
+  ['Glow up','#FF9DE2',84],['ACTION','#3B82F6',84],['BIG AND BOLD','#FDE047',76],['لوحة الشرف','#FDB515',84],
+  ['أبطال غرس','#4ADE80',84],['حفل التكريم','#C084FC',80],['Thank you!','#F87171',80],['JOIN NOW','#E879F9',80],
+  ['صباح الخير','#fff',80],['أهلًا وسهلًا','#7DD3FC',80],['نجاح باهر','#FACC15',84],['إبداع بلا حدود','#34D399',76]];
+ tp.innerHTML='<input class="search" placeholder="البحث عن الخطوط والتركيبات" style="width:100%;padding:12px;border-radius:12px;border:1px solid #383845;background:#1b1b22;color:#fff;margin-bottom:10px">'
+  +'<button class="abtn wide primary" id="addTextBox" style="background:#8B3DFF;border:none;font-size:17px;padding:14px">T&nbsp; إضافة مربع نص</button>'
+  +'<button class="abtn wide" id="magicWriteBtn">✨ الكتابة السحرية</button>'
+  +'<h3 class="sub">أنماط النصوص الافتراضية</h3>'
+  +'<button class="abtn wide" data-t="h" style="font-size:30px;padding:16px">إضافة عنوان</button>'
+  +'<button class="abtn wide" data-t="sub" style="font-size:22px;padding:13px">إضافة عنوان فرعي</button>'
+  +'<button class="abtn wide" data-t="body" style="font-size:16px;padding:11px">إضافة نص تكميلي قصير</button>'
+  +'<h3 class="sub">تشكيلات الخطوط</h3><div class="grid2" id="textCombos"></div>';
+ tp.querySelector('#addTextBox').onclick=()=>addText('اكتب نصك هنا',64,'#283370');
+ tp.querySelector('#magicWriteBtn').onclick=()=>magicWrite();
+ tp.querySelector('[data-t="h"]').onclick=()=>addText('إضافة عنوان',96,'#283370');
+ tp.querySelector('[data-t="sub"]').onclick=()=>addText('إضافة عنوان فرعي',56,'#283370',{weight:500});
+ tp.querySelector('[data-t="body"]').onclick=()=>addText('إضافة نص تكميلي قصير',36,'#4A5488',{weight:500});
+ const cg=tp.querySelector('#textCombos');
+ combos.forEach(([t,c,sz])=>{
+  const b=document.createElement('button');
+  b.style.cssText='background:#26262f;border:1px solid #33333f;border-radius:14px;padding:22px 6px;cursor:pointer;'
+   +'color:'+c+';font-family:inherit;font-weight:800;font-size:24px;min-height:92px';
+  b.textContent=t;b.title='إضافة «'+t+'»';
+  b.onclick=()=>addText(t,sz,c);
+  cg.appendChild(b)});
+ // تبويب العناصر: أشكال فقط
+ const ep=pane('elementspane');
+ function poly(points,name){return ()=>{const o=new fabric.Polygon(points.map(p=>({x:p[0],y:p[1]})),
+   {left:DW/2-110,top:DH/2-110,fill:'#D9DEE8'});add(o,name);syncProps()}}
+ function shapeBtn(label,fn,svg){
+  const b=document.createElement('button');
+  b.style.cssText='background:#26262f;border:1px solid #33333f;border-radius:12px;padding:14px;cursor:pointer;color:#E8EAF4';
+  b.innerHTML=svg;b.title=label;b.onclick=fn;return b}
+ const S={
+  rect:'<svg width="44" height="44"><rect x="4" y="4" width="36" height="36" fill="currentColor"/></svg>',
+  rrect:'<svg width="44" height="44"><rect x="4" y="4" width="36" height="36" rx="10" fill="currentColor"/></svg>',
+  circle:'<svg width="44" height="44"><circle cx="22" cy="22" r="18" fill="currentColor"/></svg>',
+  tri:'<svg width="44" height="44"><path d="M22 5 L41 39 L3 39 Z" fill="currentColor"/></svg>',
+  diamond:'<svg width="44" height="44"><path d="M22 3 L41 22 L22 41 L3 22 Z" fill="currentColor"/></svg>',
+  penta:'<svg width="44" height="44"><path d="M22 3 L41 17 L34 40 L10 40 L3 17 Z" fill="currentColor"/></svg>',
+  hexa:'<svg width="44" height="44"><path d="M13 4 L31 4 L41 22 L31 40 L13 40 L3 22 Z" fill="currentColor"/></svg>',
+  star:'<svg width="44" height="44"><path d="M22 3 L27 17 L42 17 L30 26 L34 41 L22 32 L10 41 L14 26 L2 17 L17 17 Z" fill="currentColor"/></svg>',
+  heart:'<svg width="44" height="44"><path d="M22 40 C6 28 3 18 8 11 C13 5 20 8 22 14 C24 8 31 5 36 11 C41 18 38 28 22 40Z" fill="currentColor"/></svg>',
+  arrowR:'<svg width="44" height="44"><path d="M4 17 H28 V8 L42 22 L28 36 V27 H4 Z" fill="currentColor"/></svg>',
+  arrowL:'<svg width="44" height="44"><path d="M40 17 H16 V8 L2 22 L16 36 V27 H40 Z" fill="currentColor"/></svg>',
+  arrowU:'<svg width="44" height="44"><path d="M17 40 V16 H8 L22 2 L36 16 H27 V40 Z" fill="currentColor"/></svg>',
+  arrowD:'<svg width="44" height="44"><path d="M17 4 V28 H8 L22 42 L36 28 H27 V4 Z" fill="currentColor"/></svg>',
+  bubble:'<svg width="44" height="44"><path d="M6 6 H38 V30 H20 L10 40 V30 H6 Z" fill="currentColor"/></svg>',
+  banner:'<svg width="44" height="44"><path d="M8 4 H36 V40 L22 32 L8 40 Z" fill="currentColor"/></svg>',
+  cloud:'<svg width="44" height="44"><path d="M14 36 a8 8 0 1 1 2-15 a11 11 0 0 1 21 3 a7 7 0 1 1-2 12 Z" fill="currentColor"/></svg>',
+  line:'<svg width="44" height="44"><rect x="3" y="20" width="38" height="4" fill="currentColor"/></svg>',
+  plus:'<svg width="44" height="44"><path d="M17 4 H27 V17 H40 V27 H27 V40 H17 V27 H4 V17 H17 Z" fill="currentColor"/></svg>'};
+ const cats=[
+  ['الأشكال الأساسية',[
+   ['مستطيل',()=>add(rect(DW/2-140,DH/2-100,280,200,'#D9DEE8',{rx:4}),'مستطيل'),S.rect],
+   ['مدوّر',()=>add(rect(DW/2-140,DH/2-100,280,200,'#D9DEE8',{rx:36}),'مستطيل مدوّر'),S.rrect],
+   ['دائرة',()=>add(new fabric.Circle({left:DW/2-110,top:DH/2-110,radius:110,fill:'#D9DEE8'}),'دائرة'),S.circle],
+   ['مثلث',poly([[110,0],[220,200],[0,200]],'مثلث'),S.tri],
+   ['معيّن',poly([[110,0],[220,110],[110,220],[0,110]],'معيّن'),S.diamond],
+   ['زائد',poly([[80,0],[140,0],[140,80],[220,80],[220,140],[140,140],[140,220],[80,220],[80,140],[0,140],[0,80],[80,80]],'زائد'),S.plus]]],
+  ['المضلعات',[
+   ['خماسي',poly([[110,0],[215,80],[175,210],[45,210],[5,80]],'خماسي'),S.penta],
+   ['سداسي',poly([[60,0],[160,0],[220,110],[160,220],[60,220],[0,110]],'سداسي'),S.hexa]]],
+  ['النجوم والقلوب',[
+   ['نجمة',poly([[110,0],[138,78],[220,80],[155,132],[178,215],[110,165],[42,215],[65,132],[0,80],[82,78]],'نجمة'),S.star],
+   ['قلب',()=>add(new fabric.Path('M110 200 C30 140 15 90 40 55 C65 22 105 35 110 70 C115 35 155 22 180 55 C205 90 190 140 110 200Z',
+     {left:DW/2-110,top:DH/2-110,fill:'#DE4A52'}),'قلب'),S.heart],
+   ['سحابة',()=>add(new fabric.Path('M60 180 a45 45 0 1 1 12-88 a60 60 0 0 1 115 18 a40 40 0 1 1-12 70Z',
+     {left:DW/2-110,top:DH/2-110,fill:'#D9DEE8'}),'سحابة'),S.cloud]]],
+  ['الأسهم',[
+   ['سهم يمين',poly([[0,80],[140,80],[140,30],[220,110],[140,190],[140,140],[0,140]],'سهم'),S.arrowR],
+   ['سهم يسار',poly([[220,80],[80,80],[80,30],[0,110],[80,190],[80,140],[220,140]],'سهم'),S.arrowL],
+   ['سهم أعلى',poly([[80,220],[80,80],[30,80],[110,0],[190,80],[140,80],[140,220]],'سهم'),S.arrowU],
+   ['سهم أسفل',poly([[80,0],[80,140],[30,140],[110,220],[190,140],[140,140],[140,0]],'سهم'),S.arrowD]]],
+  ['فقاعات وبانرات وخطوط',[
+   ['فقاعة كلام',poly([[0,0],[220,0],[220,150],[110,150],[50,220],[50,150],[0,150]],'فقاعة كلام'),S.bubble],
+   ['بانر',poly([[30,0],[190,0],[190,220],[110,175],[30,220]],'بانر'),S.banner],
+   ['خط',()=>add(rect(DW/2-200,DH/2-4,400,8,'#283370',{rx:4}),'خط'),S.line]]]];
+ ep.innerHTML='<input class="search" placeholder="البحث عن عناصر" style="width:100%;padding:12px;border-radius:12px;border:1px solid #383845;background:#1b1b22;color:#fff">';
+ cats.forEach(([title,items])=>{
+  const h=document.createElement('h3');h.className='sub';h.textContent=title;ep.appendChild(h);
+  const g=document.createElement('div');g.className='grid2';
+  g.style.gridTemplateColumns='repeat(3,1fr)';
+  items.forEach(([label,fn,svg])=>g.appendChild(shapeBtn(label,fn,svg)));
+  ep.appendChild(g)});
+ // إعادة ربط شريط الأيقونات: كل تبويب في مكانه
+ const MAP=['templates','elementspane','textpane','brand','images','apps','projects','apps','apps','props'];
+ document.querySelectorAll('.rail button').forEach((b,i)=>{
+  b.onclick=()=>{document.querySelectorAll('.rail button').forEach(x=>x.classList.toggle('on',x===b));
+   showPane(MAP[i]||'elementspane')}});
+})();
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
