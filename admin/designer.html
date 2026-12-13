@@ -313,7 +313,7 @@ const $=s=>document.querySelector(s);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 const NAVY='#283370',SKY='#0AA4AD',GOLD='#FDB515',RED='#DE4A52';
 let DW=1920,DH=1080,zoom=1;
-const canvas=new fabric.Canvas('cv',{width:DW,height:DH,preserveObjectStacking:true,backgroundColor:'#283370'});
+const canvas=new fabric.Canvas('cv',{width:DW,height:DH,preserveObjectStacking:true,backgroundColor:'#283370',selection:true,selectionFullyContained:true});
 fabric.Object.prototype.set({cornerColor:SKY,cornerStrokeColor:'#fff',borderColor:SKY,cornerSize:16,transparentCorners:false,padding:4});
 const FONT='Ruqiaround';
 let uid=1;
@@ -967,11 +967,11 @@ function commentObject(){const o=active();if(!o){toast('حدّد عنصرًا أ
 function linkObject(){const o=active();if(!o){toast('حدّد عنصرًا أولًا');return}
  const c=prompt('رابط العنصر (يُحفظ مع التصميم):',o._link||'https://');
  if(c!==null){o._link=c;pushHistory();toast('حُفظ الرابط 🔗')}}
-function groupObject(){const o=active();if(!o){toast('حدّد عناصر أولًا (Shift+نقر لتحديد أكثر من عنصر)');return}
+function groupObject(){const o=active();if(!o){toast('حدّد عناصر أولًا بسحب الماوس حولها أو Shift+نقر');return}
  if(o.type==='activeSelection'){const g=o.toGroup();nameObj(g,'مكوّن');
   canvas.setActiveObject(g);canvas.requestRenderAll();pushHistory();syncProps();toast('أُنشئ مكوّن ✓')}
  else if(o.type==='group'){o.toActiveSelection();canvas.requestRenderAll();pushHistory();syncProps();toast('فُكّ المكوّن')}
- else toast('حدّد أكثر من عنصر بـ Shift+نقر لإنشاء مكوّن')}
+ else toast('حدّد أكثر من عنصر بسحب الماوس حولها أو Shift+نقر للتجميع')}
 function alignObject(where){const o=active();if(!o){toast('حدّد عنصرًا أولًا');return}
  const w=o.getScaledWidth(),h=o.getScaledHeight();
  if(where==='left')o.left=0;else if(where==='centerX')o.left=(DW-w)/2;else if(where==='right')o.left=DW-w;
@@ -1024,6 +1024,8 @@ function buildMenu(){
    ['يمين','',()=>alignObject('right')],['أعلى','',()=>alignObject('top')],
    ['إلى الوسط','',()=>alignObject('centerY')],['أسفل','',()=>alignObject('bottom')]]),
   sep(),
+  mi('تجميع العناصر','Ctrl+G',groupObject),
+  mi('فك التجميع','Ctrl+Shift+G',groupObject),
   mi('إنشاء مكون','Ctrl+Alt+K',groupObject),
   mi('كتابة تعليق','Ctrl+Alt+N',commentObject),
   mi('إغلاق','',null,[
@@ -1062,6 +1064,7 @@ document.addEventListener('keydown',e=>{
  if(mod&&alt&&e.code==='KeyC'){e.preventDefault();copyStyle()}
  else if(mod&&alt&&e.code==='KeyK'){e.preventDefault();groupObject()}
  else if(mod&&alt&&e.code==='KeyN'){e.preventDefault();commentObject()}
+ else if(mod&&e.code==='KeyG'){e.preventDefault();groupObject()}
  else if(mod&&e.code==='KeyC'){e.preventDefault();copyObject()}
  else if(mod&&e.code==='KeyV'){e.preventDefault();if(!pasteStyle())pasteObject()}
  else if(mod&&e.code==='KeyK'){e.preventDefault();linkObject()}
