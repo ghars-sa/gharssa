@@ -106,6 +106,30 @@ label.f input,label.f select,.panel textarea{background:#26262f;color:#f2f2f5;bo
 @media(max-width:1100px){.main{grid-template-columns:250px minmax(0,1fr) 240px 72px}}
 @media(max-width:820px){.main{grid-template-columns:1fr}.rail{flex-direction:row;order:-2}}
 </style>
+<style>
+/* الشكل الفاتح */
+body.light{background:#EEF3F8}
+body.light .top{background:linear-gradient(135deg,#283370,#0AA4AD)}
+body.light .panel{background:#fff;color:#283370}
+body.light .panel .help{color:#4a5488}
+body.light .abtn,body.light .ptabs button,body.light .layer{background:#fff;color:#283370;border-color:#D9E2EE}
+body.light .abtn:hover{color:#0AA4AD}
+body.light label.f input,body.light label.f select,body.light .panel textarea{background:#fff;color:#283370;border-color:#D9E2EE}
+body.light .stickers button{background:#EEF3F8;border-color:#D9E2EE}
+body.light .layer.sel{background:#EEF3F8}
+body.light .stage{background:#EEF3F8}
+body.light .rail{background:#fff;border-inline-start:1px solid #D9E2EE}
+body.light .rail button{color:#4a5488}
+body.light .rail button:hover,body.light .rail button.on{background:#EEF3F8;color:#283370}
+body.light .ctxbar,body.light .floatbar{background:#283370}
+body.light .ctxmenu{background:#fff;color:#283370;box-shadow:0 22px 55px rgba(40,51,112,.3)}
+body.light .ctxmenu .mi:hover{background:#EEF3F8}
+body.light .ctxmenu .mi .kbd{background:#EEF3F8;color:#4a5488}
+body.light .ctxmenu .sep{background:#D9E2EE}
+body.light .ctxmenu .sub{background:#fff;box-shadow:0 22px 55px rgba(40,51,112,.3)}
+body.light .bottombar{color:#283370}
+body.light .addpage{background:#fff;color:#283370;border-color:#D9E2EE}
+</style>
 </head>
 <body>
 <div class="toast" id="toast"></div>
@@ -136,6 +160,7 @@ label.f input,label.f select,.panel textarea{background:#26262f;color:#f2f2f5;bo
  <button class="tbtn" id="saveDesign">💾 حفظ القالب</button>
  <select id="savedDesigns" aria-label="قوالبي المحفوظة"><option value="">قوالبي المحفوظة…</option></select>
  <button class="tbtn gold" id="exportPng">⬇ تحميل PNG</button>
+ <button class="tbtn" id="themeToggle" title="تبديل الشكل الداكن والفاتح">☀️ فاتح</button>
  <a class="tbtn" href="./" style="text-decoration:none">الكنترول</a>
 </header>
 <div class="main">
@@ -1263,6 +1288,15 @@ function renderThumbs(){
 const _pageLabel=pageLabel;
 pageLabel=function(){_pageLabel();renderThumbs()};
 setTimeout(renderThumbs,900);
+
+
+/* ---------- الشكل الداكن والفاتح ---------- */
+function applyTheme(light){
+ document.body.classList.toggle('light',light);
+ $('#themeToggle').textContent=light?'🌙 داكن':'☀️ فاتح';
+ try{localStorage.setItem('ghars_designer_theme',light?'light':'dark')}catch(e){}}
+$('#themeToggle').onclick=()=>applyTheme(!document.body.classList.contains('light'));
+try{applyTheme(localStorage.getItem('ghars_designer_theme')==='light')}catch(e){}
 
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
