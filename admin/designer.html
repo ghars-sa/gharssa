@@ -860,7 +860,7 @@ const CTX=[['تعديل',()=>{const o=active();if(o&&(o.type==='textbox'||o.type
  ['إضافة حركة',()=>toast('الحركة تُحفظ كخاصية للعنصر عند التصدير كفيديو — قريبًا')],
  ['الموضع',()=>showCtxMenuAtCenter('layer')],['النمط',()=>copyStyle()]];
 CTX.forEach(([label,fn],i)=>{
- if(i===2){const c=document.createElement('input');c.type='color';c.value='#FDB515';c.title='لون العنصر';
+ if(i===2){const c=document.createElement('input');c.type='color';c.value='#FDB515';c.title='لون العنصر';c.id='ctxColor';
   c.oninput=e=>upd(o=>o.set('fill',e.target.value));c.onchange=()=>pushHistory();$('#ctxbar').appendChild(c)}
  const b=document.createElement('button');b.textContent=label;b.onclick=fn;$('#ctxbar').appendChild(b)});
 
@@ -1353,6 +1353,19 @@ try{applyTheme(localStorage.getItem('ghars_designer_theme')==='light')}catch(e){
  fold.append(btn,drop);
  top.appendChild(fold);
 })();
+
+/* لون الشريط العلوي يتبع لون العنصر المحدد */
+function syncCtxColor(){
+ const o=active(),c=$('#ctxColor');if(!c)return;
+ if(!o)return;
+ let col=null;
+ if(typeof o.fill==='string'&&o.fill.startsWith('#'))col=o.fill;
+ else if(o.fill&&o.fill.colorStops&&o.fill.colorStops.length)col=o.fill.colorStops[0].color;
+ if(col&&/^#[0-9a-fA-F]{6}$/.test(col))c.value=col;}
+canvas.on('selection:created',syncCtxColor);
+canvas.on('selection:updated',syncCtxColor);
+canvas.on('object:modified',syncCtxColor);
+
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
