@@ -140,6 +140,14 @@ td.sc{font-weight:700;white-space:nowrap;padding:0 10px}
 .evtotal .n{background:var(--grad);color:#fff;border-radius:999px;padding:6px 22px}
 .evnotes{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;color:inherit;resize:vertical}
 .evmsg{font-weight:700;min-height:26px;margin-top:8px}
+.evwit{border:2px solid var(--line);background:#fff;color:var(--soft);border-radius:12px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.evwit.has{border-color:var(--sky);color:var(--sky);background:var(--mist)}
+.evmodal{position:fixed;inset:0;background:rgba(20,40,50,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:60}
+.evmodal[hidden]{display:none}
+.evbox{background:#fff;border-radius:18px;padding:20px;max-width:520px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.evbox h3{margin:0 0 4px}
+.evbox textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;color:inherit;resize:vertical;margin-top:10px}
+.evbox .acts{display:flex;gap:10px;margin-top:14px;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -234,17 +242,31 @@ async function openEval(host){
  </div>
  <div class="evprog" id="evProg"></div>
  <div id="evForm" hidden>
-  ${items.map((it,i)=>`<div class="evrow"><span class="evlab">${i+1}. ${esc(it.label)}</span><span class="evmax">الدرجة العليا ${it.max}</span><select data-ev="${i}" aria-label="درجة ${esc(it.label)}"><option value="">اختر</option>${Array.from({length:it.max+1},(_,v)=>`<option value="${v}">${v}</option>`).join('')}</select></div>`).join('')}
+  ${items.map((it,i)=>`<div class="evrow"><span class="evlab">${i+1}. ${esc(it.label)}</span><span class="evmax">الدرجة العليا ${it.max}</span><select data-ev="${i}" aria-label="درجة ${esc(it.label)}"><option value="">اختر</option>${Array.from({length:it.max+1},(_,v)=>`<option value="${v}">${v}</option>`).join('')}</select><button type="button" class="evwit" data-wit="${i}" aria-label="شاهد ${esc(it.label)}">الشاهد</button></div>`).join('')}
   <div class="evtotal"><span>المجموع</span><span class="n" id="evTotal">٠ / 100</span><span id="evDone" style="font-size:15px;color:var(--soft)"></span></div>
   <label style="font-weight:700">ملاحظات<textarea class="evnotes" id="evNotes" rows="3" placeholder="ملاحظات المشرف الإداري (اختياري)"></textarea></label>
   <div style="margin-top:14px"><button class="btn" id="evSave">حفظ التقييم</button></div>
   <div class="evmsg" id="evMsg" role="alert"></div>
- </div></div>`;
+ </div>
+ <div class="evmodal" id="evModal" hidden><div class="evbox" role="dialog" aria-modal="true" aria-labelledby="evModalT">
+  <h3 id="evModalT">الشاهد</h3><p class="legend" id="evModalItem" style="margin:0"></p>
+  <textarea id="evModalText" rows="4" maxlength="500" placeholder="اكتب الشاهد أو سبب التقييم لهذا البند (اختياري)"></textarea>
+  <div class="acts"><button type="button" class="btn" id="evModalSave">حفظ الشاهد</button><button type="button" class="btn g" id="evModalCancel">إلغاء</button></div>
+ </div></div></div>`;
  const P=host.querySelector('#evPeriod'),T=host.querySelector('#evTeacher'),F=host.querySelector('#evForm'),
        sels=[...host.querySelectorAll('[data-ev]')],tot=host.querySelector('#evTotal'),
        done=host.querySelector('#evDone'),notes=host.querySelector('#evNotes'),
        save=host.querySelector('#evSave'),msg=host.querySelector('#evMsg'),prog=host.querySelector('#evProg');
  const AR=n=>String(n).replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[c]);
+ const witBtns=[...host.querySelectorAll('[data-wit]')],modal=host.querySelector('#evModal'),
+       mItem=host.querySelector('#evModalItem'),mText=host.querySelector('#evModalText');
+ let evidences=items.map(()=>'');let witIdx=-1;
+ const paintWit=()=>witBtns.forEach((b,i)=>{const has=!!(evidences[i]&&evidences[i].trim());b.classList.toggle('has',has);b.textContent=has?'الشاهد ✓':'الشاهد';b.title=has?evidences[i]:'إضافة شاهد أو سبب التقييم'});
+ const closeModal=()=>{modal.hidden=true;witIdx=-1};
+ witBtns.forEach(b=>b.onclick=()=>{witIdx=+b.dataset.wit;mItem.textContent=items[witIdx].label;mText.value=evidences[witIdx]||'';modal.hidden=false;mText.focus()});
+ host.querySelector('#evModalSave').onclick=()=>{if(witIdx>=0)evidences[witIdx]=mText.value.trim();paintWit();closeModal()};
+ host.querySelector('#evModalCancel').onclick=closeModal;
+ modal.onclick=e=>{if(e.target===modal)closeModal()};
  const find=()=>evals.find(e=>e.period===P.value&&e.teacher===T.value);
  const paintProg=()=>{const n=evals.filter(e=>e.period===P.value).length;prog.textContent='تم تقييم '+AR(n)+' من '+AR(teachers.length)+' معلمين في '+P.value};
  const paintTot=()=>{const vals=sels.map(s=>s.value);const filled=vals.filter(v=>v!=='').length;
@@ -255,6 +277,7 @@ async function openEval(host){
    F.hidden=false;const ex=find();
    sels.forEach((s,i)=>s.value=ex&&ex.scores&&ex.scores[i]!=null?String(ex.scores[i]):'');
    notes.value=ex?ex.notes||'':'';
+   evidences=items.map((_,i)=>ex&&ex.evidences?ex.evidences[i]||'':'');paintWit();
    save.textContent=ex?'تحديث التقييم':'حفظ التقييم';
    msg.style.color='var(--soft)';msg.textContent=ex?'يوجد تقييم محفوظ لهذا المعلم في هذه الفترة'+(ex.updated?' — آخر تحديث '+ex.updated:''):'';
    paintTot()};
@@ -263,7 +286,7 @@ async function openEval(host){
    if(!T.value){msg.textContent='اختر المعلم أولًا';return}
    if(sels.some(s=>s.value==='')){msg.textContent='أدخل درجة كل البنود قبل الحفظ';return}
    save.disabled=true;msg.style.color='var(--soft)';msg.textContent='جارٍ الحفظ...';
-   try{const r=await api('eval.save',{period:P.value,teacher:T.value,scores:sels.map(s=>+s.value),notes:notes.value.trim()});
+   try{const r=await api('eval.save',{period:P.value,teacher:T.value,scores:sels.map(s=>+s.value),evidences:evidences.map(v=>(v||'').trim()),notes:notes.value.trim()});
      const ev=r.evaluation;const i=evals.findIndex(e=>e.period===ev.period&&e.teacher===ev.teacher);
      if(i>=0)evals[i]=ev;else evals.push(ev);
      load();msg.style.color='var(--sky)';msg.textContent='✓ تم حفظ تقييم '+ev.teacher+' — المجموع '+AR(ev.total)+' من 100، وانعكس في جدول البيانات';

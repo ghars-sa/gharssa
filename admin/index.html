@@ -655,7 +655,7 @@ const VIEWS={
   ${evs.length?`<div class="tscroll"><table class="lt"><thead><tr><th class="nm">المعلم</th><th>الفترة</th><th>المجموع</th><th>المقيّم</th><th>آخر تحديث</th><th>التفاصيل</th></tr></thead><tbody>
   ${evs.map(e=>`<tr><td class="nm">${esc(e.teacher)}</td><td>${esc(e.period)}</td><td><b>${e.total}</b> / 100</td><td>${esc(e.evaluator||'')}</td><td>${esc(e.updated||'')}</td>
   <td style="text-align:right"><details><summary>البنود والملاحظات</summary><ul style="margin:8px 0;padding-inline-start:18px">
-  ${items.map((it,i)=>`<li>${esc(it.label)}: <b>${e.scores&&e.scores[i]!=null?e.scores[i]:'—'}</b> / ${it.max}</li>`).join('')}
+  ${items.map((it,i)=>`<li>${esc(it.label)}: <b>${e.scores&&e.scores[i]!=null?e.scores[i]:'—'}</b> / ${it.max}${e.evidences&&e.evidences[i]?' — الشاهد: '+esc(e.evidences[i]):''}</li>`).join('')}
   </ul>${e.notes?'<p class="help">ملاحظات: '+esc(e.notes)+'</p>':''}</details></td></tr>`).join('')}
   </tbody></table></div>`:'<p class="help">لا توجد تقييمات محفوظة بعد.</p>'}`},
  settings(P){P.innerHTML=`<h2>الإعدادات</h2><h3 class="sub">مفتاح GitHub</h3><p class="help">إذا انتهت صلاحية المفتاح ألصق مفتاحًا جديدًا هنا. يُحفظ في الخادم فقط.</p><div class="row"><input type="password" id="gt" dir="ltr" placeholder="github_pat_..." style="max-width:360px"><button class="btn" id="gts">حفظ المفتاح</button></div>
