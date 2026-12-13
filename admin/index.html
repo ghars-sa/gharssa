@@ -653,7 +653,7 @@ const VIEWS={
   P.innerHTML=`<h2>تقييم المعلمين</h2>
   <p class="help">نتائج تقييم المشرف الإداري للمعلمين. تنعكس الإجابات أيضًا في ورقة «تقييم المعلمين» في <a href="https://docs.google.com/spreadsheets/d/1kFsnMfXjP1gFBmxafTPhSnPMgFO1-i_qIGcwmTV5JFc/edit" target="_blank" rel="noopener">جدول متابعة_الحروف_غرس</a>. لمنح الصلاحية: «المستخدمون والصلاحيات» ← حساب المشرف الإداري ← فعّل «تقييم المعلمين (المشرف الإداري فقط)».</p>
   ${evs.length?`<div class="tscroll"><table class="lt"><thead><tr><th class="nm">المعلم</th><th>الفترة</th><th>المجموع</th><th>المقيّم</th><th>آخر تحديث</th><th>التفاصيل</th></tr></thead><tbody>
-  ${evs.map(e=>`<tr><td class="nm">${esc(e.teacher)}</td><td>${esc(e.period)}</td><td><b>${e.total}</b> / 100</td><td>${esc(e.evaluator||'')}</td><td>${esc(e.updated||'')}</td>
+  ${evs.map(e=>`<tr><td class="nm">${esc(e.teacher)}</td><td>${esc(e.period)}${e.report?'<br><small>'+esc(e.report)+'</small>':''}${e.date?'<br><small>'+esc(e.date)+'</small>':''}</td><td><b>${e.total}</b> / 100</td><td>${esc(e.evaluator||'')}</td><td>${esc(e.updated||'')}</td>
   <td style="text-align:right"><details><summary>البنود والملاحظات</summary><ul style="margin:8px 0;padding-inline-start:18px">
   ${items.map((it,i)=>`<li>${esc(it.label)}: <b>${e.scores&&e.scores[i]!=null?e.scores[i]:'—'}</b> / ${it.max}${e.evidences&&e.evidences[i]?' — الشاهد: '+esc(e.evidences[i]):''}</li>`).join('')}
   </ul>${e.notes?'<p class="help">ملاحظات: '+esc(e.notes)+'</p>':''}</details></td></tr>`).join('')}
