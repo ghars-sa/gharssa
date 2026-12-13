@@ -11,7 +11,7 @@
 @font-face{font-family:"Ruqiaround";src:url(../assets/fonts/Ruqiaround-Medium.otf) format("opentype");font-weight:500}
 :root{--navy:#283370;--sky:#0AA4AD;--red:#DE4A52;--yellow:#FDB515;--mist:#EEF3F8;--line:#D9E2EE;--soft:#4a5488;--grad:linear-gradient(135deg,#283370,#0AA4AD);--f:"Ruqiaround",Tahoma,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--mist);color:var(--navy);font:500 16px/1.6 var(--f);min-height:100vh}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .brand{background:var(--navy);display:flex;justify-content:center;align-items:center;gap:28px;padding:14px}.brand img{height:46px}.brand .sep{width:2px;height:40px;background:#fff}
 .hero{background:var(--grad);color:#fff;padding:20px 16px;text-align:center}.hero h1{margin:0;font-size:28px}.hero p{margin:4px 0 0;opacity:.9}
 .wrap{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
@@ -126,6 +126,20 @@ td.sc{font-weight:700;white-space:nowrap;padding:0 10px}
 .macts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 @media(max-width:560px){.opts{grid-template-columns:repeat(5,minmax(0,1fr))}.opt{font-size:12px;height:52px}}
 .rem{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:700;font-size:15px;color:var(--soft);margin-top:10px;cursor:pointer}.rem input{width:20px;height:20px;accent-color:var(--sky)}
+
+/* teacher evaluation (administrative supervisor) */
+.evgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+.evgrid label{font-weight:700;display:block}
+.evgrid select{width:100%;margin-top:6px}
+.evprog{background:var(--mist);border-radius:14px;padding:10px 14px;font-weight:700;margin-bottom:14px}
+.evrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.evrow .evlab{flex:1;font-weight:700}
+.evrow .evmax{color:var(--soft);font-size:14px;white-space:nowrap}
+.evrow select{min-width:96px;text-align:center;font-weight:700}
+.evtotal{display:flex;align-items:center;gap:12px;margin:16px 0;font-size:20px;font-weight:700}
+.evtotal .n{background:var(--grad);color:#fff;border-radius:999px;padding:6px 22px}
+.evnotes{width:100%;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;color:inherit;resize:vertical}
+.evmsg{font-weight:700;min-height:26px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -139,7 +153,7 @@ const LIVE='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZ
 const qp=new URLSearchParams(location.search);const API_URL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&qp.get('api')?qp.get('api'):LIVE;
 const $=s=>document.querySelector(s);const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ERR={onlytoday:'يمكنك التحضير لتاريخ اليوم فقط. التحضير والتعديل في الأيام الأخرى للمشرف الطلابي.',manual:'الإرسال التلقائي غير مفعّل',notoken:'لم يُربط حساب تقنيات بعد',attaccess:'لا يمكن فتح جدول التحضير، أبلغ مدير البرنامج',attnohead:'لم أجد عمود «اسم الطالب» في جدول التحضير',attempty:'جدول التحضير فارغ',baddate:'التاريخ غير موجود في الجدول',badpin:'الرمز غير صحيح',locked:'محاولات كثيرة.. انتظر ١٥ دقيقة ثم حاول',auth:'انتهت الجلسة، أدخل الرمز من جديد',forbidden:'ليست لديك صلاحية',moved:'تغيّر ترتيب الطلاب.. حدّث الصفحة'};
+const ERR={onlytoday:'يمكنك التحضير لتاريخ اليوم فقط. التحضير والتعديل في الأيام الأخرى للمشرف الطلابي.',manual:'الإرسال التلقائي غير مفعّل',notoken:'لم يُربط حساب تقنيات بعد',attaccess:'لا يمكن فتح جدول التحضير، أبلغ مدير البرنامج',attnohead:'لم أجد عمود «اسم الطالب» في جدول التحضير',attempty:'جدول التحضير فارغ',baddate:'التاريخ غير موجود في الجدول',badpin:'الرمز غير صحيح',locked:'محاولات كثيرة.. انتظر ١٥ دقيقة ثم حاول',auth:'انتهت الجلسة، أدخل الرمز من جديد',forbidden:'ليست لديك صلاحية',evalbad:'بيانات التقييم غير مكتملة أو غير صحيحة',evalteacher:'اختر معلمًا من القائمة',unknown:'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs',moved:'تغيّر ترتيب الطلاب.. حدّث الصفحة'};
 let TOK='',ME=null,SHEETS=[];try{TOK=sessionStorage.getItem('ghars_ttok')||''}catch(e){}
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast on'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2800)}
 const RETRY=['att.load','att.save','att.absent'];
@@ -164,11 +178,12 @@ async function maybeSendReport(d,s,r){if(!r||!r.notify||typeof drawGharsReport!=
  const x=await api('report.send',{sheet:d.sheet,row:s.row,name:s.name,png:cv.toDataURL('image/png').split(',')[1]});if(x.sent)toast('📧 اكتمل التقييم وأُرسل التقرير لوليّ الأمر')}catch(e){}}
 const canAtt=()=>!!(ME&&ME.perms&&ME.perms.indexOf('attendance')>=0);
 async function logout(){try{await api('logout')}catch(e){}TOK='';try{localStorage.removeItem('ghars_tpin')}catch(e){}try{sessionStorage.removeItem('ghars_ttok')}catch(e){}login()}
-function shell(){if(!canAtt())return grid();
- const both=SHEETS.length>0;let tab='att';try{tab=localStorage.getItem('ghars_ttab')||'att'}catch(e){}if(!both)tab='att';
- $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${both?'<div class="tabs" role="tablist"><button role="tab" data-t="att">التحضير</button><button role="tab" data-t="let">إتقان الحروف</button></div>':''}<div id="tv"></div>`;
+function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);
+ if(!tabs.length)return grid();
+ let tab=tabs[0][0];try{const s=localStorage.getItem('ghars_ttab');if(tabs.some(t=>t[0]===s))tab=s}catch(e){}
+ $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>':''}<div id="tv"></div>`;
  $('#out').onclick=logout;
- const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):grid($('#tv'))};
+ const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='eval'?openEval($('#tv')):grid($('#tv'))};
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));go(tab)}
 async function grid(host){const APP=host||$('#app');if(!SHEETS.length){APP.innerHTML='<div class="card login"><h2>لا يوجد فصل مرتبط بحسابك</h2><p>اطلب من مدير البرنامج ربط فصلك بحسابك.</p></div>';return}
  APP.innerHTML=host?`${SHEETS.length>1?'<div class="bar"><select id="sh"></select></div>':''}<div id="g">جارٍ التحميل...</div>`:`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2>${SHEETS.length>1?'<select id="sh"></select>':''}<button class="btn g" id="out">خروج</button></div><div id="g">جارٍ التحميل...</div>`;
@@ -201,6 +216,61 @@ async function grid(host){const APP=host||$('#app');if(!SHEETS.length){APP.inner
    if(innerWidth<=860)scrollTo(0,0)};
   drawList();if(innerWidth>860&&d.students.length)open(0);else EV.innerHTML='<p style="color:var(--soft)">اختر طالبًا من القائمة لتقييمه</p>'};
  load(SHEETS[0])}
+
+/* ================= تقييم المعلمين (المشرف الإداري) ================= */
+const canEval=()=>!!(ME&&ME.perms&&ME.perms.indexOf('teachereval')>=0);
+async function openEval(host){
+ host.innerHTML='<div class="card"><p>جارٍ تحميل واجهة التقييم...</p></div>';
+ let d;try{d=await api('eval.get')}catch(e){host.innerHTML=`<div class="card login"><h2>تعذّر فتح التقييم</h2><p>${esc(e.msg||'حدث خطأ')}</p></div>`;return}
+ const teachers=d.teachers||[],items=d.items||[];let evals=d.evaluations||[];
+ let hy='';try{hy=String(parseInt(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{year:'numeric'}).format(new Date())))}catch(e){}
+ const terms=['الفصل الأول','الفصل الثاني','الفصل الثالث'].map(t=>hy?t+' '+hy+'هـ':t);
+ const periods=[...new Set([...terms,...evals.map(e=>e.period)])];
+ host.innerHTML=`<div class="card"><h2 style="margin:0 0 4px">تقييم المعلمين</h2>
+ <p class="legend">واجهة المشرف الإداري — اختر الفترة والمعلم، ثم حدّد درجة كل بند واحفظ. تنعكس الإجابات في جدول «متابعة_الحروف_غرس».</p>
+ <div class="evgrid">
+  <label>الفترة<select id="evPeriod">${periods.map(p=>`<option>${esc(p)}</option>`).join('')}</select></label>
+  <label>المعلم<select id="evTeacher"><option value="">— اختر المعلم —</option>${teachers.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
+ </div>
+ <div class="evprog" id="evProg"></div>
+ <div id="evForm" hidden>
+  ${items.map((it,i)=>`<div class="evrow"><span class="evlab">${i+1}. ${esc(it.label)}</span><span class="evmax">الدرجة العليا ${it.max}</span><select data-ev="${i}" aria-label="درجة ${esc(it.label)}"><option value="">اختر</option>${Array.from({length:it.max+1},(_,v)=>`<option value="${v}">${v}</option>`).join('')}</select></div>`).join('')}
+  <div class="evtotal"><span>المجموع</span><span class="n" id="evTotal">٠ / 100</span><span id="evDone" style="font-size:15px;color:var(--soft)"></span></div>
+  <label style="font-weight:700">ملاحظات<textarea class="evnotes" id="evNotes" rows="3" placeholder="ملاحظات المشرف الإداري (اختياري)"></textarea></label>
+  <div style="margin-top:14px"><button class="btn" id="evSave">حفظ التقييم</button></div>
+  <div class="evmsg" id="evMsg" role="alert"></div>
+ </div></div>`;
+ const P=host.querySelector('#evPeriod'),T=host.querySelector('#evTeacher'),F=host.querySelector('#evForm'),
+       sels=[...host.querySelectorAll('[data-ev]')],tot=host.querySelector('#evTotal'),
+       done=host.querySelector('#evDone'),notes=host.querySelector('#evNotes'),
+       save=host.querySelector('#evSave'),msg=host.querySelector('#evMsg'),prog=host.querySelector('#evProg');
+ const AR=n=>String(n).replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[c]);
+ const find=()=>evals.find(e=>e.period===P.value&&e.teacher===T.value);
+ const paintProg=()=>{const n=evals.filter(e=>e.period===P.value).length;prog.textContent='تم تقييم '+AR(n)+' من '+AR(teachers.length)+' معلمين في '+P.value};
+ const paintTot=()=>{const vals=sels.map(s=>s.value);const filled=vals.filter(v=>v!=='').length;
+   tot.textContent=AR(vals.reduce((a,v)=>a+(v===''?0:+v),0))+' / 100';
+   done.textContent='أُدخلت '+AR(filled)+' من '+AR(items.length)+' بنود'};
+ const load=()=>{paintProg();msg.textContent='';
+   if(!T.value){F.hidden=true;return}
+   F.hidden=false;const ex=find();
+   sels.forEach((s,i)=>s.value=ex&&ex.scores&&ex.scores[i]!=null?String(ex.scores[i]):'');
+   notes.value=ex?ex.notes||'':'';
+   save.textContent=ex?'تحديث التقييم':'حفظ التقييم';
+   msg.style.color='var(--soft)';msg.textContent=ex?'يوجد تقييم محفوظ لهذا المعلم في هذه الفترة'+(ex.updated?' — آخر تحديث '+ex.updated:''):'';
+   paintTot()};
+ sels.forEach(s=>s.onchange=paintTot);P.onchange=load;T.onchange=load;load();
+ save.onclick=async()=>{msg.style.color='var(--red)';
+   if(!T.value){msg.textContent='اختر المعلم أولًا';return}
+   if(sels.some(s=>s.value==='')){msg.textContent='أدخل درجة كل البنود قبل الحفظ';return}
+   save.disabled=true;msg.style.color='var(--soft)';msg.textContent='جارٍ الحفظ...';
+   try{const r=await api('eval.save',{period:P.value,teacher:T.value,scores:sels.map(s=>+s.value),notes:notes.value.trim()});
+     const ev=r.evaluation;const i=evals.findIndex(e=>e.period===ev.period&&e.teacher===ev.teacher);
+     if(i>=0)evals[i]=ev;else evals.push(ev);
+     load();msg.style.color='var(--sky)';msg.textContent='✓ تم حفظ تقييم '+ev.teacher+' — المجموع '+AR(ev.total)+' من 100، وانعكس في جدول البيانات';
+     toast('تم حفظ التقييم ✓');
+   }catch(e){msg.style.color='var(--red)';msg.textContent=e.msg||'تعذّر الحفظ'}
+   save.disabled=false};
+}
 /* ================= التحضير اليومي ================= */
 const Att=(()=>{
  const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
