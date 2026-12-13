@@ -24,8 +24,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .panel.tools{border-inline-end:2px solid var(--line)}
 .panel.props{border-inline-start:2px solid var(--line)}
 .stage{overflow:auto;display:flex;padding:90px;background:radial-gradient(circle at 80% 10%,#2c3a75,#1c2447 65%)}
-.canvas-wrap{box-shadow:0 24px 70px rgba(0,0,0,.5);line-height:0;margin:auto;flex:none;overflow:visible}
-.canvas-container{overflow:visible!important}
+.canvas-wrap{box-shadow:0 24px 70px rgba(0,0,0,.5);line-height:0;margin:auto;flex:none;overflow:visible;position:relative;background:#fff}
+.canvas-container{overflow:visible!important;transform-origin:0 0}
 .canvas-container canvas{overflow:visible}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .ptabs button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font-weight:700;font-size:13px}
@@ -550,7 +550,10 @@ function undo(){if(hIndex>0){hIndex--;restore(history[hIndex])}}
 function redo(){if(hIndex<history.length-1){hIndex++;restore(history[hIndex])}}
 $('#undo').onclick=undo;$('#redo').onclick=redo;
 function setZoom(z){zoom=Math.min(4,Math.max(.05,z));
- canvas.setZoom(zoom);canvas.setDimensions({width:DW*zoom,height:DH*zoom},{cssOnly:true});
+ canvas.setZoom(1);canvas.setDimensions({width:DW,height:DH});
+ const wrap=document.querySelector('.canvas-wrap');
+ wrap.style.width=(DW*zoom)+'px';wrap.style.height=(DH*zoom)+'px';
+ const cont=canvas.wrapperEl;if(cont)cont.style.transform='scale('+zoom+')';
  const zp=$('#zoomPct');if(zp)zp.textContent=Math.round(zoom*100)+'%';
  canvas.requestRenderAll()}
 const stageEl=$('#stage');
@@ -586,7 +589,7 @@ $('#savedDesigns').onchange=e=>{const all=savedList();if(e.target.value&&all[e.t
  restore(all[e.target.value]);$('#designName').value=e.target.value;resetHistory();toast('فُتح القالب «'+e.target.value+'»')}};
 $('#exportPng').onclick=()=>{canvas.discardActiveObject();canvas.requestRenderAll();
  const a=document.createElement('a');a.download=($('#designName').value.trim()||'تصميم-غرس')+'.png';
- a.href=canvas.toDataURL({format:'png',multiplier:(+$('#resolution').value||1)/zoom});a.click();toast('تم تحميل الصورة ✓')};
+ a.href=canvas.toDataURL({format:'png',multiplier:+$('#resolution').value||1});a.click();toast('تم تحميل الصورة ✓')};
 $('#exportJson').onclick=()=>{const a=document.createElement('a');
  a.download=($('#designName').value.trim()||'قالب-غرس')+'.json';
  a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.click()};
