@@ -446,35 +446,56 @@ function heroesTemplate(){
  canvas.clear();DW=1920;DH=1080;canvas.setDimensions({width:DW,height:DH});bgGradient();
  decor();
  add(rect(26,26,DW-52,DH-52,'rgba(0,0,0,0)',{rx:40,stroke:'rgba(253,181,21,.65)',sw:3}),'إطار ذهبي',false);
- addImage(ASSETS+'ghars_w.png','شعار غرس',64,44,190);
- addImage(ASSETS+'gheras_w.png','شعار غراس',DW-300,44,235);
- add(txt('👑',DW/2-70,26,64,GOLD,{width:140}),'تاج',false);
- add(txt('لوحة شرف الأبطال الأسبوعية',DW/2-650,92,86,'#fff',{width:1300}),'العنوان الرئيسي',false);
- const pill=rect(DW/2-230,198,460,64,GOLD,{rx:32});add(pill,'شريط أعلى 10',false);
- add(txt('🏆 أعلى ١٠ معلمين 🏆',DW/2-230,208,38,NAVY,{width:460}),'أعلى عشرة',false);
- add(txt('مبروك لأبطالنا المميزين ♡',DW-560,150,34,'#FFE9A8',{width:430,align:'right',weight:500}),'مبروك',false);
- add(txt('مستمرون في صناعة التميّز ♡',90,150,34,'#FFE9A8',{width:430,align:'left',weight:500}),'عبارة جانبية',false);
+ addImage(ASSETS+'ghars_w.png','شعار غرس',70,40,140);
+ addImage(ASSETS+'gheras_w.png','شعار غراس',DW-245,40,175);
+ add(txt('👑',DW/2-55,20,50,GOLD,{width:110}),'تاج',false);
+ add(txt('لوحة شرف الأبطال الأسبوعية',DW/2-560,74,68,'#fff',{width:1120}),'العنوان الرئيسي',false);
+ add(rect(DW/2-195,158,390,54,GOLD,{rx:27}),'شريط أعلى 10',false);
+ add(txt('🏆 أعلى ١٠ معلمين 🏆',DW/2-195,167,32,NAVY,{width:390}),'أعلى عشرة',false);
  const names=['أ. طارق السيد المظالي','أ. علي خلف دسوقي','أ. محمد جمال عبد الرحمن','أ. محمد تاج الدين كمال',
   'أ. عبد الرحمن سعيد عبد الغني','أ. يحيى أبو المكارم أبو السعود','أ. عبد العظيم علي حبشي',
   'أ. عمرو محمود سليم','أ. محمد غنيمة محمد','اسم المعلم العاشر'];
  const pts=[265,255,240,220,205,170,170,160,160,155];
  const medal=['#F6C453','#C7D2DE','#E8A06A'];
- const rowFill=['#FFF3CF','#EDF2F7','#FBE3CB'];
- names.forEach((n,i)=>{
-  const col=i<5?1:0, r=i%5;
-  const x=col?985:75, y=300+r*128, w=860, h=108;
-  const card=rect(x,y,w,h,i<3?rowFill[i]:'rgba(255,255,255,.96)',{rx:54,stroke:i<3?medal[i]:'rgba(255,255,255,.5)',sw:i<3?4:1});
-  add(card,'بطاقة المركز '+(i+1),false);
-  const mx=x+w-104;
-  add(new fabric.Circle({left:mx,top:y+14,radius:40,fill:i<3?medal[i]:'#D7E8F5',stroke:i===0?'#B8860B':'rgba(40,51,112,.25)',strokeWidth:3}),'ميدالية '+(i+1),false);
-  add(txt(String(i+1),mx,y+30,42,NAVY,{width:80}),'رقم المركز '+(i+1),false);
-  if(i===0)add(txt('👑',mx+8,y-34,44,GOLD,{width:64}),'تاج الأول',false);
-  add(txt(n,x+215,y+30,37,NAVY,{width:545,align:'right'}),'اسم المعلم '+(i+1),false);
-  add(rect(x+24,y+26,175,56,'#0B6E5D',{rx:28}),'شريط النقاط '+(i+1),false);
-  add(txt(pts[i]+' نقطة',x+24,y+36,32,'#fff',{width:175}),'نقاط '+(i+1),false);
- });
- add(rect(DW/2-560,962,1120,72,'rgba(255,255,255,.14)',{rx:36,stroke:'rgba(253,181,21,.7)',sw:2}),'شريط سفلي',false);
- add(txt('برنامج غرس الطلابية — كل نقطة خطوة نحو حلم أكبر ♡',DW/2-560,978,36,'#FFE9A8',{width:1120,weight:500}),'عبارة سفلية',false);
+ const grads=[[[0,'#FFE9A8'],[.55,'#F6C453'],[1,'#D98E04']],
+              [[0,'#FFFFFF'],[.55,'#D9E4EF'],[1,'#93A9BF']],
+              [[0,'#FFDFC2'],[.55,'#EFA96F'],[1,'#C96F2E']]];
+ const places=['المركز الأول','المركز الثاني','المركز الثالث'];
+ // الثلاثة الأوائل: بطاقات كبيرة مميزة بتدرّج
+ for(let i=0;i<3;i++){
+  const order=[1,0,2][i]; // الأول في الوسط
+  const x=75+order*600,y=i===0?238:262,w=570,h=i===0?196:172;
+  const card=rect(x,y,w,h,'#fff',{rx:36,stroke:medal[i],sw:4});
+  card.set('fill',grad(0,0,w,h,grads[i]));
+  add(card,'بطاقة '+places[i],false);
+  const mx=x+w-118;
+  add(new fabric.Circle({left:mx,top:y+22,radius:46,fill:medal[i],stroke:i===0?'#B8860B':'rgba(40,51,112,.3)',strokeWidth:4}),'ميدالية '+(i+1),false);
+  add(txt(String(i+1),mx,y+42,48,NAVY,{width:92}),'رقم المركز '+(i+1),false);
+  if(i===0)add(txt('👑',mx+14,y-40,52,GOLD,{width:64}),'تاج الأول',false);
+  add(txt(places[i],x+30,y+18,28,i===0?'#8A5A00':'#4A5488',{width:400,align:'right'}),'لقب المركز '+(i+1),false);
+  add(txt(names[i],x+30,y+54,34,NAVY,{width:400,align:'right'}),'اسم المعلم '+(i+1),false);
+  add(rect(x+30,y+h-58,150,44,'#0B6E5D',{rx:22}),'شريط النقاط '+(i+1),false);
+  add(txt(pts[i]+' نقطة',x+30,y+h-50,27,'#fff',{width:150}),'نقاط '+(i+1),false);
+  // شريط الدرجة
+  add(rect(x+195,y+h-50,235,20,'rgba(40,51,112,.18)',{rx:10}),'خلفية شريط الدرجة '+(i+1),false);
+  add(rect(x+195,y+h-50,235*pts[i]/265,20,SKY,{rx:10}),'شريط الدرجة '+(i+1),false);
+ }
+ // البقية: صفوف أصغر في عمودين
+ for(let i=3;i<10;i++){
+  const k=i-3,col=k<4?1:0,r=k%4;
+  const x=col?985:75,y=478+r*104,w=860,h=88;
+  add(rect(x,y,w,h,'rgba(255,255,255,.96)',{rx:44,stroke:'rgba(255,255,255,.5)',sw:1}),'بطاقة المركز '+(i+1),false);
+  const mx=x+w-88;
+  add(new fabric.Circle({left:mx,top:y+14,radius:30,fill:'#D7E8F5',stroke:'rgba(40,51,112,.25)',strokeWidth:2}),'ميدالية '+(i+1),false);
+  add(txt(String(i+1),mx,y+26,32,NAVY,{width:60}),'رقم المركز '+(i+1),false);
+  add(txt(names[i],x+205,y+14,30,NAVY,{width:545,align:'right'}),'اسم المعلم '+(i+1),false);
+  add(rect(x+205,y+58,545,13,'rgba(40,51,112,.14)',{rx:7}),'خلفية شريط الدرجة '+(i+1),false);
+  add(rect(x+205,y+58,545*pts[i]/265,13,SKY,{rx:7}),'شريط الدرجة '+(i+1),false);
+  add(rect(x+22,y+20,150,48,'#0B6E5D',{rx:24}),'شريط النقاط '+(i+1),false);
+  add(txt(pts[i]+' نقطة',x+22,y+30,28,'#fff',{width:150}),'نقاط '+(i+1),false);
+ }
+ add(rect(DW/2-500,962,1000,64,'rgba(255,255,255,.14)',{rx:32,stroke:'rgba(253,181,21,.7)',sw:2}),'شريط سفلي',false);
+ add(txt('برنامج غرس الطلابية — كل نقطة خطوة نحو حلم أكبر ♡',DW/2-500,976,32,'#FFE9A8',{width:1000,weight:500}),'عبارة سفلية',false);
  canvas.discardActiveObject();canvas.requestRenderAll();fitZoom();refreshLayers();resetHistory();
 }
 const TEMPLATES={heroes:heroesTemplate,board:boardTemplate,evalreport:evalReportTemplate,cert:certTemplate,blank:blankTemplate};
