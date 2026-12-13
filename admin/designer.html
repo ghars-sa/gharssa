@@ -1137,6 +1137,128 @@ canvas.on('mouse:dblclick',opt=>{
   if(o.isEditing)o.exitEditing();
   canvas.setActiveObject(o);
   openTextEditor(o,opt.e.clientX,opt.e.clientY);}});
+/* ---------- تبويبات كانفا كاملة بهوية غرس ---------- */
+const toolsPanel=document.querySelector('.panel.tools');
+function makePane(name,html){
+ const sec=document.createElement('section');sec.dataset.pane=name;sec.hidden=true;sec.innerHTML=html;
+ toolsPanel.appendChild(sec);return sec}
+makePane('templates',
+ '<h3 class="sub">قوالب غرس</h3><p class="help">اضغط قالبًا لفتحه في التصميم الحالي.</p>'
+ +[['board','🏆 لوحة التميّز','تقييم المعلمين — شاشة عريضة'],
+   ['evalreport','📊 تقرير تقييم المعلمين','A4 طولي بإحصائية وترتيب'],
+   ['cert','🎓 شهادة شكر وتقدير','بعلامات دمج البيانات <<>>'],
+   ['blank','⬜ تصميم فارغ','ابدأ من الصفر']]
+  .map(([k,t,d])=>'<button class="abtn wide" data-tpl="'+k+'" style="text-align:right">'+t
+   +'<br><small style="font-weight:500;opacity:.75">'+d+'</small></button>').join('')
+ +'<h3 class="sub">مقاسات جاهزة</h3><div class="grid2">'
+ +[['1920×1080','شاشة'],['1080×1350','منشور طولي'],['1080×1080','مربع'],['1754×1240','A4 عرضي'],['1240×1754','A4 طولي'],['2560×1440','شاشة كبيرة']]
+  .map(([s,l])=>'<button class="abtn" data-size="'+s+'">'+l+'<br><small>'+s+'</small></button>').join('')+'</div>');
+makePane('brand',
+ '<h3 class="sub">العلامة التجارية — غرس</h3><p class="help">شعارات وألوان وخط هوية غرس وغراس.</p>'
+ +'<div class="stickers" id="brandLogos"></div>'
+ +'<h3 class="sub">ألوان الهوية</h3><div class="swatches" id="brandColors"></div>'
+ +'<p class="help">اضغط لونًا لتطبيقه على العنصر المحدد، أو على خلفية التصميم إن لم يُحدد عنصر.</p>'
+ +'<h3 class="sub">خط الهوية</h3><button class="abtn wide" id="brandFont">تطبيق خط Ruqiaround على النص المحدد</button>'
+ +'<button class="abtn wide" id="brandGradBg">خلفية بتدرّج هوية غرس</button>');
+makePane('projects',
+ '<h3 class="sub">مشروعاتي</h3><p class="help">قوالبك وتصاميمك المحفوظة على هذا الجهاز.</p>'
+ +'<button class="abtn wide primary" id="projNew">＋ مشروع جديد</button>'
+ +'<button class="abtn wide" id="projSave">💾 حفظ المشروع الحالي</button>'
+ +'<div id="projList"></div>');
+makePane('apps',
+ '<h3 class="sub">تطبيقات وأدوات ذكية</h3>'
+ +[['merge','🔀 دمج البيانات والشهادات','أسماء ودرجات من الموقع أو جدول'],
+   ['bgrm','✂ إزالة الخلفية','لعنصر صورة محدد'],
+   ['magic','✨ الكتابة السحرية','عبارة جاهزة بهوية غرس'],
+   ['translate','🌐 ترجمة نص','ترجمة النص المحدد للإنجليزية'],
+   ['pattern','🎨 توليد زخرفة','نمط زخرفي من أيقونات غرس'],
+   ['qr','▦ رمز QR','لرابط تكتبه']]
+  .map(([k,t,d])=>'<button class="abtn wide" data-app="'+k+'" style="text-align:right">'+t
+   +'<br><small style="font-weight:500;opacity:.75">'+d+'</small></button>').join(''));
+function showPane(name){
+ document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==name);
+ document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===name));
+ if(name==='layers')refreshLayers();
+ if(name==='projects')renderProjects();}
+document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{
+ $('#tpl').value=b.dataset.tpl;TEMPLATES[b.dataset.tpl]();toast('فُتح القالب ✓')});
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{
+ const [w,h]=b.dataset.size.split('×').map(Number);resizeDesign(w,h)});
+STICKERS.slice(0,4).forEach(([f,n])=>{
+ const b=document.createElement('button');b.title=n;b.innerHTML='<img alt="'+n+'" src="'+ASSETS+f+'">';
+ b.onclick=()=>addImage(ASSETS+f,n,DW/2-140,DH/2-70,280);$('#brandLogos').appendChild(b)});
+[['#283370','كحلي غرس'],['#0AA4AD','سماوي غرس'],['#FDB515','ذهبي غرس'],['#DE4A52','أحمر غرس'],['#EEF3F8','ضبابي'],['#ffffff','أبيض']]
+.forEach(([c,n])=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.title=n;
+ b.onclick=()=>{const o=active();
+  if(o){if(!tintImage(o,c))o.set('fill',c);canvas.requestRenderAll();pushHistory();syncProps()}
+  else{canvas.setBackgroundColor(c,()=>canvas.requestRenderAll());pushHistory()}};
+ $('#brandColors').appendChild(b)});
+$('#brandFont').onclick=()=>{const o=active();
+ if(o&&(o.type==='textbox'||o.type==='text')){o.fontFamily=FONT;canvas.requestRenderAll();pushHistory();syncProps();toast('طُبّق خط غرس ✓')}
+ else toast('حدّد نصًا أولًا')};
+$('#brandGradBg').onclick=()=>{bgGradient();pushHistory()};
+function renderProjects(){
+ const box=$('#projList');const all=savedList();const names=Object.keys(all);
+ box.innerHTML=names.length?'':'<p class="help">لا مشروعات محفوظة بعد.</p>';
+ names.forEach(n=>{const d=document.createElement('div');d.className='layer';
+  d.innerHTML='<span>🎨</span><span class="nm"></span><button title="فتح">فتح</button><button title="حذف">🗑</button>';
+  d.querySelector('.nm').textContent=n;
+  const [open,del]=d.querySelectorAll('button');
+  open.onclick=()=>{restore(all[n]);$('#designName').value=n;resetHistory();toast('فُتح مشروع «'+n+'»')};
+  del.onclick=()=>{if(!confirm('حذف مشروع «'+n+'»؟'))return;
+   const a=savedList();delete a[n];localStorage.setItem('ghars_designs',JSON.stringify(a));
+   refreshSaved();renderProjects()};
+  box.appendChild(d)});}
+$('#projNew').onclick=()=>$('#newDesign').click();
+$('#projSave').onclick=()=>{$('#saveDesign').click();renderProjects()};
+document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>{
+ const k=b.dataset.app;
+ if(k==='merge')showPane('merge');
+ else if(k==='bgrm'){showPane('images');$('#removeBg').click()}
+ else if(k==='magic')magicWrite();
+ else if(k==='translate')translateText();
+ else if(k==='pattern'){
+  const icons=['i_leaf.png','i_spiral.png','i_star.png','i_spark.png'];
+  for(let i=0;i<14;i++){const f=icons[i%4];
+   imgFrom(ASSETS+f,im=>{const w=90+Math.random()*130,s=w/im.width;
+    im.set({left:Math.random()*(DW-160),top:Math.random()*(DH-160),scaleX:s,scaleY:s,
+     opacity:.16,angle:Math.random()*50-25});
+    im.filters=[new fabric.Image.filters.BlendColor({color:'#ffffff',mode:'tint',alpha:1})];
+    im.applyFilters();nameObj(im,'زخرفة');canvas.add(im);canvas.sendToBack(im);
+    canvas.requestRenderAll();refreshLayers()})}
+  setTimeout(pushHistory,600);toast('وُلّدت زخرفة هوية غرس 🎨')}
+ else if(k==='qr'){
+  const url=prompt('رابط رمز QR:','https://ghars-sa.github.io/gharssa/');
+  if(url)addImage('https://api.qrserver.com/v1/create-qr-code/?size=600x600&data='+encodeURIComponent(url),
+   'رمز QR',DW/2-150,DH/2-150,300)}});
+/* ربط شريط الأيقونات بالتبويبات الحقيقية */
+const RAIL_PANES=['templates','elements','elements','brand','images','apps','projects','apps','apps'];
+document.querySelectorAll('.rail button').forEach((b,i)=>{
+ b.onclick=()=>{document.querySelectorAll('.rail button').forEach(x=>x.classList.toggle('on',x===b));
+  showPane(RAIL_PANES[i]||'elements');
+  if(i===2)setTimeout(()=>$('#addTitle').focus(),50)}});
+/* مصغّرات الصفحات */
+const thumbs=document.createElement('div');
+thumbs.style.cssText='position:absolute;bottom:52px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:14;direction:rtl';
+$('#stage').appendChild(thumbs);
+function renderThumbs(){
+ thumbs.innerHTML='';
+ pages.forEach((pg,i)=>{
+  const b=document.createElement('button');
+  b.style.cssText='width:86px;height:52px;border-radius:10px;border:3px solid '+(i===pageIdx?'#0AA4AD':'#383845')
+   +';background:#26262f;color:#fff;font-weight:700;overflow:hidden;padding:0;position:relative';
+  b.textContent='صفحة '+(i+1);
+  b.title='صفحة '+(i+1);
+  b.onclick=()=>gotoPage(i);
+  thumbs.appendChild(b)});
+ const add=document.createElement('button');
+ add.style.cssText='width:52px;height:52px;border-radius:10px;border:2px dashed #4a4a58;background:none;color:#fff;font-size:22px';
+ add.textContent='＋';add.title='إضافة صفحة';add.onclick=()=>$('#addPage').click();
+ thumbs.appendChild(add)}
+const _pageLabel=pageLabel;
+pageLabel=function(){_pageLabel();renderThumbs()};
+setTimeout(renderThumbs,900);
+
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
