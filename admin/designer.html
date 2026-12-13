@@ -68,6 +68,8 @@ input[type=range]{width:100%;accent-color:var(--sky)}
 body{background:#101014}
 .top{background:#17171c;border-bottom:1px solid #2a2a33}
 .main{grid-template-columns:280px minmax(0,1fr) 270px 78px!important}
+.panel.tools{grid-column:1;min-width:0}.stage{grid-column:2;min-width:0}
+.panel.props{grid-column:3;min-width:0;width:270px}.rail{grid-column:4;min-width:0}
 .panel{background:#1d1d23;color:#f2f2f5;border-color:#2a2a33!important}
 .panel .help{color:#a7a7b3}
 .abtn,.ptabs button,.layer{background:#26262f;color:#f2f2f5;border-color:#383845}
@@ -275,6 +277,7 @@ label.f input,label.f select,.panel textarea{background:#26262f;color:#f2f2f5;bo
   <p class="help">القوالب المحفوظة تبقى على هذا الجهاز. صدّر JSON لنقل قالبك أو مشاركته، واستورده في أي جهاز.</p>
  </aside>
 </div>
+<div class="ctxmenu" id="ctxmenu"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
@@ -288,7 +291,7 @@ const FONT='Ruqiaround';
 let uid=1;
 function nameObj(o,n){o._name=n||o._name||('عنصر '+(uid++));return o}
 function add(o,n,select=true){nameObj(o,n);canvas.add(o);if(select)canvas.setActiveObject(o);canvas.requestRenderAll();pushHistory();refreshLayers();return o}
-function txt(s,x,y,size,fill,opts={}){return new fabric.Textbox(s,{left:x,top:y,width:opts.width||900,fontSize:size,fontFamily:FONT,fontWeight:opts.weight||700,fill:fill||'#fff',textAlign:opts.align||'center',direction:'rtl',lineHeight:1.25,...opts.extra})}
+function txt(s,x,y,size,fill,opts={}){return new fabric.Textbox(s,{left:x,top:y,width:opts.width||900,fontSize:size,fontFamily:FONT,fontWeight:opts.weight||700,fill:fill||'#fff',textAlign:opts.align||'center',lineHeight:1.25,...opts.extra})}
 function rect(x,y,w,h,fill,opts={}){return new fabric.Rect({left:x,top:y,width:w,height:h,fill,rx:opts.rx??24,ry:opts.rx??24,stroke:opts.stroke||null,strokeWidth:opts.sw||0,opacity:opts.opacity??1})}
 function grad(x1,y1,x2,y2,stops){return new fabric.Gradient({type:'linear',coords:{x1,y1,x2,y2},colorStops:stops.map(s=>({offset:s[0],color:s[1]}))})}
 function bgGradient(){canvas.setBackgroundColor(grad(0,0,DW,DH,[[0,'#242F69'],[.55,'#185878'],[1,'#089EAA']]),()=>canvas.requestRenderAll())}
@@ -1091,6 +1094,5 @@ $('#applyFade').onclick=()=>{const o=active();if(!o){toast('حدّد عنصرً�
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
-<div class="ctxmenu" id="ctxmenu"></div>
 </body>
 </html>
