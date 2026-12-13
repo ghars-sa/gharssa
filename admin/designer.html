@@ -1610,7 +1610,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  const wrap=document.querySelector('.canvas-wrap');
  const bar=document.createElement('div');
  bar.id='curPageBar';
- bar.style.cssText='display:flex;align-items:center;gap:2px;padding:4px 2px;color:#cfd3e6;font-weight:700;direction:rtl;width:100%';
+ bar.style.cssText='display:flex;align-items:center;gap:2px;padding:4px 2px;color:#cfd3e6;font-weight:700;direction:rtl;width:100%;position:relative;z-index:60;pointer-events:auto';
  wrap.parentNode.insertBefore(bar,wrap);
  function draw(){
   bar.innerHTML='';
@@ -1618,8 +1618,13 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
   const label=document.createElement('span');
   label.textContent='الصفحة '+(pageIdx+1)+(titles[pageIdx]?' - '+titles[pageIdx]:' - إضافة عنوان للصفحة');
   label.style.cssText='flex:1;text-align:right;cursor:pointer';
-  label.onclick=()=>{const t=prompt('عنوان الصفحة '+(pageIdx+1),titles[pageIdx]||'');
-   if(t!==null){titles[pageIdx]=t;localStorage.setItem('ghars_page_titles',JSON.stringify(titles));draw();pageLabel()}};
+  label.title='اضغط لتغيير عنوان الصفحة';
+  label.onclick=()=>{const inp=document.createElement('input');inp.value=titles[pageIdx]||'';
+   inp.placeholder='عنوان الصفحة '+(pageIdx+1);
+   inp.style.cssText='flex:1;background:#1b1b22;color:#fff;border:1px solid #8B3DFF;border-radius:8px;padding:6px 10px;font-family:inherit;text-align:right';
+   label.replaceWith(inp);inp.focus();inp.select();
+   const done=()=>{titles[pageIdx]=inp.value.trim();localStorage.setItem('ghars_page_titles',JSON.stringify(titles));draw();pageLabel()};
+   inp.onblur=done;inp.onkeydown=e=>{if(e.key==='Enter')inp.blur();e.stopPropagation()}};
   bar.appendChild(label);
   const I={
    add:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
