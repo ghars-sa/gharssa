@@ -1435,10 +1435,10 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  stack.id='pagesStack';
  stack.style.cssText='display:flex;flex-direction:column;align-items:center;gap:26px;padding:30px 0 90px;direction:rtl';
  stage.appendChild(stack);
- const titles=JSON.parse(localStorage.getItem('ghars_page_titles')||'[]');
+ let titles=JSON.parse(localStorage.getItem('ghars_page_titles')||'[]');
  function persist(){
   try{savePage();localStorage.setItem('ghars_designer_pages',JSON.stringify({pages,pageIdx}));
-   localStorage.setItem('ghars_page_titles',JSON.stringify(titles))}catch(e){}}
+   titles=JSON.parse(localStorage.getItem('ghars_page_titles')||'[]')}catch(e){}}
  setInterval(persist,2500);
  let lastZoom=zoom;setInterval(()=>{if(Math.abs(zoom-lastZoom)>0.01){lastZoom=zoom;
   clearTimeout(window._stackZoomT);window._stackZoomT=setTimeout(()=>pageLabel(),250)}},400);
