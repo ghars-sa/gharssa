@@ -67,9 +67,11 @@ input[type=range]{width:100%;accent-color:var(--sky)}
 /* واجهة داكنة مثل كانفا */
 body{background:#101014}
 .top{background:#17171c;border-bottom:1px solid #2a2a33}
-.main{grid-template-columns:280px minmax(0,1fr) 270px 78px!important}
-.panel.tools{grid-column:1;min-width:0}.stage{grid-column:2;min-width:0}
-.panel.props{grid-column:3;min-width:0;width:270px}.rail{grid-column:4;min-width:0}
+.main{display:flex!important}
+.panel.tools{order:1;flex:0 0 280px;min-width:0}.stage{order:2;flex:1 1 auto;min-width:0}
+.panel.props{order:3;flex:0 0 270px;min-width:0;width:270px}.rail{order:4;flex:0 0 78px;min-width:0}
+.ctxmenu{z-index:9999;max-height:92vh;overflow:visible}
+.ctxmenu .mi{cursor:pointer}
 .panel{background:#1d1d23;color:#f2f2f5;border-color:#2a2a33!important}
 .panel .help{color:#a7a7b3}
 .abtn,.ptabs button,.layer{background:#26262f;color:#f2f2f5;border-color:#383845}
@@ -911,7 +913,7 @@ async function translateText(){const o=active();
 /* قائمة كلك يمين */
 const menu=$('#ctxmenu');
 function mi(label,kbd,fn,sub){
- const b=document.createElement('button');b.className='mi';
+ const b=document.createElement('div');b.className='mi';b.setAttribute('role','menuitem');
  b.innerHTML='<span></span>'+(kbd?'<span class="kbd"></span>':'')+(sub?'<span style="margin-inline-start:auto">‹</span>':'');
  b.children[0].textContent=label;if(kbd)b.querySelector('.kbd').textContent=kbd;
  if(sub){const d=document.createElement('div');d.className='sub';
@@ -949,9 +951,10 @@ function buildMenu(){
   sep(),
   mi('الكتابة السحرية ✨','',magicWrite),
   mi('ترجمة نص','',translateText));}
-function showMenu(x,y){buildMenu();menu.style.display='block';menuOpenedAt=Date.now();
- menu.style.left=Math.min(x,innerWidth-330)+'px';
- menu.style.top=Math.min(y,innerHeight-menu.offsetHeight-16)+'px'}
+function showMenu(x,y){if(menu.parentNode!==document.body)document.body.appendChild(menu);
+ buildMenu();menu.style.display='block';menuOpenedAt=Date.now();
+ menu.style.left=Math.max(8,Math.min(x,innerWidth-330))+'px';
+ menu.style.top=Math.max(8,Math.min(y,innerHeight-menu.offsetHeight-16))+'px'}
 function hideMenu(){menu.style.display='none'}
 function showCtxMenuForActive(){const r=fb.getBoundingClientRect();showMenu(r.left,r.bottom+8)}
 function showCtxMenuAtCenter(){showMenu(innerWidth/2-150,120)}
@@ -1091,6 +1094,49 @@ $('#applyFade').onclick=()=>{const o=active();if(!o){toast('حدّد عنصرً�
  o.set('fill',elementGradient(o,base,null,angle,true));
  canvas.requestRenderAll();pushHistory();syncProps();toast('طُبّق التلاشي الشفاف ✓')};
 
+/* ---------- محرر نص بموضع مؤشر صحيح ---------- */
+let textEditor=null;
+function closeTextEditor(save=true){
+ if(!textEditor)return;const{ta,obj}=textEditor;
+ if(save){obj.text=ta.value;obj.visible=true;canvas.requestRenderAll();pushHistory();syncProps()}
+ else{obj.visible=true;canvas.requestRenderAll()}
+ ta.remove();textEditor=null;positionBars()}
+function openTextEditor(obj,clientX,clientY){
+ closeTextEditor(true);
+ const wrap=document.querySelector('.canvas-wrap'),stage=$('#stage');
+ const r=obj.getBoundingRect();
+ const ta=document.createElement('textarea');
+ ta.value=obj.text;ta.dir='rtl';ta.spellcheck=false;
+ const fill=typeof obj.fill==='string'?obj.fill:'#283370';
+ ta.style.cssText='position:absolute;z-index:40;background:rgba(255,255,255,.92);'
+  +'border:2px solid #0AA4AD;border-radius:10px;padding:4px 10px;resize:none;outline:none;'
+  +'font-family:'+(obj.fontFamily||FONT)+',Tahoma;font-weight:'+(obj.fontWeight||700)+';'
+  +'font-size:'+((obj.fontSize||36)*zoom)+'px;line-height:1.25;color:'+fill+';'
+  +'text-align:'+(obj.textAlign||'center')+';'
+  +'left:'+(wrap.offsetLeft+r.left*zoom)+'px;top:'+(wrap.offsetTop+r.top*zoom)+'px;'
+  +'width:'+(r.width*zoom)+'px;height:'+Math.max(r.height*zoom,44)+'px';
+ stage.appendChild(ta);
+ obj.visible=false;canvas.requestRenderAll();
+ textEditor={ta,obj};
+ ta.focus();
+ // ضع المؤشر عند موضع النقر تقريبًا بحسب نسبة الموضع داخل النص
+ if(clientX!==undefined){
+  const rect=ta.getBoundingClientRect();
+  const ratio=Math.min(1,Math.max(0,(rect.right-clientX)/rect.width));
+  const pos=Math.round(ratio*ta.value.length);
+  try{ta.setSelectionRange(pos,pos)}catch(e){}}
+ ta.addEventListener('input',()=>{obj.text=ta.value;syncProps()});
+ ta.addEventListener('blur',()=>setTimeout(()=>closeTextEditor(true),120));
+ ta.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Escape'){closeTextEditor(true)}
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))closeTextEditor(true)});}
+canvas.on('mouse:dblclick',opt=>{
+ const o=opt.target;
+ if(o&&(o.type==='textbox'||o.type==='text')){
+  if(o.isEditing)o.exitEditing();
+  canvas.setActiveObject(o);
+  openTextEditor(o,opt.e.clientX,opt.e.clientY);}});
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
