@@ -1440,6 +1440,8 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
   try{savePage();localStorage.setItem('ghars_designer_pages',JSON.stringify({pages,pageIdx}));
    localStorage.setItem('ghars_page_titles',JSON.stringify(titles))}catch(e){}}
  setInterval(persist,2500);
+ let lastZoom=zoom;setInterval(()=>{if(Math.abs(zoom-lastZoom)>0.01){lastZoom=zoom;
+  clearTimeout(window._stackZoomT);window._stackZoomT=setTimeout(()=>pageLabel(),250)}},400);
  // استرجاع الصفحات المحفوظة (إلا عند فتح قالب محدد)
  try{
   const saved=JSON.parse(localStorage.getItem('ghars_designer_pages')||'null');
@@ -1459,7 +1461,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
   const keepScroll=stage.scrollTop;
   savePage();
   stack.innerHTML='';
-  const wrapW=document.querySelector('.canvas-wrap').offsetWidth||700;
+  const wrapW=Math.round(DW*zoom)||700;
   pages.forEach((pg,i)=>{
    const box=document.createElement('div');
    box.style.cssText='width:'+wrapW+'px;max-width:92%';
@@ -1635,8 +1637,8 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
   mk('dup','تكرار الصفحة',()=>$('#pgDup').click());
   mk('lock','قفل الصفحة',()=>{canvas.getObjects().forEach(o=>o.set({lockMovementX:true,lockMovementY:true,lockScalingX:true,lockScalingY:true,lockRotation:true}));canvas.discardActiveObject();canvas.requestRenderAll();savePage();toast('قُفلت عناصر الصفحة')});
   mk('hide','إخفاء الصفحة',()=>{wrap.style.opacity=wrap.style.opacity==='0.35'?'1':'0.35'});
-  mk('down','نقل لأسفل',()=>{if(pageIdx<pages.length-1)gotoPage(pageIdx+1)});
-  mk('up','نقل لأعلى',()=>{if(pageIdx>0)gotoPage(pageIdx-1)});
+  mk('down','نقل لأسفل',()=>{if(pageIdx<pages.length-1){savePage();[pages[pageIdx+1],pages[pageIdx]]=[pages[pageIdx],pages[pageIdx+1]];pageIdx++;restore(pages[pageIdx]);pageLabel();toast('نُقلت الصفحة لأسفل')}});
+  mk('up','نقل لأعلى',()=>{if(pageIdx>0){savePage();[pages[pageIdx-1],pages[pageIdx]]=[pages[pageIdx],pages[pageIdx-1]];pageIdx--;restore(pages[pageIdx]);pageLabel();toast('نُقلت الصفحة لأعلى')}});
   bar.style.width=wrap.offsetWidth+'px';
  }
  const _pl2=pageLabel;
