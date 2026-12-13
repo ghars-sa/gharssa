@@ -67,7 +67,7 @@ input[type=range]{width:100%;accent-color:var(--sky)}
 /* واجهة داكنة مثل كانفا */
 body{background:#101014}
 .top{background:#17171c;border-bottom:1px solid #2a2a33}
-.main{grid-template-columns:300px minmax(0,1fr) 290px 84px}
+.main{grid-template-columns:280px minmax(0,1fr) 270px 78px!important}
 .panel{background:#1d1d23;color:#f2f2f5;border-color:#2a2a33!important}
 .panel .help{color:#a7a7b3}
 .abtn,.ptabs button,.layer{background:#26262f;color:#f2f2f5;border-color:#383845}
@@ -946,13 +946,16 @@ function buildMenu(){
   sep(),
   mi('الكتابة السحرية ✨','',magicWrite),
   mi('ترجمة نص','',translateText));}
-function showMenu(x,y){buildMenu();menu.style.display='block';
+function showMenu(x,y){buildMenu();menu.style.display='block';menuOpenedAt=Date.now();
  menu.style.left=Math.min(x,innerWidth-330)+'px';
  menu.style.top=Math.min(y,innerHeight-menu.offsetHeight-16)+'px'}
 function hideMenu(){menu.style.display='none'}
 function showCtxMenuForActive(){const r=fb.getBoundingClientRect();showMenu(r.left,r.bottom+8)}
 function showCtxMenuAtCenter(){showMenu(innerWidth/2-150,120)}
-document.addEventListener('click',e=>{if(!menu.contains(e.target))hideMenu()});
+let menuOpenedAt=0;
+document.addEventListener('click',e=>{
+ if(Date.now()-menuOpenedAt<350)return;
+ if(!menu.contains(e.target)&&!e.target.closest('#floatbar'))hideMenu()});
 canvas.on('mouse:down',opt=>{if(opt.e.button===2){
  if(opt.target)canvas.setActiveObject(opt.target);
  canvas.requestRenderAll();syncProps();positionBars();
@@ -975,6 +978,115 @@ document.addEventListener('keydown',e=>{
  else if(mod&&e.code==='BracketLeft'){e.preventDefault();const o=active();if(o){alt?canvas.sendToBack(o):canvas.sendBackwards(o);canvas.requestRenderAll();pushHistory();refreshLayers()}}});
 pages=[null];pageLabel();
 setTimeout(()=>{pages=[snapshot()];pageIdx=0;pageLabel();positionBars()},800);
+
+/* ---------- لون وتدرّج وقص وتلاشي ---------- */
+const propsPanel=document.querySelector('.panel.props');
+const cc=document.createElement('div');
+cc.innerHTML='<h3 class="sub">لون العنصر وتدرّجه</h3>'
+ +'<div class="row"><label class="f">لون ١<input type="color" id="gC1" value="#0AA4AD"></label>'
+ +'<label class="f">لون ٢<input type="color" id="gC2" value="#FDB515"></label></div>'
+ +'<label class="f">اتجاه التدرّج (درجة)<input type="range" id="gAngle" min="0" max="360" value="45"></label>'
+ +'<div class="grid2"><button class="abtn" id="applySolid">لون واحد</button>'
+ +'<button class="abtn" id="applyGrad">تدرّج ألوان</button></div>'
+ +'<div class="swatches" id="gradPresets" style="margin-top:10px"></div>'
+ +'<h3 class="sub">قصّ العنصر</h3>'
+ +'<div class="grid2">'
+ +'<button class="abtn" data-crop="rect">▭ مستطيل</button><button class="abtn" data-crop="round">▢ مدوّر</button>'
+ +'<button class="abtn" data-crop="circle">● دائري</button><button class="abtn" data-crop="triangle">▲ مثلث</button>'
+ +'<button class="abtn" data-crop="star">★ نجمة</button><button class="abtn" id="cropNone">إلغاء القص</button></div>'
+ +'<label class="f" style="margin-top:10px">تضييق القص من الحواف %<input type="range" id="cropInset" min="0" max="45" value="0"></label>'
+ +'<h3 class="sub">قصّ متدرّج شفاف (تلاشي)</h3>'
+ +'<label class="f">اتجاه التلاشي<select id="fadeDir">'
+ +'<option value="down">يتلاشى لأسفل</option><option value="up">يتلاشى لأعلى</option>'
+ +'<option value="right">يتلاشى لليمين</option><option value="left">يتلاشى لليسار</option>'
+ +'<option value="edges">يتلاشى من كل الحواف</option></select></label>'
+ +'<label class="f">قوة التلاشي %<input type="range" id="fadeAmt" min="10" max="100" value="60"></label>'
+ +'<button class="abtn wide primary" id="applyFade">تطبيق التلاشي الشفاف</button>';
+propsPanel.insertBefore(cc,propsPanel.children[2]||null);
+function angleCoords(angle,w,h){
+ const a=(angle-90)*Math.PI/180,cx=w/2,cy=h/2,r=Math.max(w,h)/2;
+ return{x1:cx-r*Math.cos(a),y1:cy-r*Math.sin(a),x2:cx+r*Math.cos(a),y2:cy+r*Math.sin(a)}}
+function elementGradient(o,c1,c2,angle,transparentEnd){
+ const w=o.width||300,h=o.height||200,co=angleCoords(angle,w,h);
+ const stops=transparentEnd?[[0,c1],[1,'rgba(0,0,0,0)']]:[[0,c1],[1,c2]];
+ return grad(co.x1,co.y1,co.x2,co.y2,stops)}
+function tintImage(o,color){if(o.type!=='image')return false;
+ o.filters=[new fabric.Image.filters.BlendColor({color,mode:'tint',alpha:1})];
+ o.applyFilters();return true}
+$('#applySolid').onclick=()=>{const o=active();if(!o){toast('حدّد عنصرًا أولًا');return}
+ const c=$('#gC1').value;if(!tintImage(o,c))o.set('fill',c);
+ canvas.requestRenderAll();pushHistory();syncProps();toast('طُبّق اللون ✓')};
+$('#applyGrad').onclick=()=>{const o=active();if(!o){toast('حدّد عنصرًا أولًا');return}
+ if(o.type==='image'){applyImageGradient(o,$('#gC1').value,$('#gC2').value,+$('#gAngle').value,false);return}
+ o.set('fill',elementGradient(o,$('#gC1').value,$('#gC2').value,+$('#gAngle').value,false));
+ canvas.requestRenderAll();pushHistory();syncProps();toast('طُبّق تدرّج الألوان ✓')};
+[['#283370','#0AA4AD'],['#0AA4AD','#FDB515'],['#FDB515','#DE4A52'],['#283370','#DE4A52'],['#0AA4AD','#7ED957'],['#F6D365','#FDA085']]
+.forEach(([a,b])=>{const btn=document.createElement('button');btn.className='sw';
+ btn.style.background='linear-gradient(135deg,'+a+','+b+')';btn.title=a+' ← '+b;
+ btn.onclick=()=>{$('#gC1').value=a;$('#gC2').value=b;$('#applyGrad').click()};
+ $('#gradPresets').appendChild(btn)});
+function replaceImageWithCanvas(o,c,nameSuffix){
+ fabric.Image.fromURL(c.toDataURL('image/png'),im=>{
+  im.set({left:o.left,top:o.top,scaleX:o.getScaledWidth()/im.width,scaleY:o.getScaledHeight()/im.height,
+   angle:o.angle,opacity:o.opacity,clipPath:o.clipPath});
+  nameObj(im,(o._name||'صورة')+nameSuffix);
+  const i=canvas.getObjects().indexOf(o);canvas.remove(o);canvas.insertAt(im,i);
+  canvas.setActiveObject(im);canvas.requestRenderAll();pushHistory();syncProps();positionBars()})}
+function applyImageGradient(o,c1,c2,angle,fade){
+ const el=o.getElement(),c=document.createElement('canvas');
+ c.width=el.naturalWidth||el.width;c.height=el.naturalHeight||el.height;
+ const x=c.getContext('2d');x.drawImage(el,0,0);
+ const co=angleCoords(angle,c.width,c.height);
+ const g=x.createLinearGradient(co.x1,co.y1,co.x2,co.y2);
+ if(fade){g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');
+  x.globalCompositeOperation='destination-in';x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}
+ else{g.addColorStop(0,c1);g.addColorStop(1,c2);
+  x.globalCompositeOperation='source-atop';x.globalAlpha=.75;x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}
+ replaceImageWithCanvas(o,c,fade?' متلاشية':' متدرّجة');
+ toast(fade?'طُبّق التلاشي الشفاف ✓':'طُبّق تدرّج الألوان ✓')}
+function cropShape(o,kind,insetPct){
+ const w=o.width||300,h=o.height||200,ix=w*insetPct/100,iy=h*insetPct/100;
+ const cw=w-2*ix,ch=h-2*iy;let clip;
+ const common={left:-w/2+ix,top:-h/2+iy,originX:'left',originY:'top'};
+ if(kind==='circle')clip=new fabric.Ellipse({...common,rx:cw/2,ry:ch/2});
+ else if(kind==='triangle')clip=new fabric.Triangle({...common,width:cw,height:ch});
+ else if(kind==='star'){const pts=[];
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?.42:1;
+   pts.push({x:Math.cos(a)*cw/2*r,y:Math.sin(a)*ch/2*r})}
+  clip=new fabric.Polygon(pts,{originX:'center',originY:'center'})}
+ else clip=new fabric.Rect({...common,width:cw,height:ch,rx:kind==='round'?Math.min(cw,ch)/4:0,ry:kind==='round'?Math.min(cw,ch)/4:0});
+ o.clipPath=clip;o.dirty=true;canvas.requestRenderAll();pushHistory();positionBars()}
+document.querySelectorAll('[data-crop]').forEach(b=>b.onclick=()=>{
+ const o=active();if(!o){toast('حدّد عنصرًا لقصّه');return}
+ cropShape(o,b.dataset.crop,+$('#cropInset').value);toast('قُصّ العنصر ✓')});
+$('#cropInset').oninput=()=>{const o=active();if(o&&o.clipPath)toast('اختر شكل القص مجددًا لتطبيق التضييق')};
+$('#cropNone').onclick=()=>{const o=active();if(!o)return;
+ o.clipPath=null;o.dirty=true;canvas.requestRenderAll();pushHistory();toast('أُلغي القص')};
+$('#applyFade').onclick=()=>{const o=active();if(!o){toast('حدّد عنصرًا أولًا');return}
+ const dir=$('#fadeDir').value,amt=+$('#fadeAmt').value/100;
+ if(o.type==='image'){
+  const el=o.getElement(),c=document.createElement('canvas');
+  c.width=el.naturalWidth||el.width;c.height=el.naturalHeight||el.height;
+  const x=c.getContext('2d');x.drawImage(el,0,0);
+  x.globalCompositeOperation='destination-in';
+  if(dir==='edges'){
+   const g=x.createRadialGradient(c.width/2,c.height/2,Math.min(c.width,c.height)*(1-amt)/2,
+    c.width/2,c.height/2,Math.max(c.width,c.height)/2);
+   g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');
+   x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+  }else{
+   const horiz=dir==='left'||dir==='right';
+   const len=horiz?c.width:c.height;
+   const g=horiz?x.createLinearGradient(dir==='right'?0:c.width,0,dir==='right'?c.width:0,0)
+                :x.createLinearGradient(0,dir==='down'?0:c.height,0,dir==='down'?c.height:0);
+   g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(Math.max(0,1-amt),'rgba(0,0,0,1)');
+   g.addColorStop(1,'rgba(0,0,0,0)');
+   x.fillStyle=g;x.fillRect(0,0,c.width,c.height);}
+  replaceImageWithCanvas(o,c,' متلاشية');toast('طُبّق التلاشي الشفاف ✓');return}
+ const angle={down:180,up:0,right:90,left:270,edges:180}[dir];
+ const base=typeof o.fill==='string'?o.fill:$('#gC1').value;
+ o.set('fill',elementGradient(o,base,null,angle,true));
+ canvas.requestRenderAll();pushHistory();syncProps();toast('طُبّق التلاشي الشفاف ✓')};
 
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
