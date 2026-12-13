@@ -136,6 +136,7 @@ body.light .addpage{background:#fff;color:#283370;border-color:#D9E2EE}
 <header class="top">
  <h1>🎨 محرر التصاميم — غرس</h1>
  <select id="tpl" aria-label="القالب">
+  <option value="heroes">لوحة شرف الأبطال الأسبوعية (معلمون)</option>
   <option value="board">لوحة التميّز (تقييم المعلمين)</option>
   <option value="evalreport">تقرير تقييم المعلمين</option>
   <option value="cert">شهادة / تقرير عام</option>
@@ -441,7 +442,42 @@ function blankTemplate(){
  add(txt('اكتب عنوانك هنا',DW/2-450,DH/2-60,72,'#fff',{width:900}),'عنوان',false);
  canvas.discardActiveObject();canvas.requestRenderAll();fitZoom();refreshLayers();resetHistory();
 }
-const TEMPLATES={board:boardTemplate,evalreport:evalReportTemplate,cert:certTemplate,blank:blankTemplate};
+function heroesTemplate(){
+ canvas.clear();DW=1920;DH=1080;canvas.setDimensions({width:DW,height:DH});bgGradient();
+ decor();
+ add(rect(26,26,DW-52,DH-52,'rgba(0,0,0,0)',{rx:40,stroke:'rgba(253,181,21,.65)',sw:3}),'إطار ذهبي',false);
+ addImage(ASSETS+'ghars_w.png','شعار غرس',64,44,190);
+ addImage(ASSETS+'gheras_w.png','شعار غراس',DW-300,44,235);
+ add(txt('👑',DW/2-70,26,64,GOLD,{width:140}),'تاج',false);
+ add(txt('لوحة شرف الأبطال الأسبوعية',DW/2-650,92,86,'#fff',{width:1300}),'العنوان الرئيسي',false);
+ const pill=rect(DW/2-230,198,460,64,GOLD,{rx:32});add(pill,'شريط أعلى 10',false);
+ add(txt('🏆 أعلى ١٠ معلمين 🏆',DW/2-230,208,38,NAVY,{width:460}),'أعلى عشرة',false);
+ add(txt('مبروك لأبطالنا المميزين ♡',DW-560,150,34,'#FFE9A8',{width:430,align:'right',weight:500}),'مبروك',false);
+ add(txt('مستمرون في صناعة التميّز ♡',90,150,34,'#FFE9A8',{width:430,align:'left',weight:500}),'عبارة جانبية',false);
+ const names=['أ. طارق السيد المظالي','أ. علي خلف دسوقي','أ. محمد جمال عبد الرحمن','أ. محمد تاج الدين كمال',
+  'أ. عبد الرحمن سعيد عبد الغني','أ. يحيى أبو المكارم أبو السعود','أ. عبد العظيم علي حبشي',
+  'أ. عمرو محمود سليم','أ. محمد غنيمة محمد','اسم المعلم العاشر'];
+ const pts=[265,255,240,220,205,170,170,160,160,155];
+ const medal=['#F6C453','#C7D2DE','#E8A06A'];
+ const rowFill=['#FFF3CF','#EDF2F7','#FBE3CB'];
+ names.forEach((n,i)=>{
+  const col=i<5?1:0, r=i%5;
+  const x=col?985:75, y=300+r*128, w=860, h=108;
+  const card=rect(x,y,w,h,i<3?rowFill[i]:'rgba(255,255,255,.96)',{rx:54,stroke:i<3?medal[i]:'rgba(255,255,255,.5)',sw:i<3?4:1});
+  add(card,'بطاقة المركز '+(i+1),false);
+  const mx=x+w-104;
+  add(new fabric.Circle({left:mx,top:y+14,radius:40,fill:i<3?medal[i]:'#D7E8F5',stroke:i===0?'#B8860B':'rgba(40,51,112,.25)',strokeWidth:3}),'ميدالية '+(i+1),false);
+  add(txt(String(i+1),mx,y+30,42,NAVY,{width:80}),'رقم المركز '+(i+1),false);
+  if(i===0)add(txt('👑',mx+8,y-34,44,GOLD,{width:64}),'تاج الأول',false);
+  add(txt(n,x+215,y+30,37,NAVY,{width:545,align:'right'}),'اسم المعلم '+(i+1),false);
+  add(rect(x+24,y+26,175,56,'#0B6E5D',{rx:28}),'شريط النقاط '+(i+1),false);
+  add(txt(pts[i]+' نقطة',x+24,y+36,32,'#fff',{width:175}),'نقاط '+(i+1),false);
+ });
+ add(rect(DW/2-560,962,1120,72,'rgba(255,255,255,.14)',{rx:36,stroke:'rgba(253,181,21,.7)',sw:2}),'شريط سفلي',false);
+ add(txt('برنامج غرس الطلابية — كل نقطة خطوة نحو حلم أكبر ♡',DW/2-560,978,36,'#FFE9A8',{width:1120,weight:500}),'عبارة سفلية',false);
+ canvas.discardActiveObject();canvas.requestRenderAll();fitZoom();refreshLayers();resetHistory();
+}
+const TEMPLATES={heroes:heroesTemplate,board:boardTemplate,evalreport:evalReportTemplate,cert:certTemplate,blank:blankTemplate};
 $('#tpl').onchange=e=>{TEMPLATES[e.target.value]();toast('تم فتح القالب — عدّل أي عنصر بالضغط عليه')};
 $('#size').onchange=e=>{const [w,h]=e.target.value.split('x').map(Number);
  const sx=w/DW,sy=h/DH;DW=w;DH=h;canvas.setDimensions({width:DW,height:DH});
@@ -1174,7 +1210,7 @@ function makePane(name,html){
  toolsPanel.appendChild(sec);return sec}
 makePane('templates',
  '<h3 class="sub">قوالب غرس</h3><p class="help">اضغط قالبًا لفتحه في التصميم الحالي.</p>'
- +[['board','🏆 لوحة التميّز','تقييم المعلمين — شاشة عريضة'],
+ +[['heroes','👑 لوحة شرف الأبطال الأسبوعية','أعلى ١٠ معلمين — شاشة عريضة'],['board','🏆 لوحة التميّز','تقييم المعلمين — شاشة عريضة'],
    ['evalreport','📊 تقرير تقييم المعلمين','A4 طولي بإحصائية وترتيب'],
    ['cert','🎓 شهادة شكر وتقدير','بعلامات دمج البيانات <<>>'],
    ['blank','⬜ تصميم فارغ','ابدأ من الصفر']]
@@ -1367,6 +1403,7 @@ canvas.on('selection:updated',syncCtxColor);
 canvas.on('object:modified',syncCtxColor);
 setInterval(syncCtxColor,300);
 
+if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();$('#tpl').value='heroes'}
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
