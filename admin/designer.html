@@ -463,7 +463,7 @@ function heroesTemplate(){
  const places=['المركز الأول','المركز الثاني','المركز الثالث'];
  // الثلاثة الأوائل: بطاقات كبيرة مميزة بتدرّج
  for(let i=0;i<3;i++){
-  const order=[1,0,2][i]; // الأول في الوسط
+  const order=[1,2,0][i]; // الأول وسط، الثاني يمين، الثالث يسار
   const x=75+order*600,y=i===0?238:262,w=570,h=i===0?196:172;
   const card=rect(x,y,w,h,'#fff',{rx:36,stroke:medal[i],sw:4});
   card.set('fill',grad(0,0,w,h,grads[i]));
@@ -483,7 +483,7 @@ function heroesTemplate(){
  // البقية: صفوف أصغر في عمودين
  for(let i=3;i<10;i++){
   const k=i-3,col=k<4?1:0,r=k%4;
-  const x=col?985:75,y=478+r*104,w=860,h=88;
+  const x=col?985:75,y=472+r*112,w=860,h=96;
   add(rect(x,y,w,h,'rgba(255,255,255,.96)',{rx:44,stroke:'rgba(255,255,255,.5)',sw:1}),'بطاقة المركز '+(i+1),false);
   const mx=x+w-88;
   add(new fabric.Circle({left:mx,top:y+14,radius:30,fill:'#D7E8F5',stroke:'rgba(40,51,112,.25)',strokeWidth:2}),'ميدالية '+(i+1),false);
