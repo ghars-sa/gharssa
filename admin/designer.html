@@ -1347,7 +1347,7 @@ function renderThumbs(){
  thumbs.appendChild(add)}
 const _pageLabel=pageLabel;
 pageLabel=function(){_pageLabel();renderThumbs()};
-setTimeout(renderThumbs,900);
+thumbs.remove();renderThumbs=function(){};
 
 
 /* ---------- الشكل الداكن والفاتح ---------- */
@@ -1523,7 +1523,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  // إخفاء مصغّرات الصفحات الصغيرة
  const st=document.createElement('style');
  st.textContent='#stage>div[style*="bottom: 52px"]{display:none!important}'
-  +'.canvas-wrap{position:sticky;top:64px;z-index:6;margin-left:auto!important;margin-right:auto!important}'
+  +'.canvas-wrap{margin-left:auto!important;margin-right:auto!important}'
   +'.stage{flex-direction:column;align-items:center;padding-left:24px!important;padding-right:24px!important}'
   +'#pagesStack{width:100%}';
  document.head.appendChild(st);
