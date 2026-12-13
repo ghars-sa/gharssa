@@ -445,7 +445,7 @@ function blankTemplate(){
 function heroesTemplate(){
  canvas.clear();DW=1920;DH=1080;canvas.setDimensions({width:DW,height:DH});bgGradient();
  decor();
- add(rect(26,26,DW-52,DH-52,'rgba(0,0,0,0)',{rx:40,stroke:'rgba(253,181,21,.65)',sw:3}),'إطار ذهبي',false);
+ add(rect(26,26,DW-52,DH-52,'rgba(0,0,0,0)',{rx:40,stroke:'rgba(253,181,21,.65)',sw:3}),'إطار ذهبي',false).set({selectable:false,evented:false});
  addImage(ASSETS+'ghars_w.png','شعار غرس',70,40,140);
  addImage(ASSETS+'gheras_w.png','شعار غراس',DW-245,40,175);
  add(txt('👑',DW/2-55,20,50,GOLD,{width:110}),'تاج',false);
