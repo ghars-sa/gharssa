@@ -1428,6 +1428,95 @@ canvas.on('object:modified',syncCtxColor);
 setInterval(syncCtxColor,300);
 
 if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();$('#tpl').value='heroes'}
+/* ---------- صفحات عمودية تحت بعضها + حفظ تلقائي ---------- */
+(function(){
+ const stage=$('#stage');
+ const stack=document.createElement('div');
+ stack.id='pagesStack';
+ stack.style.cssText='display:flex;flex-direction:column;align-items:center;gap:26px;padding:30px 0 90px;direction:rtl';
+ stage.appendChild(stack);
+ const titles=JSON.parse(localStorage.getItem('ghars_page_titles')||'[]');
+ function persist(){
+  try{savePage();localStorage.setItem('ghars_designer_pages',JSON.stringify({pages,pageIdx}));
+   localStorage.setItem('ghars_page_titles',JSON.stringify(titles))}catch(e){}}
+ setInterval(persist,2500);
+ // استرجاع الصفحات المحفوظة (إلا عند فتح قالب محدد)
+ try{
+  const saved=JSON.parse(localStorage.getItem('ghars_designer_pages')||'null');
+  if(saved&&saved.pages&&saved.pages.length&&!new URLSearchParams(location.search).get('tpl')){
+   setTimeout(()=>{pages=saved.pages;pageIdx=Math.min(saved.pageIdx||0,pages.length-1);
+    restore(pages[pageIdx]);resetHistory();pageLabel();positionBars()},900);}
+ }catch(e){}
+ function previewOf(pg,cb){
+  try{const d=JSON.parse(pg);
+   const el=document.createElement('canvas');el.width=d.w;el.height=d.h;
+   const sc=new fabric.StaticCanvas(el,{width:d.w,height:d.h});
+   sc.loadFromJSON(d.json,()=>{sc.renderAll();cb(el.toDataURL('image/png'));sc.dispose()});
+  }catch(e){cb('')}}
+ let rendering=false;
+ function renderStack(){
+  if(rendering)return;rendering=true;
+  savePage();
+  stack.innerHTML='';
+  const wrapW=document.querySelector('.canvas-wrap').offsetWidth||700;
+  pages.forEach((pg,i)=>{
+   const box=document.createElement('div');
+   box.style.cssText='width:'+wrapW+'px;max-width:92%';
+   const bar=document.createElement('div');
+   bar.style.cssText='display:flex;align-items:center;gap:6px;padding:6px 4px;color:#cfd3e6;font-weight:700;direction:rtl';
+   const label=document.createElement('span');
+   label.textContent='الصفحة '+(i+1)+(titles[i]?' - '+titles[i]:' - إضافة عنوان للصفحة');
+   label.style.cssText='cursor:pointer;flex:1;text-align:right'+(i===pageIdx?';color:#0AA4AD':'');
+   label.title='اضغط لإضافة عنوان للصفحة';
+   label.onclick=()=>{const t=prompt('عنوان الصفحة '+(i+1),titles[i]||'');
+    if(t!==null){titles[i]=t;persist();renderStack()}};
+   bar.appendChild(label);
+   const mk=(ic,title,fn)=>{const b=document.createElement('button');b.textContent=ic;b.title=title;
+    b.style.cssText='background:none;border:none;color:#cfd3e6;font-size:17px;cursor:pointer;padding:4px 6px';
+    b.onclick=e=>{e.stopPropagation();fn()};bar.appendChild(b);return b};
+   mk('＋','إضافة صفحة بعدها',()=>{gotoPage(i);$('#addPage').click()});
+   mk('🗑','حذف الصفحة',()=>{gotoPage(i);$('#pgDel').click()});
+   mk('⧉','تكرار الصفحة',()=>{gotoPage(i);$('#pgDup').click()});
+   mk('⌃','نقل لأعلى',()=>{if(i>0){savePage();[pages[i-1],pages[i]]=[pages[i],pages[i-1]];
+     [titles[i-1],titles[i]]=[titles[i],titles[i-1]];pageIdx=i-1;restore(pages[pageIdx]);pageLabel();persist()}});
+   mk('⌄','نقل لأسفل',()=>{if(i<pages.length-1){savePage();[pages[i+1],pages[i]]=[pages[i],pages[i+1]];
+     [titles[i+1],titles[i]]=[titles[i],titles[i+1]];pageIdx=i+1;restore(pages[pageIdx]);pageLabel();persist()}});
+   box.appendChild(bar);
+   const img=document.createElement('img');
+   img.alt='صفحة '+(i+1);
+   img.style.cssText='width:100%;display:block;border-radius:6px;cursor:pointer;background:#fff;box-shadow:0 10px 34px rgba(0,0,0,.35);border:'
+    +(i===pageIdx?'3px solid #8B5CF6':'3px solid transparent');
+   img.onclick=()=>{gotoPage(i);stage.scrollTo({top:0,behavior:'smooth'})};
+   const pageMenu=e=>{e.preventDefault();e.stopPropagation();
+    showMenu(e.clientX,e.clientY);
+    menu.innerHTML='';
+    menu.append(
+     mi('فتح الصفحة '+(i+1),'',()=>{gotoPage(i);stage.scrollTo({top:0,behavior:'smooth'})}),
+     mi('إضافة عنوان للصفحة','',()=>label.onclick()),
+     mi('إضافة صفحة بعدها','',()=>{gotoPage(i);$('#addPage').click()}),
+     mi('تكرار الصفحة','',()=>{gotoPage(i);$('#pgDup').click()}),
+     mi('نقل لأعلى','',()=>bar.children[4].click()),
+     mi('نقل لأسفل','',()=>bar.children[5].click()),
+     sep(),
+     mi('حذف الصفحة','',()=>{gotoPage(i);$('#pgDel').click()}))};
+   img.addEventListener('contextmenu',pageMenu);
+   bar.addEventListener('contextmenu',pageMenu);
+   box.appendChild(img);
+   stack.appendChild(box);
+   previewOf(pg,url=>{img.src=url});
+  });
+  const addB=document.createElement('button');
+  addB.textContent='＋ إضافة صفحة';
+  addB.style.cssText='width:'+wrapW+'px;max-width:92%;padding:16px;border-radius:12px;border:2px dashed #4a4a58;background:#26262f;color:#fff;font-weight:700;font-size:17px;cursor:pointer;font-family:inherit';
+  addB.onclick=()=>$('#addPage').click();
+  stack.appendChild(addB);
+  rendering=false;
+ }
+ let stackTimer=null;
+ const _pl=pageLabel;
+ pageLabel=function(){_pl();clearTimeout(stackTimer);stackTimer=setTimeout(renderStack,350);persist()};
+ setTimeout(renderStack,1200);
+})();
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
