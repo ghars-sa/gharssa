@@ -1517,6 +1517,47 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  pageLabel=function(){_pl();clearTimeout(stackTimer);stackTimer=setTimeout(renderStack,350);persist()};
  setTimeout(renderStack,1200);
 })();
+/* ---------- طي الشريط اليمين + تفعيل الصفحة بالتمرير ---------- */
+(function(){
+ const stage=$('#stage'),tools=document.querySelector('.panel.tools'),rail=document.querySelector('.rail');
+ // إخفاء مصغّرات الصفحات الصغيرة
+ const st=document.createElement('style');
+ st.textContent='#stage>div[style*="bottom: 52px"]{display:none!important}'
+  +'.canvas-wrap{position:sticky;top:64px;z-index:6}';
+ document.head.appendChild(st);
+ // زر طي الشريط
+ const btn=document.createElement('button');
+ btn.textContent='›';btn.title='طي الشريط الجانبي';
+ btn.style.cssText='position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:80;width:26px;height:64px;'
+  +'border-radius:14px 0 0 14px;border:1px solid #383845;background:#26262f;color:#fff;font-size:20px;cursor:pointer';
+ document.body.appendChild(btn);
+ let collapsed=false;
+ btn.onclick=()=>{
+  collapsed=!collapsed;
+  tools.style.display=collapsed?'none':'';
+  rail.style.display=collapsed?'none':'';
+  btn.textContent=collapsed?'‹':'›';
+  btn.title=collapsed?'إظهار الشريط الجانبي':'طي الشريط الجانبي';
+  setTimeout(fitZoom,60);
+ };
+ // تفعيل الصفحة عند التمرير إليها ولو نصفها
+ let spyLock=false;
+ stage.addEventListener('scroll',()=>{
+  if(spyLock)return;
+  const imgs=stackImgs();if(!imgs.length)return;
+  const mid=stage.getBoundingClientRect().top+stage.clientHeight/2;
+  let best=-1,bestDist=1e9;
+  imgs.forEach((img,i)=>{
+   const r=img.getBoundingClientRect();
+   const d=Math.abs((r.top+r.bottom)/2-mid);
+   if(d<bestDist){bestDist=d;best=i}});
+  if(best>=0&&best!==pageIdx&&bestDist<stage.clientHeight*0.75){
+   spyLock=true;gotoPage(best);
+   setTimeout(()=>spyLock=false,600);
+  }
+ },{passive:true});
+ function stackImgs(){return [...document.querySelectorAll('#pagesStack img')]}
+})();
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
