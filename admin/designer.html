@@ -14,7 +14,7 @@
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .top{background:var(--grad);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap;z-index:5}
 .top h1{margin:0;font-size:21px;flex:1;white-space:nowrap}
-.top select,.top input[type=text]{border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:6px 10px;font-weight:700}
+.top select,.top input[type=text],.top input[type=number]{border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:6px 10px;font-weight:700}
 .top select option{color:var(--navy)}
 .tbtn{background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700}
 .tbtn:hover{background:rgba(255,255,255,.3)}
@@ -23,8 +23,10 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .panel{background:#fff;overflow-y:auto;padding:14px;direction:rtl}
 .panel.tools{border-inline-end:2px solid var(--line)}
 .panel.props{border-inline-start:2px solid var(--line)}
-.stage{overflow:auto;display:flex;padding:26px;background:radial-gradient(circle at 80% 10%,#2c3a75,#1c2447 65%)}
-.canvas-wrap{box-shadow:0 24px 70px rgba(0,0,0,.5);line-height:0;margin:auto;flex:none}
+.stage{overflow:auto;display:flex;padding:90px;background:radial-gradient(circle at 80% 10%,#2c3a75,#1c2447 65%)}
+.canvas-wrap{box-shadow:0 24px 70px rgba(0,0,0,.5);line-height:0;margin:auto;flex:none;overflow:visible}
+.canvas-container{overflow:visible!important}
+.canvas-container canvas{overflow:visible}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .ptabs button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font-weight:700;font-size:13px}
 .ptabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -79,6 +81,9 @@ input[type=range]{width:100%;accent-color:var(--sky)}
   <option value="1240x1754">A4 طولي</option>
   <option value="1754x1240">A4 عرضي</option>
  </select>
+ <button class="tbtn gold" id="newDesign">＋ تصميم جديد</button>
+ <span style="display:flex;gap:4px;align-items:center"><input type="number" id="customW" value="1920" min="100" max="8000" style="width:82px" aria-label="العرض"><span>×</span><input type="number" id="customH" value="1080" min="100" max="8000" style="width:82px" aria-label="الارتفاع"><button class="tbtn" id="applySize">تطبيق المقاس</button><button class="tbtn" id="swapSize" title="قلب الاتجاه">⇄</button></span>
+ <select id="resolution" aria-label="دقة التحميل"><option value="1">دقة عادية ×1</option><option value="2" selected>دقة عالية ×2</option><option value="3">دقة طباعة ×3</option><option value="4">دقة قصوى ×4</option></select>
  <button class="tbtn" id="undo" title="تراجع">↩</button>
  <button class="tbtn" id="redo" title="إعادة">↪</button>
  <button class="tbtn" id="zoomOut">−</button>
@@ -97,7 +102,7 @@ input[type=range]{width:100%;accent-color:var(--sky)}
    <button data-tab="elements" aria-selected="true">عناصر</button>
    <button data-tab="images" aria-selected="false">صور</button>
    <button data-tab="layers" aria-selected="false">طبقات</button>
-   <button data-tab="bg" aria-selected="false">خلفية</button>
+   <button data-tab="bg" aria-selected="false">خلفية</button><button data-tab="merge" aria-selected="false">دمج البيانات</button>
   </div>
   <section data-pane="elements">
    <h3 class="sub">نصوص</h3>
@@ -142,6 +147,38 @@ input[type=range]{width:100%;accent-color:var(--sky)}
    <button class="abtn wide" id="bgImageBtn">⬆ صورة خلفية من الجهاز</button>
    <input type="file" id="bgImage" accept="image/*" hidden>
    <button class="abtn wide" id="bgNone">خلفية شفافة</button>
+  </section>
+
+  <section data-pane="merge" hidden>
+   <h3 class="sub">علامات مرجعية في القالب</h3>
+   <p class="help">ضع العلامة داخل أي نص في التصميم، وستُستبدل تلقائيًا عند توليد الشهادات. اضغط العلامة لإضافتها كنص جديد، أو حدّد نصًا ثم اضغطها لإلحاقها به.</p>
+   <div class="grid2" id="placeholders"></div>
+   <h3 class="sub">مصدر البيانات</h3>
+   <div class="grid2">
+    <button class="abtn" id="loadKids">👶 أطفال الموقع</button>
+    <button class="abtn" id="loadTeachers">👨‍🏫 معلمو التقييم</button>
+   </div>
+   <label class="f" style="margin-top:10px">الفصل / ورقة المعلم<select id="mergeSheet"></select></label>
+   <div class="row">
+    <label class="f">المرحلة<input type="text" id="mergeStage" placeholder="مثل: المستوى الأول"></label>
+    <label class="f">التاريخ<input type="text" id="mergeDate"></label>
+   </div>
+   <h3 class="sub">أو الصق جدولًا</h3>
+   <p class="help">الصق من إكسل أو جداول جوجل: الصف الأول عناوين الأعمدة (مثل: اسم الطفل، الدرجة، المعلم)، وكل صف بعده شهادة. أو ارفع ملف CSV.</p>
+   <textarea id="mergePaste" rows="5" style="width:100%;border:2px solid var(--line);border-radius:12px;padding:8px" placeholder="اسم الطفل&#9;الدرجة&#9;المعلم"></textarea>
+   <div class="row" style="margin-top:8px">
+    <button class="abtn" id="parsePaste">قراءة الجدول الملصق</button>
+    <button class="abtn" id="csvBtn">⬆ رفع CSV</button>
+    <input type="file" id="csvFile" accept=".csv,.tsv,.txt" hidden>
+   </div>
+   <h3 class="sub">السجلات <span id="mergeCount"></span></h3>
+   <div class="row"><button class="abtn" id="mergeAll">تحديد الكل</button><button class="abtn" id="mergeNone">إلغاء التحديد</button></div>
+   <div id="mergeList" style="max-height:300px;overflow:auto;margin-top:8px"></div>
+   <h3 class="sub">توليد الشهادات</h3>
+   <button class="abtn wide" id="mergePreview">👁 معاينة أول سجل على التصميم</button>
+   <button class="abtn wide primary" id="mergeZip">⬇ تحميل كل الشهادات (ZIP)</button>
+   <button class="abtn wide" id="mergePrint">🖨 طباعة الكل / حفظ PDF</button>
+   <p class="help" id="mergeStatus"></p>
   </section>
  </aside>
  <main class="stage" id="stage"><div class="canvas-wrap"><canvas id="cv"></canvas></div></main>
@@ -193,6 +230,7 @@ input[type=range]{width:100%;accent-color:var(--sky)}
  </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -314,11 +352,11 @@ function certTemplate(){
  addImage(ASSETS+'ghars_h.png','شعار غرس',116,95,210);
  add(txt('شهادة شكر وتقدير',DW/2-550,210,92,NAVY,{width:1100}),'عنوان الشهادة',false);
  add(txt('يتقدّم برنامج غرس الطلابية بخالص الشكر والتقدير إلى',DW/2-550,360,40,'#4A5488',{width:1100,weight:500}),'نص التقديم',false);
- add(txt('اسم المعلم',DW/2-550,455,84,SKY,{width:1100}),'اسم المكرَّم',false);
+ add(txt('<<اسم الطفل>>',DW/2-550,455,84,SKY,{width:1100}),'اسم المكرَّم',false);
  add(rect(DW/2-340,585,680,7,GOLD,{rx:4}),'خط ذهبي',false);
- add(txt('تقديرًا لجهوده المتميزة وعطائه في خدمة أبنائنا الطلاب،\nسائلين الله له دوام التوفيق والتميّز.',DW/2-600,635,40,NAVY,{width:1200,weight:500}),'نص الشهادة',false);
- add(txt('إدارة برنامج غرس',DW-560,950,38,NAVY,{width:420}),'التوقيع',false);
- add(txt('التاريخ: ____ / ____ / ________',140,950,34,'#4A5488',{width:460,weight:500}),'التاريخ',false);
+ add(txt('تقديرًا لتميّزه في <<المرحلة>> وحصوله على <<الدرجة>>،\nسائلين الله له دوام التوفيق والتميّز.',DW/2-600,635,40,NAVY,{width:1200,weight:500}),'نص الشهادة',false);
+ add(txt('المعلم: <<المعلم>>',DW-560,950,38,NAVY,{width:420}),'التوقيع',false);
+ add(txt('التاريخ: <<التاريخ>>',140,950,34,'#4A5488',{width:460,weight:500}),'التاريخ',false);
  canvas.discardActiveObject();canvas.requestRenderAll();fitZoom();refreshLayers();resetHistory();
 }
 function blankTemplate(){
@@ -548,7 +586,7 @@ $('#savedDesigns').onchange=e=>{const all=savedList();if(e.target.value&&all[e.t
  restore(all[e.target.value]);$('#designName').value=e.target.value;resetHistory();toast('فُتح القالب «'+e.target.value+'»')}};
 $('#exportPng').onclick=()=>{canvas.discardActiveObject();canvas.requestRenderAll();
  const a=document.createElement('a');a.download=($('#designName').value.trim()||'تصميم-غرس')+'.png';
- a.href=canvas.toDataURL({format:'png',multiplier:1/zoom});a.click();toast('تم تحميل الصورة ✓')};
+ a.href=canvas.toDataURL({format:'png',multiplier:(+$('#resolution').value||1)/zoom});a.click();toast('تم تحميل الصورة ✓')};
 $('#exportJson').onclick=()=>{const a=document.createElement('a');
  a.download=($('#designName').value.trim()||'قالب-غرس')+'.json';
  a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.click()};
@@ -557,6 +595,144 @@ $('#importJson').onchange=e=>{const f=e.target.files[0];if(!f)return;
  const r=new FileReader();r.onload=()=>{try{restore(r.result);resetHistory();toast('استُورد القالب ✓')}
   catch(err){toast('ملف قالب غير صالح')}};r.readAsText(f);e.target.value=''};
 refreshSaved();
+
+/* ---------- مقاس مخصص وتصميم جديد ---------- */
+function resizeDesign(w,h){
+ w=Math.min(8000,Math.max(100,w|0));h=Math.min(8000,Math.max(100,h|0));
+ const sx=w/DW,sy=h/DH;DW=w;DH=h;canvas.setDimensions({width:DW,height:DH});
+ canvas.getObjects().forEach(o=>{o.left*=sx;o.top*=sy;o.scaleX*=sx;o.scaleY*=sy;o.setCoords()});
+ $('#customW').value=DW;$('#customH').value=DH;
+ canvas.requestRenderAll();fitZoom();pushHistory();toast('مقاس التصميم الآن '+DW+'×'+DH)}
+$('#applySize').onclick=()=>resizeDesign(+$('#customW').value,+$('#customH').value);
+$('#swapSize').onclick=()=>resizeDesign(DH,DW);
+$('#size').addEventListener('change',()=>{$('#customW').value=DW;$('#customH').value=DH});
+$('#newDesign').onclick=()=>{
+ if(!confirm('بدء تصميم جديد فارغ؟ احفظ قالبك الحالي أولًا إن أردت الاحتفاظ به.'))return;
+ $('#tpl').value='blank';$('#designName').value='تصميم جديد';blankTemplate();
+ toast('تصميم جديد — اختر المقاس والدقة من الأعلى')};
+
+/* ---------- دمج البيانات والشهادات التلقائية ---------- */
+const API_URL='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
+function tok(){try{return sessionStorage.getItem('ghars_tok')||localStorage.getItem('ghars_tok')||''}catch(e){return ''}}
+async function api(a,data={}){const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a,tok:tok(),...data})}).then(x=>x.json());
+ if(!r.ok)throw new Error(r.error==='auth'?'سجّل دخولك في الكنترول أولًا ثم ارجع للمحرر':'خطأ: '+r.error);return r}
+const PLACEHOLDERS=['اسم الطفل','الاسم','المعلم','اسم المعلم','المرحلة','الفصل','التاريخ','الدرجة','الفترة','رقم التقرير'];
+PLACEHOLDERS.forEach(k=>{const b=document.createElement('button');b.className='abtn';b.textContent='<<'+k+'>>';
+ b.onclick=()=>{const o=active();
+  if(o&&(o.type==='textbox'||o.type==='text')){o.text=(o.text?o.text+' ':'')+'<<'+k+'>>';canvas.requestRenderAll();pushHistory();syncProps()}
+  else add(txt('<<'+k+'>>',DW/2-350,DH/2-30,44,NAVY,{width:700}),'علامة '+k)};
+ $('#placeholders').appendChild(b)});
+try{$('#mergeDate').value=new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(e){}
+let mergeRecords=[];
+function renderMerge(){
+ $('#mergeCount').textContent=mergeRecords.length?'('+mergeRecords.length+')':'';
+ const box=$('#mergeList');box.innerHTML=mergeRecords.length?'':'<p class="help">لا سجلات بعد. حمّل أطفال الموقع أو المعلمين أو الصق جدولًا.</p>';
+ mergeRecords.forEach((r,i)=>{const d=document.createElement('label');
+  d.style.cssText='display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:7px 10px;margin-bottom:6px;font-weight:700;cursor:pointer';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=r._sel!==false;
+  cb.onchange=()=>r._sel=cb.checked;
+  const sp=document.createElement('span');
+  sp.textContent=(r['اسم الطفل']||r['الاسم']||r['اسم المعلم']||r['المعلم']||('سجل '+(i+1)))
+   +(r['الدرجة']?' — '+r['الدرجة']:'');
+  d.append(cb,sp);box.appendChild(d)});}
+function setRecords(rows,msg){mergeRecords=rows.map(r=>({...r,_sel:true}));renderMerge();
+ $('#mergeStatus').textContent=msg||('جاهز: '+rows.length+' سجلًا');toast('حُمّلت '+rows.length+' سجلًا ✓')}
+$('#mergeAll').onclick=()=>{mergeRecords.forEach(r=>r._sel=true);renderMerge()};
+$('#mergeNone').onclick=()=>{mergeRecords.forEach(r=>r._sel=false);renderMerge()};
+let kidsData=null;
+$('#loadKids').onclick=async()=>{try{$('#mergeStatus').textContent='جارٍ تحميل أطفال الموقع...';
+  kidsData=await api('students.get');
+  const sel=$('#mergeSheet');sel.innerHTML='';
+  kidsData.sheets.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});
+  await loadKidsSheet();
+ }catch(e){$('#mergeStatus').textContent=e.message;toast(e.message)}};
+async function loadKidsSheet(){
+ const sheet=$('#mergeSheet').value;if(!sheet||!kidsData)return;
+ let scores={};
+ try{const d=await api('letters.get',{sheet});
+  d.students.forEach(s=>scores[s.name]=s.marks.filter(m=>m===1).length+' / '+d.letters.length)}catch(e){}
+ const rows=kidsData.students.filter(s=>s.teacher===sheet).map(s=>({
+  'اسم الطفل':s.name,'الاسم':s.name,'المعلم':sheet,'اسم المعلم':sheet,'الفصل':sheet,
+  'الدرجة':scores[s.name]||''}));
+ setRecords(rows,rows.length+' طفلًا من فصل '+sheet+' — الدرجة هي إتقان الحروف')}
+$('#mergeSheet').onchange=()=>{if(kidsData)loadKidsSheet()};
+$('#loadTeachers').onclick=async()=>{try{$('#mergeStatus').textContent='جارٍ تحميل تقييمات المعلمين...';
+  const r=await api('eval.admin');
+  const rows=(r.evals||[]).slice().sort((a,b)=>b.total-a.total).map(e=>({
+   'اسم المعلم':e.teacher,'المعلم':e.teacher,'الاسم':e.teacher,'اسم الطفل':e.teacher,
+   'الدرجة':e.total+' / 100','الفترة':e.period,'رقم التقرير':e.report||'',
+   'التاريخ':e.date||''}));
+  setRecords(rows,rows.length+' تقييم معلم جاهزًا للشهادات');
+ }catch(e){$('#mergeStatus').textContent=e.message;toast(e.message)}};
+function parseTable(text){
+ const lines=text.trim().split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)return[];
+ const delim=lines[0].includes('\t')?'\t':',';
+ const heads=lines[0].split(delim).map(h=>h.trim());
+ return lines.slice(1).map(l=>{const cells=l.split(delim);const r={};
+  heads.forEach((h,i)=>r[h]=(cells[i]||'').trim());
+  if(r['الاسم']&&!r['اسم الطفل'])r['اسم الطفل']=r['الاسم'];
+  if(r['اسم الطفل']&&!r['الاسم'])r['الاسم']=r['اسم الطفل'];
+  return r}).filter(r=>Object.values(r).some(v=>v));}
+$('#parsePaste').onclick=()=>{const rows=parseTable($('#mergePaste').value);
+ if(!rows.length){toast('الصق جدولًا بصف عناوين وصف بيانات على الأقل');return}
+ setRecords(rows,rows.length+' سجلًا من الجدول الملصق')};
+$('#csvBtn').onclick=()=>$('#csvFile').click();
+$('#csvFile').onchange=e=>{const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>{const rows=parseTable(r.result);
+  if(rows.length)setRecords(rows,rows.length+' سجلًا من الملف');else toast('لم أجد بيانات في الملف')};
+ r.readAsText(f);e.target.value=''};
+function recordValues(r){
+ return {...r,'المرحلة':r['المرحلة']||$('#mergeStage').value.trim(),
+  'التاريخ':r['التاريخ']||$('#mergeDate').value.trim()}}
+function fillText(s,vals){
+ return String(s).replace(/<<\s*([^<>]+?)\s*>>/g,(m,k)=>vals[k.trim()]!==undefined?vals[k.trim()]:m)}
+function selectedRecords(){return mergeRecords.filter(r=>r._sel!==false)}
+$('#mergePreview').onclick=()=>{
+ const rows=selectedRecords();if(!rows.length){toast('حمّل البيانات وحدّد سجلًا أولًا');return}
+ const vals=recordValues(rows[0]);let n=0;
+ canvas.getObjects().forEach(o=>{if(o.type==='textbox'||o.type==='text'){
+  const t=fillText(o.text,vals);if(t!==o.text){o.text=t;n++}}});
+ canvas.requestRenderAll();pushHistory();
+ toast(n?'طُبّقت بيانات أول سجل — Ctrl+Z للرجوع للعلامات':'لا علامات <<>> في التصميم الحالي')};
+async function renderRecord(r){
+ const vals=recordValues(r);
+ const data=JSON.parse(JSON.stringify(canvas.toJSON(['_name'])));
+ (data.objects||[]).forEach(o=>{if(o.text)o.text=fillText(o.text,vals)});
+ const el=document.createElement('canvas');
+ const sc=new fabric.StaticCanvas(el,{width:DW,height:DH});
+ await new Promise(res=>sc.loadFromJSON(data,res));
+ sc.renderAll();
+ const url=sc.toDataURL({format:'png',multiplier:+$('#resolution').value||1});
+ sc.dispose();return url}
+function recordFileName(r,i){
+ const n=(r['اسم الطفل']||r['الاسم']||r['اسم المعلم']||('شهادة-'+(i+1))).replace(/[\\/:*?"<>|]/g,'-');
+ return n+'.png'}
+$('#mergeZip').onclick=async()=>{
+ const rows=selectedRecords();if(!rows.length){toast('حمّل البيانات وحدّد السجلات أولًا');return}
+ const btn=$('#mergeZip');btn.disabled=true;
+ try{const zip=new JSZip();
+  for(let i=0;i<rows.length;i++){
+   $('#mergeStatus').textContent='جارٍ توليد الشهادة '+(i+1)+' من '+rows.length+'...';
+   const url=await renderRecord(rows[i]);
+   zip.file(recordFileName(rows[i],i),url.split(',')[1],{base64:true});}
+  const blob=await zip.generateAsync({type:'blob'});
+  const a=document.createElement('a');a.download='شهادات-غرس.zip';
+  a.href=URL.createObjectURL(blob);a.click();
+  $('#mergeStatus').textContent='تم توليد '+rows.length+' شهادة وتحميلها ZIP ✓';
+  toast('تم تحميل الشهادات ✓');
+ }catch(e){$('#mergeStatus').textContent='تعذّر التوليد: '+e.message}
+ btn.disabled=false};
+$('#mergePrint').onclick=async()=>{
+ const rows=selectedRecords();if(!rows.length){toast('حمّل البيانات وحدّد السجلات أولًا');return}
+ const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}
+ w.document.write('<title>شهادات غرس</title><style>@page{margin:0}img{width:100%;page-break-after:always;display:block}</style>');
+ for(let i=0;i<rows.length;i++){
+  $('#mergeStatus').textContent='جارٍ تجهيز الطباعة '+(i+1)+' من '+rows.length+'...';
+  const url=await renderRecord(rows[i]);
+  w.document.write('<img src="'+url+'">');}
+ w.document.close();$('#mergeStatus').textContent='جاهز للطباعة / حفظ PDF ✓';
+ setTimeout(()=>w.print(),600)};
+renderMerge();
 
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
