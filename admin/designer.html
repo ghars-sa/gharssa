@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>محرر التصاميم | برنامج غرس</title>
+<link rel="icon" href="../assets/img/icon.png">
+<style>
+@font-face{font-family:"Ruqiaround";src:url(../assets/fonts/Ruqiaround-Bold.otf) format("opentype");font-weight:700}
+@font-face{font-family:"Ruqiaround";src:url(../assets/fonts/Ruqiaround-Medium.otf) format("opentype");font-weight:500}
+:root{--navy:#283370;--sky:#0AA4AD;--red:#DE4A52;--yellow:#FDB515;--mist:#EEF3F8;--line:#D9E2EE;--soft:#4a5488;--grad:linear-gradient(135deg,#283370,#0AA4AD)}
+*{box-sizing:border-box}body{margin:0;background:#1c2447;color:var(--navy);font:500 15px/1.55 "Ruqiaround",Tahoma,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.top{background:var(--grad);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap;z-index:5}
+.top h1{margin:0;font-size:21px;flex:1;white-space:nowrap}
+.top select,.top input[type=text]{border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:6px 10px;font-weight:700}
+.top select option{color:var(--navy)}
+.tbtn{background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700}
+.tbtn:hover{background:rgba(255,255,255,.3)}
+.tbtn.gold{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
+.main{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr) 290px;min-height:0;direction:ltr}
+.panel{background:#fff;overflow-y:auto;padding:14px;direction:rtl}
+.panel.tools{border-inline-end:2px solid var(--line)}
+.panel.props{border-inline-start:2px solid var(--line)}
+.stage{overflow:auto;display:flex;align-items:center;justify-content:center;padding:26px;background:radial-gradient(circle at 80% 10%,#2c3a75,#1c2447 65%)}
+.canvas-wrap{box-shadow:0 24px 70px rgba(0,0,0,.5);line-height:0}
+.ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ptabs button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font-weight:700;font-size:13px}
+.ptabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+h3.sub{margin:16px 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
+h3.sub::before{content:"";width:7px;height:19px;border-radius:4px;background:var(--grad)}
+h3.sub:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.abtn{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 6px;font-weight:700;font-size:14px}
+.abtn:hover{border-color:var(--sky);color:var(--sky)}
+.abtn.wide{width:100%;margin-bottom:8px}
+.abtn.primary{background:var(--grad);color:#fff;border-color:transparent}
+.abtn.danger{color:var(--red);border-color:#f3c2c6}
+.help{color:var(--soft);font-size:13px;margin:6px 0}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;margin-bottom:10px}
+label.f input,label.f select{border:2px solid var(--line);border-radius:10px;padding:7px 10px;width:100%}
+input[type=color]{height:40px;padding:2px!important;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--sky)}
+.swatches{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 12px}
+.sw{width:34px;height:34px;border-radius:10px;border:2px solid var(--line);cursor:pointer;padding:0}
+.stickers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stickers button{border:2px solid var(--line);background:var(--mist);border-radius:12px;padding:8px;cursor:pointer}
+.stickers img{width:100%;height:42px;object-fit:contain;display:block}
+.assets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.asset{position:relative;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:repeating-conic-gradient(#eef3f8 0 25%,#fff 0 50%) 0 0/16px 16px}
+.asset img{width:100%;height:64px;object-fit:contain;display:block;cursor:pointer}
+.asset button{position:absolute;top:2px;inset-inline-end:2px;border:0;background:var(--red);color:#fff;border-radius:50%;width:22px;height:22px;line-height:1;font-weight:700}
+.layer{display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:12px;padding:7px 9px;margin-bottom:7px;background:#fff;cursor:pointer}
+.layer.sel{border-color:var(--sky);background:var(--mist)}
+.layer .nm{flex:1;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer button{border:0;background:none;font-size:15px;padding:2px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-180%);background:var(--navy);color:#fff;padding:10px 24px;border-radius:999px;font-weight:700;z-index:50;transition:transform .3s;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.toast.on{transform:translateX(-50%)}
+@media(max-width:1100px){.main{grid-template-columns:250px minmax(0,1fr) 240px}}
+@media(max-width:820px){body{overflow:auto;height:auto}.main{grid-template-columns:1fr}.stage{min-height:60vh;order:-1}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<header class="top">
+ <h1>🎨 محرر التصاميم — غرس</h1>
+ <select id="tpl" aria-label="القالب">
+  <option value="board">لوحة التميّز (تقييم المعلمين)</option>
+  <option value="evalreport">تقرير تقييم المعلمين</option>
+  <option value="cert">شهادة / تقرير عام</option>
+  <option value="blank">تصميم فارغ</option>
+ </select>
+ <select id="size" aria-label="مقاس التصميم">
+  <option value="1920x1080">شاشة عريضة 1920×1080</option>
+  <option value="1080x1350">طولي 1080×1350</option>
+  <option value="1080x1080">مربع 1080×1080</option>
+  <option value="1240x1754">A4 طولي</option>
+  <option value="1754x1240">A4 عرضي</option>
+ </select>
+ <button class="tbtn" id="undo" title="تراجع">↩</button>
+ <button class="tbtn" id="redo" title="إعادة">↪</button>
+ <button class="tbtn" id="zoomOut">−</button>
+ <button class="tbtn" id="zoomFit">ملاءمة</button>
+ <button class="tbtn" id="zoomIn">+</button>
+ <input type="text" id="designName" value="تصميمي" aria-label="اسم التصميم" style="width:130px">
+ <button class="tbtn" id="saveDesign">💾 حفظ القالب</button>
+ <select id="savedDesigns" aria-label="قوالبي المحفوظة"><option value="">قوالبي المحفوظة…</option></select>
+ <button class="tbtn gold" id="exportPng">⬇ تحميل PNG</button>
+ <a class="tbtn" href="./" style="text-decoration:none">الكنترول</a>
+</header>
+<div class="main">
+ <!-- الأدوات على اليسار -->
+ <aside class="panel tools">
+  <div class="ptabs" role="tablist">
+   <button data-tab="elements" aria-selected="true">عناصر</button>
+   <button data-tab="images" aria-selected="false">صور</button>
+   <button data-tab="layers" aria-selected="false">طبقات</button>
+   <button data-tab="bg" aria-selected="false">خلفية</button>
+  </div>
+  <section data-pane="elements">
+   <h3 class="sub">نصوص</h3>
+   <button class="abtn wide" id="addTitle">＋ عنوان رئيسي</button>
+   <button class="abtn wide" id="addSub">＋ عنوان فرعي</button>
+   <button class="abtn wide" id="addText">＋ نص عادي</button>
+   <h3 class="sub">أشكال</h3>
+   <div class="grid2">
+    <button class="abtn" data-shape="rect">▭ مستطيل</button>
+    <button class="abtn" data-shape="round">▢ مدوّر</button>
+    <button class="abtn" data-shape="circle">● دائرة</button>
+    <button class="abtn" data-shape="triangle">▲ مثلث</button>
+    <button class="abtn" data-shape="line">— خط</button>
+    <button class="abtn" data-shape="star">★ نجمة</button>
+   </div>
+   <h3 class="sub">شعارات وأيقونات غرس</h3>
+   <div class="stickers" id="stickers"></div>
+   <p class="help">اضغط أي عنصر لإضافته إلى التصميم، ثم حرّكه وكبّره وصغّره وأدره من مقابضه.</p>
+  </section>
+  <section data-pane="images" hidden>
+   <h3 class="sub">إضافة عناصر من الجهاز</h3>
+   <button class="abtn wide primary" id="uploadBtn">⬆ رفع صور من الجهاز</button>
+   <input type="file" id="upload" accept="image/*" multiple hidden>
+   <p class="help">الصور المرفوعة تُحفظ في حافظة العناصر على هذا الجهاز، واضغط أي صورة لإضافتها إلى التصميم.</p>
+   <h3 class="sub">حافظة العناصر</h3>
+   <div class="assets" id="assets"></div>
+   <h3 class="sub">إزالة خلفية عنصر</h3>
+   <p class="help">حدّد صورة في التصميم ثم اضغط الزر لإزالة خلفيتها البيضاء أو الفاتحة داخل المتصفح.</p>
+   <label class="f">قوة الإزالة<input type="range" id="bgTol" min="10" max="90" value="42"></label>
+   <button class="abtn wide" id="removeBg">✂ إزالة خلفية العنصر المحدد</button>
+  </section>
+  <section data-pane="layers" hidden>
+   <h3 class="sub">الطبقات</h3>
+   <div id="layers"></div>
+   <p class="help">الأعلى في القائمة هو الأعلى في التصميم. 👁 إظهار/إخفاء، 🔒 قفل، ⬆⬇ ترتيب.</p>
+  </section>
+  <section data-pane="bg" hidden>
+   <h3 class="sub">خلفية التصميم</h3>
+   <div class="swatches" id="bgSwatches"></div>
+   <label class="f">لون مخصص<input type="color" id="bgColor" value="#283370"></label>
+   <button class="abtn wide" id="bgGrad">تدرّج هوية غرس</button>
+   <button class="abtn wide" id="bgImageBtn">⬆ صورة خلفية من الجهاز</button>
+   <input type="file" id="bgImage" accept="image/*" hidden>
+   <button class="abtn wide" id="bgNone">خلفية شفافة</button>
+  </section>
+ </aside>
+ <main class="stage" id="stage"><div class="canvas-wrap"><canvas id="cv"></canvas></div></main>
+ <!-- خصائص العنصر -->
+ <aside class="panel props">
+  <h3 class="sub">خصائص العنصر المحدد</h3>
+  <p class="help" id="selInfo">لم يُحدد عنصر بعد. اضغط أي عنصر في التصميم.</p>
+  <div id="props" hidden>
+   <label class="f">النص<textarea id="pText" rows="2"></textarea></label>
+   <div class="row">
+    <label class="f">الخط<select id="pFont"><option>Ruqiaround</option><option>Tahoma</option><option>Arial</option></select></label>
+    <label class="f">الحجم<input type="number" id="pSize" min="8" max="300"></label>
+   </div>
+   <div class="row">
+    <label class="f">لون التعبئة<input type="color" id="pFill" value="#283370"></label>
+    <label class="f">لون الإطار<input type="color" id="pStroke" value="#FDB515"></label>
+   </div>
+   <div class="row">
+    <label class="f">سمك الإطار<input type="number" id="pStrokeW" min="0" max="40"></label>
+    <label class="f">استدارة الزوايا<input type="number" id="pRadius" min="0" max="200"></label>
+   </div>
+   <label class="f">الشفافية<input type="range" id="pOpacity" min="5" max="100" value="100"></label>
+   <div class="grid2">
+    <button class="abtn" id="pBold">عريض B</button>
+    <button class="abtn" id="pAlign">محاذاة وسط</button>
+    <button class="abtn" id="pFlipX">قلب أفقي</button>
+    <button class="abtn" id="pFlipY">قلب رأسي</button>
+    <button class="abtn" id="pDup">⧉ تكرار</button>
+    <button class="abtn" id="pFront">⬆ للأمام</button>
+    <button class="abtn" id="pBack">⬇ للخلف</button>
+    <button class="abtn danger" id="pDel">🗑 حذف</button>
+   </div>
+   <h3 class="sub">الموضع والحجم</h3>
+   <div class="row">
+    <label class="f">X<input type="number" id="pX"></label>
+    <label class="f">Y<input type="number" id="pY"></label>
+   </div>
+   <div class="row">
+    <label class="f">العرض<input type="number" id="pW"></label>
+    <label class="f">الارتفاع<input type="number" id="pH"></label>
+   </div>
+   <label class="f">الدوران<input type="number" id="pAngle" min="-180" max="180"></label>
+  </div>
+  <h3 class="sub">ملف التصميم</h3>
+  <button class="abtn wide" id="exportJson">تصدير القالب (JSON)</button>
+  <button class="abtn wide" id="importJsonBtn">استيراد قالب (JSON)</button>
+  <input type="file" id="importJson" accept="application/json" hidden>
+  <p class="help">القوالب المحفوظة تبقى على هذا الجهاز. صدّر JSON لنقل قالبك أو مشاركته، واستورده في أي جهاز.</p>
+ </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
+const NAVY='#283370',SKY='#0AA4AD',GOLD='#FDB515',RED='#DE4A52';
+let DW=1920,DH=1080,zoom=1;
+const canvas=new fabric.Canvas('cv',{width:DW,height:DH,preserveObjectStacking:true,backgroundColor:'#283370'});
+fabric.Object.prototype.set({cornerColor:SKY,cornerStrokeColor:'#fff',borderColor:SKY,cornerSize:16,transparentCorners:false,padding:4});
+const FONT='Ruqiaround';
+let uid=1;
+function nameObj(o,n){o._name=n||o._name||('عنصر '+(uid++));return o}
+function add(o,n,select=true){nameObj(o,n);canvas.add(o);if(select)canvas.setActiveObject(o);canvas.requestRenderAll();pushHistory();refreshLayers();return o}
+function txt(s,x,y,size,fill,opts={}){return new fabric.Textbox(s,{left:x,top:y,width:opts.width||900,fontSize:size,fontFamily:FONT,fontWeight:opts.weight||700,fill:fill||'#fff',textAlign:opts.align||'center',direction:'rtl',lineHeight:1.25,...opts.extra})}
+function rect(x,y,w,h,fill,opts={}){return new fabric.Rect({left:x,top:y,width:w,height:h,fill,rx:opts.rx??24,ry:opts.rx??24,stroke:opts.stroke||null,strokeWidth:opts.sw||0,opacity:opts.opacity??1})}
+function grad(x1,y1,x2,y2,stops){return new fabric.Gradient({type:'linear',coords:{x1,y1,x2,y2},colorStops:stops.map(s=>({offset:s[0],color:s[1]}))})}
+function bgGradient(){canvas.setBackgroundColor(grad(0,0,DW,DH,[[0,'#242F69'],[.55,'#185878'],[1,'#089EAA']]),()=>canvas.requestRenderAll())}
+function imgFrom(url,cb){fabric.Image.fromURL(url,im=>cb(im),{crossOrigin:'anonymous'})}
+function addImage(url,name,x,y,w){imgFrom(url,im=>{const s=w/im.width;im.set({left:x,top:y,scaleX:s,scaleY:s});add(im,name)})}
+const ASSETS='../assets/img/';
+const STICKERS=[['ghars_w.png','شعار غرس أبيض'],['gheras_w.png','شعار غراس أبيض'],['ghars_h.png','شعار غرس'],['gheras_h.png','شعار غراس'],
+ ['i_leaf.png','ورقة'],['i_spiral.png','حلزون'],['i_star.png','نجمة'],['i_spark.png','لمعة'],['i_sun.png','شمس'],['i_pencil.png','قلم'],['i_book.png','كتاب'],['i_diamond.png','ماسة']];
+STICKERS.forEach(([f,n])=>{const b=document.createElement('button');b.title=n;b.innerHTML='<img alt="'+n+'" src="'+ASSETS+f+'">';
+ b.onclick=()=>addImage(ASSETS+f,n,DW/2-110,DH/2-80,220);$('#stickers').appendChild(b)});
+
+/* ---------- قوالب ---------- */
+function sampleRows(){
+ try{const d=JSON.parse(localStorage.getItem('ghars_board_data')||'null');
+  if(d&&Array.isArray(d.rows)&&d.rows.length)return d.rows}catch(e){}
+ return [['أ. طارق السيد المظالي',100],['أ. علي خلف دسوقي',97],['أ. محمد جمال عبد الرحمن',95],
+ ['أ. محمد تاج الدين كمال',93],['أ. عبد الرحمن سعيد عبد الغني',91],['أ. يحيى أبو المكارم أبو السعود',89],
+ ['أ. عبد العظيم علي حبشي',86],['أ. عمرو محمود سليم',83],['أ. محمد غنيمة محمد',80]].map(r=>({teacher:r[0],total:r[1]}));
+}
+function decor(){
+ [['i_spiral.png',-70,720,360,.13],['i_leaf.png',DW-250,680,320,.15],['i_star.png',DW-330,190,160,.18],
+  ['i_spark.png',190,230,140,.18],['i_leaf.png',40,450,180,.12],['i_spiral.png',DW-210,410,200,.11]
+ ].forEach(([f,x,y,w,op])=>imgFrom(ASSETS+f,im=>{const s=w/im.width;
+   im.set({left:x,top:y,scaleX:s,scaleY:s,opacity:op,selectable:true});
+   im.filters=[new fabric.Image.filters.BlendColor({color:'#ffffff',mode:'tint',alpha:1})];im.applyFilters();
+   nameObj(im,'زخرفة');canvas.add(im);canvas.sendToBack(im);canvas.requestRenderAll();refreshLayers()}));
+}
+function boardTemplate(){
+ canvas.clear();DW=1920;DH=1080;canvas.setDimensions({width:DW,height:DH});bgGradient();
+ canvas.add(nameObj(rect(34,34,DW-68,DH-68,'rgba(0,0,0,0)',{rx:36,stroke:'rgba(253,181,21,.55)',sw:2}),'إطار اللوحة'));
+ decor();
+ addImage(ASSETS+'gheras_w.png','شعار غراس',DW-390,52,275);
+ addImage(ASSETS+'ghars_w.png','شعار غرس',116,52,196);
+ add(txt('لوحة التميّز',DW/2-450,52,104,GOLD,{width:900}),'العنوان الرئيسي',false);
+ add(txt('لوحة تقييم المعلمين',DW/2-450,172,46,'#fff',{width:900,weight:500}),'العنوان الفرعي',false);
+ add(rect(DW/2-170,240,340,8,GOLD,{rx:4}),'خط ذهبي',false);
+ const rows=sampleRows().slice().sort((a,b)=>b.total-a.total);
+ const x0=320,x1=DW-320;
+ const styles=[
+  {h:116,cols:['#FFE082','#FFFAEB'],bd:GOLD,name:54,score:68,medal:'#F5A600',rank:'المركز الأول'},
+  {h:96,cols:['#CDD8E6','#F8FAFC'],bd:'#AEBCCD',name:45,score:54,medal:'#96A5B9',rank:'المركز الثاني'},
+  {h:88,cols:['#F0C49B','#FDF4EA'],bd:'#E0A173',name:41,score:48,medal:'#CD7F48',rank:'المركز الثالث'}];
+ let y=272;
+ rows.forEach((e,i)=>{
+  if(i<3){const st=styles[i],h=st.h,cy=y+h/2;
+   const card=rect(x0,y,x1-x0,h,'#fff',{rx:28,stroke:st.bd,sw:5});
+   card.set('fill',grad(0,0,x1-x0,0,[[0,st.cols[0]],[1,st.cols[1]]]));
+   card.shadow=new fabric.Shadow({color:'rgba(0,0,0,.35)',blur:26,offsetY:12});
+   add(card,'بطاقة المركز '+(i+1),false);
+   const cx=x1-66,r=i===0?38:i===1?32:29;
+   add(new fabric.Polygon([{x:cx-20,y:cy-r+4},{x:cx-2,y:cy-r+4},{x:cx-11,y:cy-r-26}],{fill:RED}),'شريط ميدالية',false);
+   add(new fabric.Polygon([{x:cx+2,y:cy-r+4},{x:cx+20,y:cy-r+4},{x:cx+11,y:cy-r-26}],{fill:NAVY}),'شريط ميدالية',false);
+   add(new fabric.Circle({left:cx-r,top:cy-r,radius:r,fill:st.medal,stroke:'#fff',strokeWidth:5}),'ميدالية '+(i+1),false);
+   add(txt(String(i+1),cx-40,cy-27,i===0?42:36,'#fff',{width:80}),'رقم المركز',false);
+   if(i===0)add(txt('👑',cx-45,y-58,58,GOLD,{width:90}),'تاج الأول',false);
+   add(txt(st.rank,x1-640,cy-(i===0?52:46),i===0?25:22,i===0?'#7A5C00':'#4A5488',{width:500,align:'right',weight:500}),'اسم المركز',false);
+   add(txt(e.teacher,x1-940,cy-(i===0?8:2),st.name,NAVY,{width:800,align:'right'}),'اسم المعلم '+(i+1),false);
+   add(txt(String(e.total),x0+8,cy-st.score/1.55,st.score,SKY,{width:145}),'درجة '+(i+1),false);
+   add(rect(x0+165,cy-8,290,16,'#D9E2EE',{rx:8}),'شريط درجة',false);
+   add(rect(x0+165,cy-8,290*e.total/100,16,i===0?GOLD:SKY,{rx:8}),'تقدم درجة',false);
+   y+=h+14;
+  }else{const h=57,cy=y+h/2;
+   add(rect(x0,y,x1-x0,h,'rgba(255,255,255,.10)',{rx:20,stroke:'rgba(255,255,255,.28)',sw:2}),'بطاقة المركز '+(i+1),false);
+   add(txt(String(i+1),x1-95,cy-24,30,GOLD,{width:75}),'رقم المركز',false);
+   add(txt(e.teacher,x1-925,cy-25,31,'#fff',{width:800,align:'right',weight:500}),'اسم المعلم '+(i+1),false);
+   add(txt(String(e.total),x0+15,cy-25,32,GOLD,{width:120}),'درجة '+(i+1),false);
+   add(rect(x0+150,cy-7,280,14,'rgba(255,255,255,.28)',{rx:7}),'شريط درجة',false);
+   add(rect(x0+150,cy-7,280*e.total/100,14,SKY,{rx:7}),'تقدم درجة',false);
+   y+=h+12;
+  }});
+ const foot=rect(DW/2-430,1010,860,52,'rgba(24,34,78,.82)',{rx:26,stroke:'rgba(253,181,21,.6)',sw:2});
+ add(foot,'شريط أسفل اللوحة',false);
+ add(txt('برنامج غرس الطلابية — شكرًا لعطائكم وتميّزكم',DW/2-430,1019,33,'#fff',{width:860,weight:500}),'عبارة أسفل اللوحة',false);
+ canvas.discardActiveObject();canvas.requestRenderAll();fitZoom();refreshLayers();resetHistory();
+}
+function evalReportTemplate(){
+ canvas.clear();DW=1240;DH=1754;canvas.setDimensions({width:DW,height:DH});canvas.setBackgroundColor('#ffffff',()=>{});
+ add(rect(0,0,DW,300,NAVY,{rx:0}),'ترويسة',false);
+ const head=canvas.getObjects().at(-1);head.set('fill',grad(0,0,DW,300,[[0,NAVY],[1,SKY]]));
+ addImage(ASSETS+'ghars_w.png','شعار غرس',70,55,230);
+ addImage(ASSETS+'gheras_w.png','شعار غراس',DW-330,55,260);
+ add(txt('تقرير تقييم المعلمين',DW/2-450,95,64,'#fff',{width:900}),'العنوان',false);
+ add(txt('برنامج غرس الطلابية — المشرف الإداري',DW/2-450,185,34,'#fff',{width:900,weight:500}),'العنوان الفرعي',false);
+ const rows=sampleRows().slice().sort((a,b)=>b.total-a.total);
+ const avg=rows.length?(rows.reduce((a,e)=>a+e.total,0)/rows.length).toFixed(1):'0';
+ [['المعلمون المقيّمون',rows.length+' / 9'],['متوسط الدرجات',avg],['أعلى درجة',rows[0]?rows[0].total:0]].forEach((s,i)=>{
+  const x=90+i*365;add(rect(x,350,330,150,'#EEF3F8',{rx:22,stroke:'#D9E2EE',sw:2}),'بطاقة إحصائية',false);
+  add(txt(String(s[1]),x+15,375,54,SKY,{width:300}),'قيمة إحصائية',false);
+  add(txt(s[0],x+15,448,27,'#4A5488',{width:300,weight:500}),'اسم إحصائية',false);});
+ add(txt('ترتيب المعلمين حسب الأعلى درجات',90,545,40,NAVY,{width:1060,align:'right'}),'عنوان الترتيب',false);
+ let y=625;
+ rows.forEach((e,i)=>{
+  add(rect(90,y,1060,86,i<3?'#FFF6DE':'#F7FAFC',{rx:20,stroke:i===0?GOLD:'#D9E2EE',sw:i===0?4:2}),'صف معلم '+(i+1),false);
+  add(txt(String(i+1),1040,y+18,38,i<3?'#B8860B':SKY,{width:80}),'المركز',false);
+  add(txt(e.teacher,300,y+16,36,NAVY,{width:720,align:'right'}),'اسم المعلم',false);
+  add(txt(String(e.total)+' / 100',105,y+18,36,SKY,{width:180}),'الدرجة',false);
+  y+=102;});
+ add(txt('المشرف الإداري: أ. يحيى صلاح',90,y+25,30,'#4A5488',{width:1060,align:'right',weight:500}),'المشرف',false);
+ canvas.discardActiveObject();canvas.requestRenderAll();fitZoom();refreshLayers();resetHistory();
+}
+function certTemplate(){
+ canvas.clear();DW=1754;DH=1240;canvas.setDimensions({width:DW,height:DH});canvas.setBackgroundColor('#FFFCF4',()=>{});
+ add(rect(45,45,DW-90,DH-90,'rgba(0,0,0,0)',{rx:36,stroke:GOLD,sw:6}),'إطار الشهادة',false);
+ add(rect(75,75,DW-150,DH-150,'rgba(0,0,0,0)',{rx:28,stroke:SKY,sw:2}),'إطار داخلي',false);
+ decor();
+ addImage(ASSETS+'gheras_h.png','شعار غراس',DW-390,95,275);
+ addImage(ASSETS+'ghars_h.png','شعار غرس',116,95,210);
+ add(txt('شهادة شكر وتقدير',DW/2-550,210,92,NAVY,{width:1100}),'عنوان الشهادة',false);
+ add(txt('يتقدّم برنامج غرس الطلابية بخالص الشكر والتقدير إلى',DW/2-550,360,40,'#4A5488',{width:1100,weight:500}),'نص التقديم',false);
+ add(txt('اسم المعلم',DW/2-550,455,84,SKY,{width:1100}),'اسم المكرَّم',false);
+ add(rect(DW/2-340,585,680,7,GOLD,{rx:4}),'خط ذهبي',false);
+ add(txt('تقديرًا لجهوده المتميزة وعطائه في خدمة أبنائنا الطلاب،\nسائلين الله له دوام التوفيق والتميّز.',DW/2-600,635,40,NAVY,{width:1200,weight:500}),'نص الشهادة',false);
+ add(txt('إدارة برنامج غرس',DW-560,950,38,NAVY,{width:420}),'التوقيع',false);
+ add(txt('التاريخ: ____ / ____ / ________',140,950,34,'#4A5488',{width:460,weight:500}),'التاريخ',false);
+ canvas.discardActiveObject();canvas.requestRenderAll();fitZoom();refreshLayers();resetHistory();
+}
+function blankTemplate(){
+ const [w,h]=$('#size').value.split('x').map(Number);DW=w;DH=h;
+ canvas.clear();canvas.setDimensions({width:DW,height:DH});bgGradient();
+ add(txt('اكتب عنوانك هنا',DW/2-450,DH/2-60,72,'#fff',{width:900}),'عنوان',false);
+ canvas.discardActiveObject();canvas.requestRenderAll();fitZoom();refreshLayers();resetHistory();
+}
+const TEMPLATES={board:boardTemplate,evalreport:evalReportTemplate,cert:certTemplate,blank:blankTemplate};
+$('#tpl').onchange=e=>{TEMPLATES[e.target.value]();toast('تم فتح القالب — عدّل أي عنصر بالضغط عليه')};
+$('#size').onchange=e=>{const [w,h]=e.target.value.split('x').map(Number);
+ const sx=w/DW,sy=h/DH;DW=w;DH=h;canvas.setDimensions({width:DW,height:DH});
+ canvas.getObjects().forEach(o=>{o.left*=sx;o.top*=sy;o.scaleX*=sx;o.scaleY*=sy;o.setCoords()});
+ canvas.requestRenderAll();fitZoom();pushHistory()};
+
+/* ---------- تبويبات الأدوات ---------- */
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
+ document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);
+ if(b.dataset.tab==='layers')refreshLayers();});
+
+/* ---------- إضافة عناصر ---------- */
+$('#addTitle').onclick=()=>add(txt('عنوان رئيسي',DW/2-450,DH/2-70,84,'#fff',{width:900}),'عنوان رئيسي');
+$('#addSub').onclick=()=>add(txt('عنوان فرعي',DW/2-400,DH/2-40,48,GOLD,{width:800}),'عنوان فرعي');
+$('#addText').onclick=()=>add(txt('اكتب نصك هنا',DW/2-350,DH/2-30,36,'#fff',{width:700,weight:500}),'نص');
+document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>{
+ const k=b.dataset.shape,cx=DW/2,cy=DH/2;let o;
+ if(k==='rect')o=rect(cx-190,cy-110,380,220,SKY,{rx:0});
+ else if(k==='round')o=rect(cx-190,cy-110,380,220,GOLD,{rx:36});
+ else if(k==='circle')o=new fabric.Circle({left:cx-120,top:cy-120,radius:120,fill:SKY});
+ else if(k==='triangle')o=new fabric.Triangle({left:cx-130,top:cy-120,width:260,height:240,fill:GOLD});
+ else if(k==='line')o=new fabric.Line([cx-260,cy,cx+260,cy],{stroke:GOLD,strokeWidth:10,strokeLineCap:'round'});
+ else{const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?62:140;
+   pts.push({x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)})}
+  o=new fabric.Polygon(pts,{fill:GOLD,stroke:'#fff',strokeWidth:3})}
+ add(o,'شكل');});
+
+/* ---------- حافظة العناصر والرفع ---------- */
+let assets=[];
+try{assets=JSON.parse(localStorage.getItem('ghars_design_assets')||'[]')}catch(e){assets=[]}
+function saveAssets(){try{localStorage.setItem('ghars_design_assets',JSON.stringify(assets))}
+ catch(e){toast('الحافظة ممتلئة على هذا الجهاز — الصور تبقى لهذه الجلسة فقط')}}
+function renderAssets(){
+ const box=$('#assets');box.innerHTML=assets.length?'':'<p class="help">لا عناصر محملة بعد.</p>';
+ assets.forEach((a,i)=>{const d=document.createElement('div');d.className='asset';
+  d.innerHTML='<img alt=""><button title="حذف من الحافظة">×</button>';
+  d.querySelector('img').src=a.data;d.querySelector('img').title=a.name;
+  d.querySelector('img').onclick=()=>addImage(a.data,a.name,DW/2-220,DH/2-160,440);
+  d.querySelector('button').onclick=()=>{assets.splice(i,1);saveAssets();renderAssets()};
+  box.appendChild(d)});}
+$('#uploadBtn').onclick=()=>$('#upload').click();
+$('#upload').onchange=e=>{[...e.target.files].forEach(f=>{
+ const r=new FileReader();r.onload=()=>{assets.unshift({name:f.name,data:r.result});saveAssets();renderAssets();
+  addImage(r.result,f.name,DW/2-220,DH/2-160,440)};r.readAsDataURL(f)});
+ e.target.value='';toast('أُضيفت الصور إلى الحافظة والتصميم ✓')};
+renderAssets();
+
+/* ---------- إزالة الخلفية ---------- */
+$('#removeBg').onclick=()=>{
+ const o=canvas.getActiveObject();
+ if(!o||o.type!=='image'){toast('حدّد صورة في التصميم أولًا');return}
+ const tol=+$('#bgTol').value/100,el=o.getElement();
+ const c=document.createElement('canvas');c.width=el.naturalWidth||el.width;c.height=el.naturalHeight||el.height;
+ const x=c.getContext('2d');x.drawImage(el,0,0);
+ const id=x.getImageData(0,0,c.width,c.height),px=id.data;
+ // لون الخلفية من أركان الصورة
+ const corners=[[0,0],[c.width-1,0],[0,c.height-1],[c.width-1,c.height-1]].map(([cx,cy])=>{
+  const i=(cy*c.width+cx)*4;return[px[i],px[i+1],px[i+2]]});
+ const bg=[0,1,2].map(k=>corners.reduce((a,c)=>a+c[k],0)/4);
+ const maxD=441*tol;
+ for(let i=0;i<px.length;i+=4){
+  const dist=Math.hypot(px[i]-bg[0],px[i+1]-bg[1],px[i+2]-bg[2]);
+  if(dist<maxD)px[i+3]=Math.round(255*Math.max(0,(dist/maxD-.55)/.45));}
+ x.putImageData(id,0,0);
+ fabric.Image.fromURL(c.toDataURL('image/png'),im=>{
+  im.set({left:o.left,top:o.top,scaleX:o.scaleX,scaleY:o.scaleY,angle:o.angle,opacity:o.opacity});
+  nameObj(im,(o._name||'صورة')+' بلا خلفية');
+  const idx=canvas.getObjects().indexOf(o);canvas.remove(o);canvas.insertAt(im,idx);
+  canvas.setActiveObject(im);canvas.requestRenderAll();pushHistory();refreshLayers();
+  toast('أُزيلت الخلفية ✓ عدّل قوة الإزالة وكرر إن لزم')});};
+
+/* ---------- الخلفية ---------- */
+['#283370','#0AA4AD','#FDB515','#DE4A52','#ffffff','#EEF3F8','#1c2447','#FFF6DE'].forEach(c=>{
+ const b=document.createElement('button');b.className='sw';b.style.background=c;b.title=c;
+ b.onclick=()=>{canvas.setBackgroundColor(c,()=>canvas.requestRenderAll());pushHistory()};
+ $('#bgSwatches').appendChild(b)});
+$('#bgColor').oninput=e=>{canvas.setBackgroundColor(e.target.value,()=>canvas.requestRenderAll())};
+$('#bgColor').onchange=()=>pushHistory();
+$('#bgGrad').onclick=()=>{bgGradient();pushHistory()};
+$('#bgNone').onclick=()=>{canvas.setBackgroundColor(null,()=>canvas.requestRenderAll());canvas.backgroundImage=null;canvas.requestRenderAll();pushHistory()};
+$('#bgImageBtn').onclick=()=>$('#bgImage').click();
+$('#bgImage').onchange=e=>{const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>imgFrom(r.result,im=>{
+  const s=Math.max(DW/im.width,DH/im.height);
+  canvas.setBackgroundImage(im,()=>{canvas.requestRenderAll();pushHistory()},
+   {scaleX:s,scaleY:s,left:(DW-im.width*s)/2,top:(DH-im.height*s)/2})});
+ r.readAsDataURL(f);e.target.value=''};
+
+/* ---------- الطبقات ---------- */
+function refreshLayers(){
+ const box=$('#layers');if(!box)return;box.innerHTML='';
+ const objs=canvas.getObjects().slice().reverse(),act=canvas.getActiveObject();
+ if(!objs.length)box.innerHTML='<p class="help">لا عناصر بعد.</p>';
+ objs.forEach(o=>{const d=document.createElement('div');d.className='layer'+(o===act?' sel':'');
+  const icons={textbox:'📝',text:'📝',image:'🖼️',rect:'▭',circle:'●',triangle:'▲',line:'—',polygon:'★',group:'▦'};
+  d.innerHTML='<span>'+(icons[o.type]||'◆')+'</span><span class="nm"></span>'
+   +'<button data-a="up" title="لأعلى">⬆</button><button data-a="down" title="لأسفل">⬇</button>'
+   +'<button data-a="vis" title="إظهار/إخفاء">'+(o.visible===false?'🙈':'👁')+'</button>'
+   +'<button data-a="lock" title="قفل/فتح">'+(o.lockMovementX?'🔒':'🔓')+'</button>';
+  d.querySelector('.nm').textContent=o._name||o.type;
+  d.onclick=e=>{if(e.target.tagName==='BUTTON')return;canvas.setActiveObject(o);canvas.requestRenderAll();refreshLayers();syncProps()};
+  d.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+   const a=b.dataset.a;
+   if(a==='up')canvas.bringForward(o);else if(a==='down')canvas.sendBackwards(o);
+   else if(a==='vis')o.visible=o.visible===false;
+   else{const l=!o.lockMovementX;o.set({lockMovementX:l,lockMovementY:l,lockScalingX:l,lockScalingY:l,lockRotation:l,hasControls:!l})}
+   canvas.requestRenderAll();pushHistory();refreshLayers()});
+  box.appendChild(d)});}
+
+/* ---------- الخصائص ---------- */
+const P=id=>$(id);
+function active(){return canvas.getActiveObject()}
+function syncProps(){
+ const o=active();$('#props').hidden=!o;
+ $('#selInfo').textContent=o?('المحدد: '+(o._name||o.type)):'لم يُحدد عنصر بعد. اضغط أي عنصر في التصميم.';
+ if(!o)return;
+ const isText=o.type==='textbox'||o.type==='text';
+ P('#pText').disabled=!isText;P('#pText').value=isText?o.text:'';
+ P('#pFont').value=o.fontFamily||FONT;P('#pSize').value=Math.round(o.fontSize||36);
+ if(typeof o.fill==='string'&&o.fill.startsWith('#'))P('#pFill').value=o.fill;
+ if(typeof o.stroke==='string'&&o.stroke.startsWith('#'))P('#pStroke').value=o.stroke;
+ P('#pStrokeW').value=o.strokeWidth||0;P('#pRadius').value=o.rx||0;
+ P('#pOpacity').value=Math.round((o.opacity??1)*100);
+ P('#pX').value=Math.round(o.left);P('#pY').value=Math.round(o.top);
+ P('#pW').value=Math.round(o.getScaledWidth());P('#pH').value=Math.round(o.getScaledHeight());
+ P('#pAngle').value=Math.round(o.angle||0);
+ refreshLayers();}
+function upd(fn){const o=active();if(!o)return;fn(o);o.setCoords();canvas.requestRenderAll()}
+P('#pText').oninput=e=>upd(o=>{if(o.type==='textbox'||o.type==='text')o.text=e.target.value});
+P('#pText').onchange=()=>pushHistory();
+P('#pFont').onchange=e=>{upd(o=>o.fontFamily=e.target.value);pushHistory()};
+P('#pSize').onchange=e=>{upd(o=>o.fontSize=+e.target.value||36);pushHistory()};
+P('#pFill').oninput=e=>upd(o=>o.set('fill',e.target.value));P('#pFill').onchange=()=>pushHistory();
+P('#pStroke').oninput=e=>upd(o=>o.set('stroke',e.target.value));P('#pStroke').onchange=()=>pushHistory();
+P('#pStrokeW').onchange=e=>{upd(o=>o.set('strokeWidth',+e.target.value||0));pushHistory()};
+P('#pRadius').onchange=e=>{upd(o=>{if(o.type==='rect'){o.rx=+e.target.value||0;o.ry=o.rx}});pushHistory()};
+P('#pOpacity').oninput=e=>upd(o=>o.opacity=+e.target.value/100);P('#pOpacity').onchange=()=>pushHistory();
+P('#pBold').onclick=()=>{upd(o=>o.fontWeight=(+o.fontWeight>=700||o.fontWeight==='bold')?500:700);pushHistory()};
+P('#pAlign').onclick=()=>{upd(o=>{const a=['center','right','left'];o.textAlign=a[(a.indexOf(o.textAlign)+1)%3]});pushHistory()};
+P('#pFlipX').onclick=()=>{upd(o=>o.flipX=!o.flipX);pushHistory()};
+P('#pFlipY').onclick=()=>{upd(o=>o.flipY=!o.flipY);pushHistory()};
+P('#pFront').onclick=()=>{const o=active();if(o){canvas.bringToFront(o);canvas.requestRenderAll();pushHistory();refreshLayers()}};
+P('#pBack').onclick=()=>{const o=active();if(o){canvas.sendToBack(o);canvas.requestRenderAll();pushHistory();refreshLayers()}};
+P('#pDel').onclick=()=>{const o=active();if(o){canvas.remove(o);canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();syncProps()}};
+P('#pDup').onclick=()=>{const o=active();if(!o)return;
+ o.clone(cl=>{cl.set({left:o.left+36,top:o.top+36});nameObj(cl,(o._name||'عنصر')+' نسخة');
+  canvas.add(cl);canvas.setActiveObject(cl);canvas.requestRenderAll();pushHistory();syncProps()},['_name'])};
+[['#pX',o=>o.left=+P('#pX').value||0],['#pY',o=>o.top=+P('#pY').value||0],
+ ['#pW',o=>o.scaleX=(+P('#pW').value||10)/o.width],['#pH',o=>o.scaleY=(+P('#pH').value||10)/o.height],
+ ['#pAngle',o=>o.angle=+P('#pAngle').value||0]
+].forEach(([id,fn])=>P(id).onchange=()=>{upd(fn);pushHistory();syncProps()});
+canvas.on('selection:created',syncProps);canvas.on('selection:updated',syncProps);
+canvas.on('selection:cleared',syncProps);
+canvas.on('object:modified',()=>{pushHistory();syncProps()});
+document.addEventListener('keydown',e=>{
+ if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+ const o=active();
+ if((e.key==='Delete'||e.key==='Backspace')&&o){canvas.remove(o);canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();syncProps()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&o){e.preventDefault();P('#pDup').click()}});
+
+/* ---------- التاريخ والزووم ---------- */
+let history=[],hIndex=-1,restoring=false;
+function snapshot(){return JSON.stringify({w:DW,h:DH,json:canvas.toJSON(['_name'])})}
+function pushHistory(){if(restoring)return;
+ history=history.slice(0,hIndex+1);history.push(snapshot());
+ if(history.length>60)history.shift();hIndex=history.length-1}
+function resetHistory(){history=[];hIndex=-1;pushHistory()}
+function restore(s){restoring=true;const d=JSON.parse(s);DW=d.w;DH=d.h;
+ canvas.setDimensions({width:DW,height:DH});
+ canvas.loadFromJSON(d.json,()=>{canvas.requestRenderAll();fitZoom();refreshLayers();syncProps();restoring=false})}
+function undo(){if(hIndex>0){hIndex--;restore(history[hIndex])}}
+function redo(){if(hIndex<history.length-1){hIndex++;restore(history[hIndex])}}
+$('#undo').onclick=undo;$('#redo').onclick=redo;
+function setZoom(z){zoom=Math.min(2.5,Math.max(.08,z));
+ canvas.setZoom(zoom);canvas.setDimensions({width:DW*zoom,height:DH*zoom},{cssOnly:true});
+ canvas.requestRenderAll()}
+function fitZoom(){const st=$('#stage');const z=Math.min((st.clientWidth-60)/DW,(st.clientHeight-60)/DH,1);setZoom(z>0?z:.4)}
+$('#zoomIn').onclick=()=>setZoom(zoom*1.2);
+$('#zoomOut').onclick=()=>setZoom(zoom/1.2);
+$('#zoomFit').onclick=fitZoom;
+window.addEventListener('resize',fitZoom);
+
+/* ---------- حفظ وتصدير ---------- */
+function savedList(){try{return JSON.parse(localStorage.getItem('ghars_designs')||'{}')}catch(e){return{}}}
+function refreshSaved(){const sel=$('#savedDesigns');sel.innerHTML='<option value="">قوالبي المحفوظة…</option>';
+ Object.keys(savedList()).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)})}
+$('#saveDesign').onclick=()=>{const name=$('#designName').value.trim()||'تصميمي';
+ const all=savedList();all[name]=snapshot();
+ try{localStorage.setItem('ghars_designs',JSON.stringify(all));refreshSaved();toast('حُفظ القالب «'+name+'» ✓')}
+ catch(e){toast('تعذّر الحفظ: مساحة الجهاز ممتلئة، صدّر JSON بدلًا من ذلك')}};
+$('#savedDesigns').onchange=e=>{const all=savedList();if(e.target.value&&all[e.target.value]){
+ restore(all[e.target.value]);$('#designName').value=e.target.value;resetHistory();toast('فُتح القالب «'+e.target.value+'»')}};
+$('#exportPng').onclick=()=>{canvas.discardActiveObject();canvas.requestRenderAll();
+ const a=document.createElement('a');a.download=($('#designName').value.trim()||'تصميم-غرس')+'.png';
+ a.href=canvas.toDataURL({format:'png',multiplier:1/zoom});a.click();toast('تم تحميل الصورة ✓')};
+$('#exportJson').onclick=()=>{const a=document.createElement('a');
+ a.download=($('#designName').value.trim()||'قالب-غرس')+'.json';
+ a.href=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));a.click()};
+$('#importJsonBtn').onclick=()=>$('#importJson').click();
+$('#importJson').onchange=e=>{const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>{try{restore(r.result);resetHistory();toast('استُورد القالب ✓')}
+  catch(err){toast('ملف قالب غير صالح')}};r.readAsText(f);e.target.value=''};
+refreshSaved();
+
+/* ---------- البدء ---------- */
+document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
+</script>
+</body>
+</html>

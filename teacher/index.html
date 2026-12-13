@@ -365,39 +365,71 @@ async function openEval(host){
  const buildBoard=async()=>{
   const rows=evals.filter(e=>e.period===P.value&&(e.report||'التقييم الأول')===R.value).slice().sort((a,b)=>b.total-a.total);
   if(!rows.length){toast('لا توجد تقييمات محفوظة في هذه الفترة بعد',1);return}
+  try{await document.fonts.load('700 60px Ruqiaround');await document.fonts.load('500 40px Ruqiaround')}catch(e){}
   const W=1920,H=1080,cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const x=cv.getContext('2d');x.direction='rtl';x.textAlign='center';
-  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#283370');g.addColorStop(.55,'#1B5E7A');g.addColorStop(1,'#0AA4AD');
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#242F69');g.addColorStop(.55,'#185878');g.addColorStop(1,'#089EAA');
   x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.globalAlpha=.10;x.fillStyle='#fff';
-  [[170,140,190],[1760,120,240],[1830,950,200],[90,980,150],[960,60,110]].forEach(c=>{x.beginPath();x.arc(c[0],c[1],c[2],0,7);x.fill()});
-  x.globalAlpha=1;
-  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
-  try{const img=new Image();img.src=location.origin+location.pathname.replace(/teacher\/.*$/,'')+'assets/img/ghars_h.png';
-   await img.decode();const lw=340,lh=lw*img.height/img.width;
-   x.fillStyle='#fff';rr(W/2-lw/2-26,34,lw+52,lh+30,26);x.fill();x.drawImage(img,W/2-lw/2,49,lw,lh);}catch(e){}
-  x.fillStyle='#FDB515';x.font='700 34px Tahoma';x.fillText('🏆 لوحة التميّز 🏆',W/2,268);
-  x.fillStyle='#fff';x.font='700 74px Tahoma';x.fillText('أوائل تقييم المعلمين',W/2,352);
-  x.font='700 36px Tahoma';x.globalAlpha=.92;x.fillText(P.value+' — '+R.value,W/2,408);x.globalAlpha=1;
-  const top=rows.slice(0,3);
-  const slots=[{cx:W/2,top:500,h:430,medal:'🥇',col:'#FDB515',bg:'#FFF6DE',rank:'المركز الأول'},
-               {cx:W/2+520,top:590,h:340,medal:'🥈',col:'#C0C8D4',bg:'#F2F5F9',rank:'المركز الثاني'},
-               {cx:W/2-520,top:630,h:300,medal:'🥉',col:'#E0A173',bg:'#FBF1E8',rank:'المركز الثالث'}];
-  top.forEach((e,i)=>{const s=slots[i],w=460,a=s.cx-w/2;
-   x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=34;x.shadowOffsetY=14;
-   x.fillStyle=s.bg;rr(a,s.top,w,s.h,34);x.fill();
-   x.shadowBlur=0;x.shadowOffsetY=0;x.lineWidth=7;x.strokeStyle=s.col;rr(a,s.top,w,s.h,34);x.stroke();
-   x.font=(i===0?'104px':'82px')+' Tahoma';x.fillText(s.medal,s.cx,s.top+(i===0?128:104));
-   x.fillStyle='#4a5488';x.font='700 30px Tahoma';x.fillText(s.rank,s.cx,s.top+(i===0?182:152));
-   x.fillStyle='#283370';x.font='700 '+(i===0?44:38)+'px Tahoma';x.fillText(e.teacher,s.cx,s.top+(i===0?242:206));
-   x.fillStyle='#0AA4AD';x.font='700 '+(i===0?86:68)+'px Tahoma';x.fillText(AR(e.total),s.cx,s.top+(i===0?340:292));
-   x.fillStyle='#4a5488';x.font='700 26px Tahoma';x.fillText('من 100 درجة',s.cx,s.top+(i===0?384:332));
-   x.fillStyle='#D9E2EE';rr(a+50,s.top+s.h-44,w-100,16,8);x.fill();
-   x.fillStyle=s.col;rr(a+50,s.top+s.h-44,(w-100)*e.total/100,16,8);x.fill();});
-  x.fillStyle='#fff';x.font='700 32px Tahoma';
-  x.fillText('برنامج غرس الطلابية — شكرًا لعطائكم وتميّزكم 🌿',W/2,1022);
+  const base=location.origin+location.pathname.replace(/teacher\/.*$/,'')+'assets/img/';
+  const loadImg=src=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
+  const tinted=async(f,w,alpha)=>{const im=await loadImg(base+f);if(!im)return null;
+   const c=document.createElement('canvas');c.width=w;c.height=w*im.height/im.width;
+   const cx=c.getContext('2d');cx.globalAlpha=alpha;cx.drawImage(im,0,0,c.width,c.height);
+   cx.globalCompositeOperation='source-in';cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);return c};
+  for(const [f,dx,dy,w,a] of [['i_spiral.png',-70,720,360,.13],['i_leaf.png',W-250,680,320,.15],['i_star.png',W-330,190,160,.18],['i_spark.png',190,230,140,.18],['i_leaf.png',40,450,180,.12],['i_spiral.png',W-210,410,200,.11]]){
+   const c=await tinted(f,w,a);if(c)x.drawImage(c,dx,dy)}
+  x.strokeStyle='rgba(253,181,21,.55)';x.lineWidth=2;
+  x.beginPath();x.roundRect(34,34,W-68,H-68,36);x.stroke();
+  const logoR=await loadImg(base+'gheras_w.png'),logoL=await loadImg(base+'ghars_w.png');
+  if(logoR){const h=88,w=h*logoR.width/logoR.height;x.drawImage(logoR,W-116-w,54,w,h)}
+  if(logoL){const h=88,w=h*logoL.width/logoL.height;x.drawImage(logoL,116,54,w,h)}
+  const F=(w,s)=>w+' '+s+'px Ruqiaround,Tahoma';
+  x.fillStyle='#FDB515';x.font=F(700,102);x.fillText('لوحة التميّز',W/2,148);
+  x.fillStyle='#fff';x.font=F(500,45);x.fillText('لوحة تقييم المعلمين',W/2,222);
+  x.fillStyle='#FDB515';x.beginPath();x.roundRect(W/2-170,238,340,8,4);x.fill();
+  const x0=320,x1=W-320;
+  const styles=[
+   {h:116,c:['#FFE082','#FFFAEB'],bd:'#FDB515',name:54,score:68,medal:'#F5A600',rank:'المركز الأول'},
+   {h:96,c:['#CDD8E6','#F8FAFC'],bd:'#AEBCCD',name:45,score:54,medal:'#96A5B9',rank:'المركز الثاني'},
+   {h:88,c:['#F0C49B','#FDF4EA'],bd:'#E0A173',name:41,score:48,medal:'#CD7F48',rank:'المركز الثالث'}];
+  let y=272;
+  rows.forEach((e,i)=>{
+   if(i<3){const st=styles[i],h=st.h,cy=y+h/2;
+    x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=26;x.shadowOffsetY=12;
+    const cg=x.createLinearGradient(x0,0,x1,0);cg.addColorStop(0,st.c[0]);cg.addColorStop(1,st.c[1]);
+    x.fillStyle=cg;x.beginPath();x.roundRect(x0,y,x1-x0,h,28);x.fill();x.restore();
+    x.strokeStyle=st.bd;x.lineWidth=5;x.beginPath();x.roundRect(x0,y,x1-x0,h,28);x.stroke();
+    x.strokeStyle='rgba(255,255,255,.65)';x.lineWidth=2;x.beginPath();x.roundRect(x0+10,y+10,x1-x0-20,h-20,21);x.stroke();
+    const cx=x1-66,r=i===0?38:i===1?32:29;
+    x.fillStyle='#DE4A52';x.beginPath();x.moveTo(cx-20,cy-r+4);x.lineTo(cx-2,cy-r+4);x.lineTo(cx-11,cy-r-26);x.fill();
+    x.fillStyle='#283370';x.beginPath();x.moveTo(cx+2,cy-r+4);x.lineTo(cx+20,cy-r+4);x.lineTo(cx+11,cy-r-26);x.fill();
+    x.fillStyle=st.medal;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+    x.strokeStyle='#fff';x.lineWidth=5;x.stroke();
+    x.fillStyle='#fff';x.font=F(700,i===0?42:36);x.fillText(String(i+1),cx,cy+15);
+    if(i===0){x.font='58px Tahoma';x.fillText('👑',cx,y-8)}
+    x.textAlign='right';
+    x.fillStyle=i===0?'#7A5C00':'#4A5488';x.font=F(500,i===0?25:22);x.fillText(st.rank,x1-140,cy-(i===0?18:14));
+    x.fillStyle='#283370';x.font=F(700,st.name);x.fillText(e.teacher,x1-140,cy+(i===0?42:36));
+    x.textAlign='center';
+    x.fillStyle='#0AA4AD';x.font=F(700,st.score);x.fillText(String(e.total),x0+80,cy+st.score/2.8);
+    x.fillStyle='#D9E2EE';x.beginPath();x.roundRect(x0+165,cy-8,290,16,8);x.fill();
+    x.fillStyle=i===0?'#FDB515':'#0AA4AD';x.beginPath();x.roundRect(x0+165,cy-8,290*e.total/100,16,8);x.fill();
+    y+=h+14;
+   }else{const h=57,cy=y+h/2;
+    x.fillStyle='rgba(255,255,255,.10)';x.beginPath();x.roundRect(x0,y,x1-x0,h,20);x.fill();
+    x.strokeStyle='rgba(255,255,255,.28)';x.lineWidth=2;x.stroke();
+    x.fillStyle='#FDB515';x.font=F(700,30);x.fillText(String(i+1),x1-58,cy+11);
+    x.textAlign='right';x.fillStyle='#fff';x.font=F(500,31);x.fillText(e.teacher,x1-125,cy+11);x.textAlign='center';
+    x.fillStyle='#FDB515';x.font=F(700,32);x.fillText(String(e.total),x0+74,cy+12);
+    x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.roundRect(x0+150,cy-7,280,14,7);x.fill();
+    x.fillStyle='#0AA4AD';x.beginPath();x.roundRect(x0+150,cy-7,280*e.total/100,14,7);x.fill();
+    y+=h+12;
+   }});
+  x.fillStyle='rgba(24,34,78,.85)';x.beginPath();x.roundRect(W/2-430,1010,860,52,26);x.fill();
+  x.strokeStyle='rgba(253,181,21,.6)';x.lineWidth=2;x.stroke();
+  x.fillStyle='#fff';x.font=F(500,33);x.fillText('برنامج غرس الطلابية — شكرًا لعطائكم وتميّزكم',W/2,1048);
   const a=document.createElement('a');
-  a.href=cv.toDataURL('image/png');a.download='لوحة-الشاشة-تقييم-المعلمين.png';a.click();
+  a.href=cv.toDataURL('image/png');a.download='لوحة-التميز.png';a.click();
   toast('تم تحميل صورة لوحة الشاشة ✓');
  };
  host.querySelector('#evBoard').onclick=buildBoard;

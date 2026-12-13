@@ -618,7 +618,7 @@ const VIEWS={
   const c=JSON.parse(JSON.stringify(r.cfg)),DF=r.def,DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],COL=[['#0AA4AD','سماوي'],['#283370','كحلي'],['#DE4A52','أحمر'],['#FDB515','أصفر']];
   const tx=(k,l,ta)=>`<div class="f" style="margin-top:10px">${l}${ta?`<textarea data-k="${k}" rows="${ta}">${esc(c[k])}</textarea>`:`<input type="text" data-k="${k}" value="${esc(c[k])}">`}</div>`;
   const ck=(k,l)=>`<label class="chk"><input type="checkbox" data-b="${k}" ${c[k]?'checked':''}>${l}</label>`;
-  P.innerHTML=`<h2>التقارير</h2><p class="help">تحكّم في تقرير الحضور الذي يراه وليّ الأمر من صفحة «التقارير» في الموقع، وفي التقرير اليومي للمشرف ورسائل الغياب. المعاينة أسفل الصفحة تتحدّث مباشرة.</p>
+  P.innerHTML=`<h2>التقارير</h2><p class="help"><a class="btn" style="display:inline-block;text-decoration:none;margin-bottom:8px" href="designer.html" target="_blank" rel="noopener">🎨 فتح محرر التصاميم (قوالب التقارير واللوحات)</a></p><p class="help">تحكّم في تقرير الحضور الذي يراه وليّ الأمر من صفحة «التقارير» في الموقع، وفي التقرير اليومي للمشرف ورسائل الغياب. المعاينة أسفل الصفحة تتحدّث مباشرة.</p>
   <h3 class="sub">النصوص</h3>${tx('title','عنوان تقرير وليّ الأمر')}${tx('subtitle','السطر تحت العنوان')}${tx('dailyTitle','عنوان التقرير اليومي للمشرف')}${tx('intro','مقدمة التقرير',2)}${tx('footer','العبارة الختامية')}
   <h3 class="sub">لون التقرير</h3><div class="row">${COL.map(([v,n])=>`<label class="chk"><input type="radio" name="acc" value="${v}" ${c.accent===v?'checked':''}><span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${v};vertical-align:middle;margin-inline-end:6px"></span>${n}</label>`).join('')}</div>
   <h3 class="sub">أقسام التقرير</h3><div class="grid2">${ck('showNote','المقدمة')}${ck('showSummary','ملخص الحضور والنسبة')}${ck('showWeeks','الحضور حسب الأسابيع')}${ck('showAbsences','أيام الغياب')}${ck('showDays','سجل الحضور اليومي كاملًا')}</div>
@@ -652,12 +652,19 @@ const VIEWS={
   const evs=r.evaluations||[],items=r.items||[];
   P.innerHTML=`<h2>تقييم المعلمين</h2>
   <p class="help">نتائج تقييم المشرف الإداري للمعلمين. تنعكس الإجابات أيضًا في ورقة «تقييم المعلمين» في <a href="https://docs.google.com/spreadsheets/d/1kFsnMfXjP1gFBmxafTPhSnPMgFO1-i_qIGcwmTV5JFc/edit" target="_blank" rel="noopener">جدول متابعة_الحروف_غرس</a>. لمنح الصلاحية: «المستخدمون والصلاحيات» ← حساب المشرف الإداري ← فعّل «تقييم المعلمين (المشرف الإداري فقط)».</p>
+  <p class="help"><button class="btn" id="evDesign">🎨 فتح لوحة التميّز في محرر التصاميم</button> <a class="btn g" style="display:inline-block;text-decoration:none" href="designer.html" target="_blank" rel="noopener">محرر التصاميم</a></p>
   ${evs.length?`<div class="tscroll"><table class="lt"><thead><tr><th class="nm">المعلم</th><th>الفترة</th><th>المجموع</th><th>المقيّم</th><th>آخر تحديث</th><th>التفاصيل</th></tr></thead><tbody>
   ${evs.map(e=>`<tr><td class="nm">${esc(e.teacher)}</td><td>${esc(e.period)}${e.report?'<br><small>'+esc(e.report)+'</small>':''}${e.date?'<br><small>'+esc(e.date)+'</small>':''}</td><td><b>${e.total}</b> / 100</td><td>${esc(e.evaluator||'')}</td><td>${esc(e.updated||'')}</td>
   <td style="text-align:right"><details><summary>البنود والملاحظات</summary><ul style="margin:8px 0;padding-inline-start:18px">
   ${items.map((it,i)=>`<li>${esc(it.label)}: <b>${e.scores&&e.scores[i]!=null?e.scores[i]:'—'}</b> / ${it.max}${e.evidences&&e.evidences[i]?' — الشاهد: '+esc(e.evidences[i]):''}</li>`).join('')}
   </ul>${e.notes?'<p class="help">ملاحظات: '+esc(e.notes)+'</p>':''}</details></td></tr>`).join('')}
-  </tbody></table></div>`:'<p class="help">لا توجد تقييمات محفوظة بعد.</p>'}`},
+  </tbody></table></div>`:'<p class="help">لا توجد تقييمات محفوظة بعد.</p>'}`;
+  const db=P.querySelector('#evDesign');if(db)db.onclick=()=>{
+   const groups={};evs.forEach(e=>{const k=e.period+'|'+(e.report||'');(groups[k]=groups[k]||[]).push(e)});
+   const best=Object.values(groups).sort((a,b)=>b.length-a.length)[0]||[];
+   const rows=best.slice().sort((a,b)=>b.total-a.total).map(e=>({teacher:e.teacher,total:e.total}));
+   try{localStorage.setItem('ghars_board_data',JSON.stringify({rows}))}catch(err){}
+   window.open('designer.html','_blank')};},
  settings(P){P.innerHTML=`<h2>الإعدادات</h2><h3 class="sub">مفتاح GitHub</h3><p class="help">إذا انتهت صلاحية المفتاح ألصق مفتاحًا جديدًا هنا. يُحفظ في الخادم فقط.</p><div class="row"><input type="password" id="gt" dir="ltr" placeholder="github_pat_..." style="max-width:360px"><button class="btn" id="gts">حفظ المفتاح</button></div>
   <h3 class="sub">فصل جديد في إتقان الحروف</h3><p class="help">يُنشئ جدولًا جديدًا بنفس أعمدة الحروف، ثم تضيف له الطلاب من تبويب «الطلاب» وتربطه بالمعلم من «المستخدمون».</p><div class="row"><input type="text" id="sn" placeholder="مثال: أ. محمد أحمد" style="max-width:300px"><button class="btn" id="sns">إنشاء</button></div>`;
   $('#gts').onclick=async()=>{try{await api('settings.token',{ghToken:$('#gt').value.trim()});toast('تم حفظ المفتاح ✓');$('#gt').value=''}catch(e){toast(e.msg,1)}};
