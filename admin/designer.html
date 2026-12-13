@@ -1323,7 +1323,7 @@ try{applyTheme(localStorage.getItem('ghars_designer_theme')==='light')}catch(e){
  // المقاس والدقة مطوية على اليمين
  const top=document.querySelector('.top');
  const fold=document.createElement('div');
- fold.style.cssText='position:relative;margin-inline-start:auto';
+ fold.style.cssText='position:relative';
  const btn=document.createElement('button');
  btn.className='tbtn';btn.textContent='المقاس والدقة ▾';
  const drop=document.createElement('div');
@@ -1351,7 +1351,7 @@ try{applyTheme(localStorage.getItem('ghars_designer_theme')==='light')}catch(e){
   drop.style.display=drop.style.display==='none'?'block':'none'};
  document.addEventListener('click',e=>{if(!fold.contains(e.target))drop.style.display='none'});
  fold.append(btn,drop);
- top.appendChild(fold);
+ top.insertBefore(fold,top.children[1]||null);
 })();
 
 /* لون الشريط العلوي يتبع لون العنصر المحدد */
@@ -1365,6 +1365,7 @@ function syncCtxColor(){
 canvas.on('selection:created',syncCtxColor);
 canvas.on('selection:updated',syncCtxColor);
 canvas.on('object:modified',syncCtxColor);
+setInterval(syncCtxColor,300);
 
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
