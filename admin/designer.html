@@ -23,8 +23,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .panel{background:#fff;overflow-y:auto;padding:14px;direction:rtl}
 .panel.tools{border-inline-end:2px solid var(--line)}
 .panel.props{border-inline-start:2px solid var(--line)}
-.stage{overflow:auto;display:flex;align-items:center;justify-content:center;padding:26px;background:radial-gradient(circle at 80% 10%,#2c3a75,#1c2447 65%)}
-.canvas-wrap{box-shadow:0 24px 70px rgba(0,0,0,.5);line-height:0}
+.stage{overflow:auto;display:flex;padding:26px;background:radial-gradient(circle at 80% 10%,#2c3a75,#1c2447 65%)}
+.canvas-wrap{box-shadow:0 24px 70px rgba(0,0,0,.5);line-height:0;margin:auto;flex:none}
 .ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .ptabs button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font-weight:700;font-size:13px}
 .ptabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -82,7 +82,7 @@ input[type=range]{width:100%;accent-color:var(--sky)}
  <button class="tbtn" id="undo" title="تراجع">↩</button>
  <button class="tbtn" id="redo" title="إعادة">↪</button>
  <button class="tbtn" id="zoomOut">−</button>
- <button class="tbtn" id="zoomFit">ملاءمة</button>
+ <button class="tbtn" id="zoomFit">ملاءمة</button><span id="zoomPct" style="font-weight:700;min-width:52px;text-align:center">100%</span>
  <button class="tbtn" id="zoomIn">+</button>
  <input type="text" id="designName" value="تصميمي" aria-label="اسم التصميم" style="width:130px">
  <button class="tbtn" id="saveDesign">💾 حفظ القالب</button>
@@ -484,12 +484,19 @@ canvas.on('selection:created',syncProps);canvas.on('selection:updated',syncProps
 canvas.on('selection:cleared',syncProps);
 canvas.on('object:modified',()=>{pushHistory();syncProps()});
 document.addEventListener('keydown',e=>{
+ const mod0=e.ctrlKey||e.metaKey;
+ if(mod0&&(e.code==='KeyZ')){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(mod0&&(e.code==='KeyY')){e.preventDefault();redo();return}
  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
  const o=active();
  if((e.key==='Delete'||e.key==='Backspace')&&o){canvas.remove(o);canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();syncProps()}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&o){e.preventDefault();P('#pDup').click()}});
+ const mod=e.ctrlKey||e.metaKey;
+ if(mod&&(e.code==='KeyZ'||e.key.toLowerCase()==='z')){e.preventDefault();e.shiftKey?redo():undo()}
+ else if(mod&&(e.code==='KeyY'||e.key.toLowerCase()==='y')){e.preventDefault();redo()}
+ else if(mod&&(e.code==='KeyD')&&o){e.preventDefault();P('#pDup').click()}
+ else if(mod&&(e.code==='Equal'||e.key==='+')){e.preventDefault();setZoom(zoom*1.2)}
+ else if(mod&&(e.code==='Minus'||e.key==='-')){e.preventDefault();setZoom(zoom/1.2)}
+ else if(mod&&e.code==='Digit0'){e.preventDefault();fitZoom()}});
 
 /* ---------- التاريخ والزووم ---------- */
 let history=[],hIndex=-1,restoring=false;
@@ -504,9 +511,25 @@ function restore(s){restoring=true;const d=JSON.parse(s);DW=d.w;DH=d.h;
 function undo(){if(hIndex>0){hIndex--;restore(history[hIndex])}}
 function redo(){if(hIndex<history.length-1){hIndex++;restore(history[hIndex])}}
 $('#undo').onclick=undo;$('#redo').onclick=redo;
-function setZoom(z){zoom=Math.min(2.5,Math.max(.08,z));
+function setZoom(z){zoom=Math.min(4,Math.max(.05,z));
  canvas.setZoom(zoom);canvas.setDimensions({width:DW*zoom,height:DH*zoom},{cssOnly:true});
+ const zp=$('#zoomPct');if(zp)zp.textContent=Math.round(zoom*100)+'%';
  canvas.requestRenderAll()}
+const stageEl=$('#stage');
+stageEl.addEventListener('wheel',e=>{
+ if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();
+ const r=stageEl.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+ const before={x:(stageEl.scrollLeft+mx)/zoom,y:(stageEl.scrollTop+my)/zoom};
+ setZoom(zoom*(e.deltaY<0?1.12:1/1.12));
+ stageEl.scrollLeft=before.x*zoom-mx;stageEl.scrollTop=before.y*zoom-my;
+},{passive:false});
+let pan=null,spaceDown=false;
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){spaceDown=true;stageEl.style.cursor='grab'}});
+document.addEventListener('keyup',e=>{if(e.code==='Space'){spaceDown=false;stageEl.style.cursor=''}});
+stageEl.addEventListener('mousedown',e=>{if(spaceDown||e.button===1){e.preventDefault();
+ pan={x:e.clientX,y:e.clientY,sl:stageEl.scrollLeft,st:stageEl.scrollTop};stageEl.style.cursor='grabbing'}});
+document.addEventListener('mousemove',e=>{if(pan){stageEl.scrollLeft=pan.sl-(e.clientX-pan.x);stageEl.scrollTop=pan.st-(e.clientY-pan.y)}});
+document.addEventListener('mouseup',()=>{pan=null;stageEl.style.cursor=spaceDown?'grab':''});
 function fitZoom(){const st=$('#stage');const z=Math.min((st.clientWidth-60)/DW,(st.clientHeight-60)/DH,1);setZoom(z>0?z:.4)}
 $('#zoomIn').onclick=()=>setZoom(zoom*1.2);
 $('#zoomOut').onclick=()=>setZoom(zoom/1.2);
