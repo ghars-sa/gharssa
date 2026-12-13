@@ -704,7 +704,7 @@ stageEl.addEventListener('mousedown',e=>{if(spaceDown||e.button===1){e.preventDe
  pan={x:e.clientX,y:e.clientY,sl:stageEl.scrollLeft,st:stageEl.scrollTop};stageEl.style.cursor='grabbing'}});
 document.addEventListener('mousemove',e=>{if(pan){stageEl.scrollLeft=pan.sl-(e.clientX-pan.x);stageEl.scrollTop=pan.st-(e.clientY-pan.y)}});
 document.addEventListener('mouseup',()=>{pan=null;stageEl.style.cursor=spaceDown?'grab':''});
-function fitZoom(){const st=$('#stage');const z=Math.min((st.clientWidth-60)/DW,(st.clientHeight-60)/DH,1);setZoom(z>0?z:.4)}
+function fitZoom(){const st=$('#stage');const z=Math.min((st.clientWidth-70)/DW,(st.clientHeight-190)/DH,1);setZoom(z>0?z:.4)}
 $('#zoomIn').onclick=()=>setZoom(zoom*1.2);
 $('#zoomOut').onclick=()=>setZoom(zoom/1.2);
 $('#zoomFit').onclick=fitZoom;
@@ -1523,7 +1523,9 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  // إخفاء مصغّرات الصفحات الصغيرة
  const st=document.createElement('style');
  st.textContent='#stage>div[style*="bottom: 52px"]{display:none!important}'
-  +'.canvas-wrap{position:sticky;top:64px;z-index:6}';
+  +'.canvas-wrap{position:sticky;top:64px;z-index:6;margin-left:auto!important;margin-right:auto!important}'
+  +'.stage{flex-direction:column;align-items:center;padding-left:24px!important;padding-right:24px!important}'
+  +'#pagesStack{width:100%}';
  document.head.appendChild(st);
  // زر طي الشريط
  const btn=document.createElement('button');
