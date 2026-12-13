@@ -130,7 +130,7 @@ body.light .ctxmenu .sub{background:#fff;box-shadow:0 22px 55px rgba(40,51,112,.
 body.light .bottombar{color:#283370}
 body.light .addpage{background:#fff;color:#283370;border-color:#D9E2EE}
 </style>
-</head>
+<style>body.light .top div div{background:#fff!important;border-color:#D9E2EE!important}body.light .top label{color:#283370!important}</style></head>
 <body>
 <div class="toast" id="toast"></div>
 <header class="top">
@@ -1298,6 +1298,61 @@ function applyTheme(light){
 $('#themeToggle').onclick=()=>applyTheme(!document.body.classList.contains('light'));
 try{applyTheme(localStorage.getItem('ghars_designer_theme')==='light')}catch(e){}
 
+/* ---------- قائمة واحدة متغيرة على اليمين + مقاس ودقة مطوية ---------- */
+(function(){
+ const tools=document.querySelector('.panel.tools');
+ const props=document.querySelector('.panel.props');
+ const rail=document.querySelector('.rail');
+ // انقل خصائص العنصر إلى القائمة نفسها كتبويب
+ const propsPane=document.createElement('section');
+ propsPane.dataset.pane='props';propsPane.hidden=true;
+ while(props.firstChild)propsPane.appendChild(props.firstChild);
+ tools.appendChild(propsPane);
+ props.remove();
+ tools.style.order='3';tools.style.flex='0 0 300px';tools.style.width='300px';
+ rail.style.order='4';
+ // زر خصائص في شريط الأيقونات
+ const pb=document.createElement('button');
+ pb.innerHTML='<span>🎛</span>خصائص';
+ pb.onclick=()=>{document.querySelectorAll('.rail button').forEach(x=>x.classList.toggle('on',x===pb));
+  showPane('props')};
+ rail.appendChild(pb);
+ // عند تحديد عنصر اعرض خصائصه في القائمة اليمين
+ canvas.on('selection:created',()=>showPane('props'));
+ canvas.on('selection:updated',()=>showPane('props'));
+ // المقاس والدقة مطوية على اليمين
+ const top=document.querySelector('.top');
+ const fold=document.createElement('div');
+ fold.style.cssText='position:relative;margin-inline-start:auto';
+ const btn=document.createElement('button');
+ btn.className='tbtn';btn.textContent='المقاس والدقة ▾';
+ const drop=document.createElement('div');
+ drop.style.cssText='display:none;position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:60;'
+  +'background:#26262f;border:1px solid #383845;border-radius:16px;padding:14px;min-width:320px;'
+  +'box-shadow:0 22px 55px rgba(0,0,0,.5);direction:rtl';
+ drop.innerHTML='<div style="font-weight:700;margin-bottom:10px;color:#fff">مقاس التصميم والدقة</div>';
+ const fields=document.createElement('div');
+ fields.style.cssText='display:grid;gap:10px';
+ const move=(el,label)=>{const w=document.createElement('label');
+  w.style.cssText='display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;color:#d8d8e0';
+  w.textContent=label;w.appendChild(el);fields.appendChild(w)};
+ move($('#tpl'),'القالب');
+ move($('#size'),'مقاس جاهز');
+ const sizeRow=document.createElement('div');
+ sizeRow.style.cssText='display:flex;gap:6px;align-items:center';
+ const cw=$('#customW'),ch=$('#customH');
+ sizeRow.append(cw,document.createTextNode('×'),ch,$('#applySize'),$('#swapSize'));
+ const sw=document.createElement('label');
+ sw.style.cssText='display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;color:#d8d8e0';
+ sw.textContent='مقاس مخصص (عرض × ارتفاع)';sw.appendChild(sizeRow);fields.appendChild(sw);
+ move($('#resolution'),'دقة التحميل');
+ drop.appendChild(fields);
+ btn.onclick=e=>{e.stopPropagation();
+  drop.style.display=drop.style.display==='none'?'block':'none'};
+ document.addEventListener('click',e=>{if(!fold.contains(e.target))drop.style.display='none'});
+ fold.append(btn,drop);
+ top.appendChild(fold);
+})();
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{boardTemplate();toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 </script>
