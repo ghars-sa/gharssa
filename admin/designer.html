@@ -928,7 +928,7 @@ const fb=$('#floatbar');
  const b=document.createElement('button');b.textContent=ic;b.onclick=fn;fb.appendChild(b)});
 function positionBars(){
  const wrap=document.querySelector('.canvas-wrap'),stage=$('#stage');
- const ap=$('#addPage');
+ const ap=$('#addPage');if(ap)ap.style.display='none';
  if(wrap&&ap){ap.style.width=wrap.style.width||'600px';
   ap.style.top=(wrap.offsetTop+wrap.offsetHeight+18-stage.scrollTop+stage.scrollTop)+'px';
   ap.style.top=(wrap.offsetTop+wrap.offsetHeight+18)+'px'}
@@ -1456,6 +1456,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  let rendering=false;
  function renderStack(){
   if(rendering)return;rendering=true;
+  const keepScroll=stage.scrollTop;
   savePage();
   stack.innerHTML='';
   const wrapW=document.querySelector('.canvas-wrap').offsetWidth||700;
@@ -1483,7 +1484,6 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
     b.style.cssText='background:none;border:none;color:#cfd3e6;cursor:pointer;padding:5px;line-height:0;border-radius:8px';
     b.onmouseenter=()=>b.style.background='#2e2e3a';b.onmouseleave=()=>b.style.background='none';
     b.onclick=e=>{e.stopPropagation();fn()};bar.appendChild(b);return b};
-   mk('add','إضافة صفحة بعدها',()=>{gotoPage(i);$('#addPage').click()});
    mk('trash','حذف الصفحة',()=>{gotoPage(i);$('#pgDel').click()});
    mk('dup','تكرار الصفحة',()=>{gotoPage(i);$('#pgDup').click()});
    mk('lock','قفل الصفحة',()=>{gotoPage(i);canvas.getObjects().forEach(o=>o.set({lockMovementX:true,lockMovementY:true,lockScalingX:true,lockScalingY:true,lockRotation:true}));canvas.discardActiveObject();canvas.requestRenderAll();savePage();toast('قُفلت عناصر الصفحة '+(i+1))});
@@ -1497,12 +1497,12 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
    img.alt='صفحة '+(i+1);
    img.style.cssText='width:100%;display:block;border-radius:6px;cursor:pointer;background:#fff;box-shadow:0 10px 34px rgba(0,0,0,.35);border:'
     +(i===pageIdx?'3px solid #8B5CF6':'3px solid transparent');
-   img.onclick=()=>{gotoPage(i);stage.scrollTo({top:0,behavior:'smooth'})};
+   img.onclick=()=>{const st=stage.scrollTop;gotoPage(i);requestAnimationFrame(()=>stage.scrollTop=st)};
    const pageMenu=e=>{e.preventDefault();e.stopPropagation();
     showMenu(e.clientX,e.clientY);
     menu.innerHTML='';
     menu.append(
-     mi('فتح الصفحة '+(i+1),'',()=>{gotoPage(i);stage.scrollTo({top:0,behavior:'smooth'})}),
+     mi('فتح الصفحة '+(i+1),'',()=>gotoPage(i)),
      mi('إضافة عنوان للصفحة','',()=>label.onclick()),
      mi('إضافة صفحة بعدها','',()=>{gotoPage(i);$('#addPage').click()}),
      mi('تكرار الصفحة','',()=>{gotoPage(i);$('#pgDup').click()}),
@@ -1522,6 +1522,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
   addB.onclick=()=>$('#addPage').click();
   stack.appendChild(addB);
   rendering=false;
+  requestAnimationFrame(()=>{if(Math.abs(stage.scrollTop-keepScroll)>2)stage.scrollTop=keepScroll});
  }
  let stackTimer=null;
  const _pl=pageLabel;
@@ -1556,7 +1557,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  // تفعيل الصفحة عند التمرير إليها ولو نصفها
  let spyLock=false;
  stage.addEventListener('scroll',()=>{
-  if(spyLock)return;
+  return; if(spyLock)return;
   const imgs=stackImgs();if(!imgs.length)return;
   const mid=stage.getBoundingClientRect().top+stage.clientHeight/2;
   let best=-1,bestDist=1e9;
@@ -1630,7 +1631,6 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
    b.style.cssText='background:none;border:none;color:#cfd3e6;cursor:pointer;padding:5px;line-height:0;border-radius:8px';
    b.onmouseenter=()=>b.style.background='#2e2e3a';b.onmouseleave=()=>b.style.background='none';
    b.onclick=fn;bar.appendChild(b)};
-  mk('add','إضافة صفحة بعدها',()=>$('#addPage').click());
   mk('trash','حذف الصفحة',()=>$('#pgDel').click());
   mk('dup','تكرار الصفحة',()=>$('#pgDup').click());
   mk('lock','قفل الصفحة',()=>{canvas.getObjects().forEach(o=>o.set({lockMovementX:true,lockMovementY:true,lockScalingX:true,lockScalingY:true,lockRotation:true}));canvas.discardActiveObject();canvas.requestRenderAll();savePage();toast('قُفلت عناصر الصفحة')});
