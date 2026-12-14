@@ -675,7 +675,12 @@ const Tq=(()=>{
    nb.onclick=()=>toggle(body.hidden);
    row.querySelectorAll('[data-f]').forEach(x=>x.oninput=()=>{s[x.dataset.f]=x.value;paintRes();cnt()});
    row.querySelector('[data-clr]').onclick=()=>{F.forEach(f=>s[f]='');row.querySelectorAll('[data-f]').forEach(x=>x.value='');lsel.value='';lo.value='';syncL();row.querySelectorAll('[data-m]').forEach(b=>{b.querySelectorAll('.tqop').forEach(o=>o.setAttribute('aria-pressed','false'));const t=b.querySelector('.tqother');t.value='';t.hidden=true});paintRes();cnt()};
-   row.querySelectorAll('[data-master]').forEach(b=>b.onclick=()=>{const ok=b.dataset.master==='1';
+   row.querySelectorAll('[data-master]').forEach(b=>b.onclick=()=>{const was=b.getAttribute('aria-pressed')==='true';
+    if(was){row.querySelectorAll('[data-master]').forEach(x=>x.setAttribute('aria-pressed','false'));
+     row.querySelector('[data-weakbox]').hidden=false;
+     if(b.dataset.master==='1'&&s.post==='ممتاز'){s.post='';const ps=row.querySelector('[data-f=post]');if(ps)ps.value=''}
+     paintRes();cnt();return}
+    const ok=b.dataset.master==='1';
     row.querySelectorAll('[data-master]').forEach(x=>x.setAttribute('aria-pressed',x===b));
     row.querySelector('[data-weakbox]').hidden=ok;
     if(ok){s.pre='غير متقن';s.post='ممتاز';const ps=row.querySelector('[data-f=post]');if(ps)ps.value='ممتاز';paintRes();cnt();
