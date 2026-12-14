@@ -36,7 +36,7 @@
     box.innerHTML = '<div class="rp-grid">' +
       '<a class="rp-card" href="' + esc(API) + '" target="_blank" rel="noopener"><span class="rp-ic" style="background:#FDB515">' + ICON.letters + '</span><b>تقرير إتقان الحروف</b><span>متابعة الحروف التي أتقنها ابنك مع معلمه.</span></a>' +
       '<button class="rp-card" type="button" id="rpAtt"><span class="rp-ic" style="background:#0AA4AD">' + ICON.att + '</span><b>تقرير الحضور والغياب</b><span>نسبة حضور ابنك وأيام غيابه وتأخره وحضوره عن بعد منذ التحاقه بالبرنامج.</span></button>' +
-      '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير متابعة مستوى التقوية</b><span>مستوى ابنك اليومي ومنحنى تحسّنه والمهارات التي يعمل عليها مع معلمه.</span></button></div>';
+      '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير قياس المستوى</b><span>مدى تمكّن ابنك من مهارات مستواه يومًا بيوم، وكيف نساعده معًا في المدرسة والبيت.</span></button></div>';
     D.getElementById('rpAtt').onclick = function () { mode = 'att'; form(); };
     D.getElementById('rpTq').onclick = function () { mode = 'tq'; form(); };
   }
@@ -49,7 +49,7 @@
     }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'تعذّر التحديث، حاول مرة أخرى'; } else form('تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
   function form(err) {
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>' + (mode === 'tq' ? 'تقرير متابعة مستوى التقوية' : 'تقرير الحضور والغياب') + '</h2>' +
+    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>' + (mode === 'tq' ? 'تقرير قياس المستوى' : 'تقرير الحضور والغياب') + '</h2>' +
       '<p>اكتب <b>آخر ٥ أرقام</b> من رقم الجوال المسجّل لابنك في برنامج غرس.</p>' +
       '<input class="rp-code" inputmode="numeric" maxlength="5" placeholder="•••••" aria-label="آخر ٥ أرقام من الجوال">' +
       '<button class="btn y" type="submit" style="justify-content:center">عرض التقرير</button><div class="rp-err" role="alert">' + (typeof err === 'string' ? esc(err) : '') + '</div>' +
@@ -88,9 +88,13 @@
     });
     fit(); setTimeout(fit, 400); window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
   }
-  /* ===== تقرير متابعة مستوى التقوية ===== */
-  function tqLib() { return window.TqRep ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + 'tq-report.js?v=1'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
+  /* ===== تقرير قياس المستوى ===== */
+  function tqLib() { return window.TqRep ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + 'tq-report.js?v=2'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
   function showTq(r) {
+    if (!r.kids.length) {
+      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>تقرير قياس المستوى</h2><p>لم يُقيَّم ابنكم في قياس المستوى بعد 🌱<br>سيظهر التقرير هنا بعد أول تقييم من المعلم بإذن الله.</p></div>';
+      box.querySelector('.rp-back').onclick = home; return;
+    }
     var t = new Date(), tm = AR(t.getHours() % 12 || 12) + ':' + AR(String(t.getMinutes()).padStart(2, '0')) + (t.getHours() < 12 ? ' ص' : ' م');
     box.innerHTML = '<div class="rp-top"><button class="rp-back" type="button">→ التقارير</button><div class="rp-ref"><small>آخر تحديث: ' + tm + '</small><button class="btn y" type="button" id="rpRef">↻ تحديث التقرير</button></div></div>' + r.kids.map(function (k, i) {
       return '<div class="rp-kid"><div class="rp-bar"><h2>' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-i="' + i + '" disabled>تحميل التقرير PDF</button></div></div><div class="rp-pages" data-p="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز التقرير...</p></div></div>';
