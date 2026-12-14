@@ -178,6 +178,20 @@ td.sc{font-weight:700;white-space:nowrap;padding:0 10px}
 .tqacts{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}.tqacts .btn{font-size:15px;padding:8px 18px}
 .tqrep{margin-top:16px;background:#fff;border-radius:22px;padding:16px;display:grid;gap:10px;justify-items:center;text-align:center}
 .tqrep p{margin:0;color:var(--soft);font-weight:700}.tqrep .row2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tqmaster{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tqmaster button{border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:16px;padding:14px;font:inherit;font-weight:800;font-size:19px;cursor:pointer}
+.tqmaster button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.tqmaster button.ok[aria-pressed=true]{background:var(--sky);border-color:var(--sky)}
+details.tqdd{border:2px solid var(--line);border-radius:14px;background:#FFFBEF}
+details.tqdd summary{cursor:pointer;padding:12px 14px;font-weight:800;font-size:17px;color:var(--navy);list-style:none}
+details.tqdd summary::-webkit-details-marker{display:none}
+details.tqdd summary::after{content:" ▾";color:var(--sky)}
+details.tqdd[open] summary::after{content:" ▴"}
+.tqdd .tqops{padding:0 12px 12px}
+.tqop{font-size:17px;padding:9px 16px}
+.tqf>span{font-size:16px}
+.tqpre{background:var(--mist);border-radius:12px;padding:10px 14px;font-weight:800;font-size:18px;color:var(--navy);text-align:center}
+.tqscore select{border:2px solid var(--line);border-radius:12px;padding:10px;background:#FFFBEF;color:var(--navy);font:inherit;font-weight:800;font-size:18px;width:100%}
 @media(max-width:560px){.tqscore{grid-template-columns:repeat(2,minmax(0,1fr))}.tqres{grid-column:1/-1}.tqf select{max-width:none}}
 </style>
 </head>
@@ -217,12 +231,12 @@ async function maybeSendReport(d,s,r){if(!r||!r.notify||typeof drawGharsReport!=
  const x=await api('report.send',{sheet:d.sheet,row:s.row,name:s.name,png:cv.toDataURL('image/png').split(',')[1]});if(x.sent)toast('📧 اكتمل التقييم وأُرسل التقرير لوليّ الأمر')}catch(e){}}
 const canAtt=()=>!!(ME&&ME.perms&&ME.perms.indexOf('attendance')>=0);
 async function logout(){try{await api('logout')}catch(e){}TOK='';try{localStorage.removeItem('ghars_tpin')}catch(e){}try{sessionStorage.removeItem('ghars_ttok')}catch(e){}login()}
-function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canAtt())tabs.push(['tq','قياس التقوية']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);
+function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canAtt())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);
  if(!tabs.length)return grid();
  let tab=tabs[0][0];try{const s=localStorage.getItem('ghars_ttab');if(tabs.some(t=>t[0]===s))tab=s}catch(e){}
  $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>':''}<div id="tv"></div>`;
  $('#out').onclick=logout;
- const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='tq'?'اختر الفصل، ثم قيّم مستوى طلاب التقوية واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):grid($('#tv'))};
+ const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):grid($('#tv'))};
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));go(tab)}
 async function grid(host){const APP=host||$('#app');if(!SHEETS.length){APP.innerHTML='<div class="card login"><h2>لا يوجد فصل مرتبط بحسابك</h2><p>اطلب من مدير البرنامج ربط فصلك بحسابك.</p></div>';return}
  APP.innerHTML=host?`${SHEETS.length>1?'<div class="bar"><select id="sh"></select></div>':''}<div id="g">جارٍ التحميل...</div>`:`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2>${SHEETS.length>1?'<select id="sh"></select>':''}<button class="btn g" id="out">خروج</button></div><div id="g">جارٍ التحميل...</div>`;
@@ -577,7 +591,7 @@ const Tq=(()=>{
  const done=c=>c.students.filter(s=>s.rec).length;
  const sub=c=>[c.room&&(/^\d+$/.test(c.room)?'قاعة '+c.room:c.room),c.level&&(/^\d/.test(c.level)?'المستوى '+c.level:c.level),c.stage].filter(Boolean).map(esc).join(' · ');
  const dateTxt=()=>esc(D.date.day+' '+AR(D.date.label));
- const title=()=>`<div class="tqtitle"><h2>استمارة قياس ومتابعة مستوى طلاب التقوية</h2><div class="tqdate">📅 ${dateTxt()}<span class="today">اليوم</span></div><small style="display:block;margin-top:4px">التقييم متاح لتاريخ اليوم فقط</small></div>`;
+ const title=()=>`<div class="tqtitle"><h2>قياس المستوى</h2><div class="tqdate">📅 ${dateTxt()}<span class="today">اليوم</span></div><small style="display:block;margin-top:4px">التقييم متاح لتاريخ اليوم فقط</small></div>`;
  function list(){
   if(!D.classes.length){H.innerHTML='<div class="card login"><h2>لا يوجد فصل مرتبط بحسابك</h2><p>اطلب من مدير البرنامج ربط فصلك بحسابك.</p></div>'+(D.full?repBox():'');bindRep();return}
   const all=D.classes.reduce((a,c)=>a+c.students.length,0),dn=D.classes.reduce((a,c)=>a+done(c),0);
@@ -586,7 +600,7 @@ const Tq=(()=>{
    return `<button class="cl ${cls}" data-i="${i}"><b>${esc(c.teacher||'فصل '+AR(i+1))}</b><small>${sub(c)}</small><small>${AR(n)} طالبًا</small><span class="st">${k?'✓ أُرسل تقييم '+AR(k)+' من '+AR(n):'لم يُرسل اليوم'}</span></button>`}).join('')}</div>`+(D.full?repBox():'');
   H.querySelectorAll('.cl').forEach(b=>b.onclick=()=>klass(+b.dataset.i));bindRep()}
  // ===== التقرير العام (المشرف) =====
- const repBox=()=>`<div class="tqrep"><p>📊 التقرير العام لقياس التقوية (للمشرف التعليمي)</p><div class="row2"><select id="tqPer" aria-label="مدة التقرير"><option value="1">اليوم</option><option value="7" selected>آخر ٧ أيام</option><option value="30">آخر ٣٠ يومًا</option><option value="term">الفصل الدراسي كاملًا</option></select><button class="btn" id="tqRep">تحميل التقرير العام PDF</button></div></div>`;
+ const repBox=()=>`<div class="tqrep"><p>📊 التقرير العام لقياس المستوى (للمدير والمشرف التعليمي)</p><div class="row2"><select id="tqPer" aria-label="مدة التقرير"><option value="1">اليوم</option><option value="7" selected>آخر ٧ أيام</option><option value="30">آخر ٣٠ يومًا</option><option value="term">الفصل الدراسي كاملًا</option></select><button class="btn" id="tqRep">تحميل التقرير العام PDF</button></div></div>`;
  const lib=()=>window.TqRep?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='../assets/tq-report.js?v=1';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
  function keyBack(n){const d=new Date(Date.now()-n*864e5);try{const p=Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(d).map(x=>[x.type,x.value]));return parseInt(p.year)+'-'+String(p.month).padStart(2,'0')+'-'+String(p.day).padStart(2,'0')+'هـ'}catch(e){return ''}}
  function bindRep(){const b=H.querySelector('#tqRep');if(!b)return;b.onclick=async()=>{const per=H.querySelector('#tqPer').value,t=b.textContent;b.disabled=true;b.textContent='جارٍ تجهيز التقرير...';
@@ -597,44 +611,58 @@ const Tq=(()=>{
  // ===== تقييم فصل =====
  const opts=(arr,v)=>`<option value="">— اختر —</option>`+arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')+(v&&arr.indexOf(v)<0?`<option selected>${esc(v)}</option>`:'');
  function klass(i){const c=D.classes[i],L=D.lists;
-  const draft=c.students.map(s=>{const o={name:s.name,saved:!!s.rec};F.forEach(f=>o[f]=s.rec?String(s.rec[f]??''):'');return o});
+  const draft=c.students.map(s=>{const o={name:s.name,saved:!!s.rec};F.forEach(f=>o[f]=s.rec?String(s.rec[f]??''):'');
+   const rm=parse(o.remedy);o.remedyS=pack({sel:rm.sel.filter(x=>x.indexOf('المدرسة: ')===0).map(x=>x.slice(9)),other:''});
+   o.remedyH=pack({sel:rm.sel.filter(x=>x.indexOf('البيت: ')===0).map(x=>x.slice(7)),other:''});
+   if(!o.remedyS&&!o.remedyH&&o.remedy)o.remedyS=o.remedy;return o});
   const snap=()=>JSON.stringify(draft.map(s=>F.map(f=>s[f])));let base=snap();
   H.innerHTML=`<div class="chd"><button class="btn g" id="bk">→ الفصول</button><h3>${esc(c.teacher||'')}<small>${sub(c)} — ${dateTxt()}</small></h3></div>
-  <p class="legend">اضغط على اسم الطالب لتقييمه. يمكنك اختيار أكثر من خيار في التفصيل ونقطة الضعف والسبب والعلاج. الدرجات من ١٠، والتحسن والحالة تُحسب تلقائيًا. الطالب الذي لا تُدخل له شيئًا لا يُرسل.</p>
+  <p class="legend">اضغط على اسم الطالب لتقييمه. اختر «متمكن» أو «غير متمكن» لكل طالب. المتمكن يُختار له «ممتاز» تلقائيًا وينتقل للتالي، وغير المتمكن تُفعَّل له نقطة الضعف والسبب والحل المقترح. الطالب الذي لا تُدخل له شيئًا لا يُرسل.</p>
   <div class="tqkids"></div><div class="savebar"><span id="cnt"></span><button class="btn" id="sv">إرسال</button></div>`;
   const KD=H.querySelector('.tqkids');
-  const res=s=>{const a=num(s.pre),b=num(s.post);if(a===''||b===''||isNaN(+a)||isNaN(+b))return null;const d=Math.round((+b-+a)*100)/100;return{d,st:d>0?'تحسن':d===0?'ثابت':'تراجع'}};
+  const GRADES=['غير متقن','جيد','جيد جدًا','ممتاز'];const res=s=>GRADES.indexOf(s.post)>=0?{st:s.post}:null;
   const filled=s=>F.some(f=>String(s[f]||'').trim()!=='');
-  const chip=s=>{const r=res(s);if(r)return `<span class="tqchip ${r.st==='تحسن'?'up':r.st==='تراجع'?'dn':''}">${r.st} ${r.d>0?'+':''}${AR(r.d)}</span>`;return filled(s)?`<span class="tqchip part">${s.saved?'مُرسل':'قيد التعبئة'}</span>`:'<span class="tqchip">لم يُقيَّم</span>'};
-  const badN=v=>{v=num(v);return v!==''&&(isNaN(+v)||+v<0||+v>10)};
+  const chip=s=>{const r=res(s);if(r)return `<span class="tqchip ${r.st==='ممتاز'||r.st==='جيد جدًا'?'up':r.st==='غير متقن'?'dn':''}">${r.st}</span>`;return filled(s)?`<span class="tqchip part">${s.saved?'مُرسل':'قيد التعبئة'}</span>`:'<span class="tqchip">لم يُقيَّم</span>'};
+  const badN=v=>false;
   const lvlOf=s=>parse(s.lvl).sel[0]||'';
   draft.forEach((s,j)=>{const row=el('div','tqkid');
    const multi=(f,label,list)=>{const o=parse(s[f]);const all=list.concat(o.sel.filter(x=>list.indexOf(x)<0));
-    return `<div class="tqf" data-m="${f}"><span>${label} <small>(يمكن اختيار أكثر من خيار)</small></span>${all.length?`<div class="tqops">${all.map(x=>`<button type="button" class="tqop" aria-pressed="${o.sel.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>`:'<span class="tqhint">اختر المستوى أولًا</span>'}<input class="tqother" placeholder="اكتب ما هي «أخرى»" maxlength="150" value="${esc(o.other)}" ${o.sel.indexOf(OTH)>=0?'':'hidden'}></div>`};
+    const sorted=all.slice().sort((a,b)=>b.length-a.length);
+    return `<div class="tqf" data-m="${f}"><details class="tqdd"><summary>${label} <small>(اختيار متعدد)</small><span class="tqsum"></span></summary>${all.length?`<div class="tqops">${sorted.map(x=>`<button type="button" class="tqop" aria-pressed="${o.sel.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>`:'<span class="tqhint">اختر المستوى أولًا</span>'}<input class="tqother" placeholder="اكتب ما هي «أخرى»" maxlength="150" value="${esc(o.other)}" ${o.sel.indexOf(OTH)>=0?'':'hidden'}></details></div>`};
    const detList=()=>{const l=lvlOf(s);return l?withO(L.details[l]||[]):[]};
    const lv=parse(s.lvl);
+   const SCHOOL=['تحديد نقاط الضعف','إعطاء الوقت الكافي لعلاج الضعف','التواصل مع ولي الأمر مباشرة','التواصل مع المشرف التعليمي لإيجاد حلول جوهرية وسريعة','أوراق عمل مناسبة'];
+   const HOME=['التواصل المباشر مع المعلم','الاستجابة السريعة لعمل الواجبات المنزلية','إرسال الواجبات المنزلية على مجموعة الفصل (القراءة والكتابة)'];
+   const mastered=s.post==='ممتاز'&&!s.weak&&!s.cause;
    row.innerHTML=`<button class="tqname" aria-expanded="false"><b>${AR(j+1)}. ${esc(s.name)}</b><span class="ch">${chip(s)}</span></button>
    <div class="tqbody" hidden>
+    <div class="tqmaster"><button type="button" data-master="0" aria-pressed="${filled(s)&&!mastered}">غير متمكن</button><button type="button" class="ok" data-master="1" aria-pressed="${mastered}">متمكن ✓</button></div>
+    <div data-weakbox ${mastered?'hidden':''}>
     <div class="tqf"><span>المستوى</span><select data-l>${opts(L.levels,lv.sel[0]||'')}</select><input class="tqother" data-lo placeholder="اكتب المستوى" maxlength="150" value="${esc(lv.other)}" ${lv.sel[0]===OTH?'':'hidden'}></div>
     <div data-det>${multi('detail','تفصيل المستوى',detList())}</div>
     ${multi('weak','نقطة الضعف',L.weak)}
     ${multi('cause','السبب',L.causes)}
-    ${multi('remedy','العلاج المقترح',L.remedies)}
+    <div class="tqf"><span>الحل المقترح</span></div>
+    ${multi('remedyS','🏫 المدرسة',SCHOOL)}
+    ${multi('remedyH','🏠 البيت',HOME)}
+    </div>
     <div class="tqscore">
-     <label><span>القياس القبلي <small>(من ١٠)</small></span><input data-f="pre" inputmode="decimal" maxlength="5" value="${esc(s.pre)}"></label>
-     <label><span>القياس البعدي <small>(من ١٠)</small></span><input data-f="post" inputmode="decimal" maxlength="5" value="${esc(s.post)}"></label>
+     <label><span>القياس القبلي</span><span class="tqpre">غير متقن</span></label>
+     <label><span>القياس البعدي</span><select data-f="post">${opts(GRADES,s.post)}</select></label>
      <div class="tqres"></div>
     </div>
     <label class="tqnotes">ملاحظات<textarea data-f="notes" rows="2" maxlength="500">${esc(s.notes)}</textarea></label>
     <div class="tqacts"><button class="btn g" data-clr>مسح بيانات الطالب</button>${j<draft.length-1?'<button class="btn" data-nx>الطالب التالي ←</button>':''}</div>
    </div>`;
    const body=row.querySelector('.tqbody'),nb=row.querySelector('.tqname');
-   const paintRes=()=>{const r=res(s),box=row.querySelector('.tqres');const e=badN(s.pre)||badN(s.post);
-    row.querySelectorAll('[data-f=pre],[data-f=post]').forEach(x=>x.classList.toggle('bad',badN(x.value)));
-    box.innerHTML=e?'<b class="bad">الدرجة من ٠ إلى ١٠</b>':r?`<span>مقدار التحسن <b>${r.d>0?'+':''}${AR(r.d)}</b></span><span>الحالة <b class="${r.st==='تحسن'?'up':r.st==='تراجع'?'dn':''}">${r.st}</b></span>`:'<span>يظهر مقدار التحسن بعد إدخال القياسين</span>';
+   const paintRes=()=>{const r=res(s),box=row.querySelector('.tqres');
+    box.innerHTML=r?`<span>القياس القبلي <b>غير متقن</b></span><span>القياس البعدي <b class="${r.st==='ممتاز'||r.st==='جيد جدًا'?'up':r.st==='غير متقن'?'dn':''}">${r.st}</b></span>`:'<span>اختر القياس البعدي أو اضغط «متمكن»</span>';
     row.querySelector('.ch').innerHTML=chip(s)};
    const bindMulti=box=>{const f=box.dataset.m,oth=box.querySelector('.tqother');
-    const sync=()=>{const sel=[...box.querySelectorAll('.tqop')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent);oth.hidden=sel.indexOf(OTH)<0;s[f]=pack({sel,other:oth.hidden?'':oth.value});paintRes();cnt()};
+    const sync=()=>{const sel=[...box.querySelectorAll('.tqop')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent);oth.hidden=sel.indexOf(OTH)<0;s[f]=pack({sel,other:oth.hidden?'':oth.value});
+    if(f==='remedyS'||f==='remedyH'){const a=parse(s.remedyS).sel.map(x=>'المدرسة: '+x),b=parse(s.remedyH).sel.map(x=>'البيت: '+x);s.remedy=a.concat(b).join('\n')}
+    const sm=box.querySelector('.tqsum');if(sm)sm.textContent=sel.length?' — اخترت '+AR(sel.length):'';
+    paintRes();cnt()};
     box.querySelectorAll('.tqop').forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');sync();if(b.textContent===OTH&&!oth.hidden)oth.focus()});
     oth.oninput=sync};
    row.querySelectorAll('[data-m]').forEach(bindMulti);
@@ -647,6 +675,12 @@ const Tq=(()=>{
    nb.onclick=()=>toggle(body.hidden);
    row.querySelectorAll('[data-f]').forEach(x=>x.oninput=()=>{s[x.dataset.f]=x.value;paintRes();cnt()});
    row.querySelector('[data-clr]').onclick=()=>{F.forEach(f=>s[f]='');row.querySelectorAll('[data-f]').forEach(x=>x.value='');lsel.value='';lo.value='';syncL();row.querySelectorAll('[data-m]').forEach(b=>{b.querySelectorAll('.tqop').forEach(o=>o.setAttribute('aria-pressed','false'));const t=b.querySelector('.tqother');t.value='';t.hidden=true});paintRes();cnt()};
+   row.querySelectorAll('[data-master]').forEach(b=>b.onclick=()=>{const ok=b.dataset.master==='1';
+    row.querySelectorAll('[data-master]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    row.querySelector('[data-weakbox]').hidden=ok;
+    if(ok){s.pre='غير متقن';s.post='ممتاز';const ps=row.querySelector('[data-f=post]');if(ps)ps.value='ممتاز';paintRes();cnt();
+     setTimeout(()=>{const nx2=row.querySelector('[data-nx]');if(nx2)nx2.click()},350)}
+    else{if(s.post==='ممتاز'){s.post='';const ps=row.querySelector('[data-f=post]');if(ps)ps.value=''}paintRes();cnt()}});
    const nx=row.querySelector('[data-nx]');if(nx)nx.onclick=()=>{toggle(false);const n=KD.children[j+1];n.querySelector('.tqname').click();n.scrollIntoView({behavior:'smooth',block:'start'})};
    paintRes();KD.appendChild(row)});
   {const k=draft.findIndex(s=>!filled(s));if(innerWidth>860||k===0)KD.children[k<0?0:k].querySelector('.tqname').click()}
@@ -654,8 +688,8 @@ const Tq=(()=>{
   cnt();
   const bk=H.querySelector('#bk');bk.onclick=()=>{if(snap()!==base&&!bk.dataset.sure){bk.dataset.sure=1;toast('لم ترسل التقييم بعد — اضغط «الفصول» مرة أخرى للخروج دون إرسال',1);return}list();scrollTo(0,0)};
   H.querySelector('#sv').onclick=async e=>{const b=e.currentTarget;
-   if(draft.some(s=>badN(s.pre)||badN(s.post))){toast('الدرجة يجب أن تكون من ٠ إلى ١٠',1);return}
-   const rows=draft.filter(s=>filled(s)||s.saved).map(s=>{const o={name:s.name};F.forEach(f=>o[f]=f==='pre'||f==='post'?num(s[f]):s[f]);return o});
+   
+   const rows=draft.filter(s=>filled(s)||s.saved).map(s=>{const o={name:s.name};F.forEach(f=>o[f]=s[f]);o.pre='غير متقن';return o});
    if(!rows.length){toast('قيّم طالبًا واحدًا على الأقل قبل الإرسال',1);return}
    b.disabled=true;b.textContent='جارٍ الإرسال...';
    try{const r=await api('tq.save',{today:today(),teacher:c.teacher,room:c.room,rows});
