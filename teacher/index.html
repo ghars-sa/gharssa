@@ -563,6 +563,12 @@ const Att=(()=>{
    row.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=b.dataset.k;s.s=(s.s===k&&!s.pend)?'':k;s.pend=false;paint(row,s);cnt()});KD.appendChild(row)});
   cnt();
   H.querySelector('#allp').onclick=()=>{draft.forEach((s,j)=>{s.s='P';s.pend=false;paint(KD.children[j],s)});cnt()};
+  H.querySelector('#tqReset').onclick=async e=>{const b=e.currentTarget;
+   if(!confirm('سيُحذف تقييم هذا الفصل لهذا اليوم نهائيًا، وتستطيع إعادة التقييم من جديد. هل تؤكد الحذف؟'))return;
+   b.disabled=true;b.textContent='جارٍ الحذف...';
+   try{const r=await api('tq.reset',{today:today(),teacher:c.teacher,room:c.room});
+    c.students.forEach(st=>st.rec=null);toast('✓ حُذف تقييم اليوم ('+AR(r.deleted||0)+' طالبًا) — قيّم من جديد');list();scrollTo(0,0)}
+   catch(err){toast(err.msg,1);b.disabled=false;b.textContent='↺ إعادة التقييم'}};
   const bk=H.querySelector('#bk');bk.onclick=()=>{if(dirty()&&!bk.dataset.sure){bk.dataset.sure=1;toast('لم تحفظ التحضير بعد — اضغط «الفصول» مرة أخرى للخروج دون حفظ',1);return}list();scrollTo(0,0)};
   const rs=H.querySelector('#rst');if(rs)rs.onclick=async()=>{if(!rs.dataset.sure){rs.dataset.sure=1;rs.textContent='اضغط مرة أخرى للتأكيد';toast('سيُمسح تحضير هذا الفصل لهذا اليوم من الجدول لتعيده من جديد',1);return}
    rs.disabled=true;rs.textContent='جارٍ المسح...';try{await api('att.save',{col:D.col,today:today(),marks:c.students.filter(s=>s.s).map(s=>[s.r,s.name,''])});c.students.forEach(s=>s.s='');toast('تم مسح التحضير، ابدأ من جديد');klass(i)}catch(err){toast(err.msg,1);rs.disabled=false;rs.textContent='إعادة التحضير'}};
@@ -618,7 +624,7 @@ const Tq=(()=>{
   const snap=()=>JSON.stringify(draft.map(s=>F.map(f=>s[f])));let base=snap();
   H.innerHTML=`<div class="chd"><button class="btn g" id="bk">→ الفصول</button><h3>${esc(c.teacher||'')}<small>${sub(c)} — ${dateTxt()}</small></h3></div>
   <p class="legend">اضغط على اسم الطالب لتقييمه. اختر «متمكن» أو «غير متمكن» لكل طالب. المتمكن يُختار له «ممتاز» تلقائيًا وينتقل للتالي، وغير المتمكن تُفعَّل له نقطة الضعف والسبب والحل المقترح. الطالب الذي لا تُدخل له شيئًا لا يُرسل.</p>
-  <div class="tqkids"></div><div class="savebar"><span id="cnt"></span><button class="btn" id="sv">إرسال</button></div>`;
+  <div class="tqkids"></div><div class="savebar"><span id="cnt"></span><button class="btn g" id="tqReset" style="color:var(--red);border-color:var(--red)">↺ إعادة التقييم</button><button class="btn" id="sv">إرسال</button></div>`;
   const KD=H.querySelector('.tqkids');
   const GRADES=['غير متقن','جيد','جيد جدًا','ممتاز'];const res=s=>GRADES.indexOf(s.post)>=0?{st:s.post}:null;
   const filled=s=>F.some(f=>String(s[f]||'').trim()!=='');
