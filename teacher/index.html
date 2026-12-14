@@ -564,7 +564,9 @@ const Att=(()=>{
   cnt();
   H.querySelector('#allp').onclick=()=>{draft.forEach((s,j)=>{s.s='P';s.pend=false;paint(KD.children[j],s)});cnt()};
   H.querySelector('#tqReset').onclick=async e=>{const b=e.currentTarget;
-   if(!confirm('سيُحذف تقييم هذا الفصل لهذا اليوم نهائيًا، وتستطيع إعادة التقييم من جديد. هل تؤكد الحذف؟'))return;
+   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='⚠ تأكيد حذف تقييم اليوم؟';b.style.background='var(--red)';b.style.color='#fff';
+    setTimeout(()=>{if(b.isConnected&&b.dataset.sure){delete b.dataset.sure;b.textContent='↺ إعادة التقييم';b.style.background='';b.style.color='var(--red)'}},6000);return}
+   delete b.dataset.sure;
    b.disabled=true;b.textContent='جارٍ الحذف...';
    try{const r=await api('tq.reset',{today:today(),teacher:c.teacher,room:c.room});
     c.students.forEach(st=>st.rec=null);toast('✓ حُذف تقييم اليوم ('+AR(r.deleted||0)+' طالبًا) — قيّم من جديد');klass(i);scrollTo(0,0)}
