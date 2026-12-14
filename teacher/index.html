@@ -567,7 +567,7 @@ const Att=(()=>{
    if(!confirm('سيُحذف تقييم هذا الفصل لهذا اليوم نهائيًا، وتستطيع إعادة التقييم من جديد. هل تؤكد الحذف؟'))return;
    b.disabled=true;b.textContent='جارٍ الحذف...';
    try{const r=await api('tq.reset',{today:today(),teacher:c.teacher,room:c.room});
-    c.students.forEach(st=>st.rec=null);toast('✓ حُذف تقييم اليوم ('+AR(r.deleted||0)+' طالبًا) — قيّم من جديد');list();scrollTo(0,0)}
+    c.students.forEach(st=>st.rec=null);toast('✓ حُذف تقييم اليوم ('+AR(r.deleted||0)+' طالبًا) — قيّم من جديد');klass(i);scrollTo(0,0)}
    catch(err){toast(err.msg,1);b.disabled=false;b.textContent='↺ إعادة التقييم'}};
   const bk=H.querySelector('#bk');bk.onclick=()=>{if(dirty()&&!bk.dataset.sure){bk.dataset.sure=1;toast('لم تحفظ التحضير بعد — اضغط «الفصول» مرة أخرى للخروج دون حفظ',1);return}list();scrollTo(0,0)};
   const rs=H.querySelector('#rst');if(rs)rs.onclick=async()=>{if(!rs.dataset.sure){rs.dataset.sure=1;rs.textContent='اضغط مرة أخرى للتأكيد';toast('سيُمسح تحضير هذا الفصل لهذا اليوم من الجدول لتعيده من جديد',1);return}
