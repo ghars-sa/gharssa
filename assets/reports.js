@@ -1,5 +1,6 @@
-/* صفحة «التقارير» لأولياء الأمور: تقرير إتقان الحروف + تقرير الحضور والغياب (آخر ٥ أرقام من الجوال) */
+/* صفحة «التقارير» لأولياء الأمور: تقرير إتقان الحروف + تقرير الحضور والغياب + تقرير متابعة التقوية (آخر ٥ أرقام من الجوال) */
 (function () {
+  var ME = document.currentScript && document.currentScript.src, DIR = ME ? new URL('.', ME).href : 'assets/';
   var D = document, box = D.getElementById('repPage'); if (!box || !window.GharsRep) return;
   var API = window.GHARS_API || '', AR = GharsRep.AR, R = GharsRep;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -23,28 +24,32 @@
     '.rp-bar h2{margin:0;font-size:22px}.rp-dl{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.rp-dl small{color:#4a5488}' +
     '.rp-dl .btn[disabled]{opacity:.5;cursor:not-allowed;animation:none}' +
     '.rp-view{overflow:hidden;border-radius:18px;box-shadow:0 14px 40px -24px rgba(40,51,112,.6);background:#FFFFFF}' +
-    '.rp-view>.grp{transform-origin:top right}';
+    '.rp-view>.grp{transform-origin:top right}' +
+    '.rp-pages{max-width:820px;margin:0 auto}';
   D.head.appendChild(css);
   var ICON = {
     letters: '<svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="M8 8h6M8 12h4"/></svg>',
-    att: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2 2 4-4"/></svg>'
+    att: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2 2 4-4"/></svg>',
+    tq: '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7.5 15.5l3.5-4 3 2.5 5-6"/><path d="M15.5 8h3.5v3.5"/></svg>'
   };
   function home() {
     box.innerHTML = '<div class="rp-grid">' +
       '<a class="rp-card" href="' + esc(API) + '" target="_blank" rel="noopener"><span class="rp-ic" style="background:#FDB515">' + ICON.letters + '</span><b>تقرير إتقان الحروف</b><span>متابعة الحروف التي أتقنها ابنك مع معلمه.</span></a>' +
-      '<button class="rp-card" type="button" id="rpAtt"><span class="rp-ic" style="background:#0AA4AD">' + ICON.att + '</span><b>تقرير الحضور والغياب</b><span>نسبة حضور ابنك وأيام غيابه وتأخره وحضوره عن بعد منذ التحاقه بالبرنامج.</span></button></div>';
-    D.getElementById('rpAtt').onclick = form;
+      '<button class="rp-card" type="button" id="rpAtt"><span class="rp-ic" style="background:#0AA4AD">' + ICON.att + '</span><b>تقرير الحضور والغياب</b><span>نسبة حضور ابنك وأيام غيابه وتأخره وحضوره عن بعد منذ التحاقه بالبرنامج.</span></button>' +
+      '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير متابعة مستوى التقوية</b><span>مستوى ابنك اليومي ومنحنى تحسّنه والمهارات التي يعمل عليها مع معلمه.</span></button></div>';
+    D.getElementById('rpAtt').onclick = function () { mode = 'att'; form(); };
+    D.getElementById('rpTq').onclick = function () { mode = 'tq'; form(); };
   }
-  var lastCode = '';
+  var lastCode = '', mode = 'att';
   function load(v, btn) {
     lastCode = v;
-    return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
-      if (r.ok) return show(r);
+    return fetch(API, { method: 'POST', body: JSON.stringify({ a: mode === 'tq' ? 'rep.tq' : 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.ok) return mode === 'tq' ? showTq(r) : show(r);
       form(r.error === 'locked' ? 'محاولات كثيرة غير صحيحة، حاول بعد ربع ساعة' : r.error === 'nomatch' ? 'الرقم غير مطابق لأي طالب مسجّل، تأكد من الرقم' : 'تعذّر عرض التقرير الآن، حاول لاحقًا');
     }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'تعذّر التحديث، حاول مرة أخرى'; } else form('تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
   function form(err) {
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>تقرير الحضور والغياب</h2>' +
+    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>' + (mode === 'tq' ? 'تقرير متابعة مستوى التقوية' : 'تقرير الحضور والغياب') + '</h2>' +
       '<p>اكتب <b>آخر ٥ أرقام</b> من رقم الجوال المسجّل لابنك في برنامج غرس.</p>' +
       '<input class="rp-code" inputmode="numeric" maxlength="5" placeholder="•••••" aria-label="آخر ٥ أرقام من الجوال">' +
       '<button class="btn y" type="submit" style="justify-content:center">عرض التقرير</button><div class="rp-err" role="alert">' + (typeof err === 'string' ? esc(err) : '') + '</div>' +
@@ -82,6 +87,26 @@
       };
     });
     fit(); setTimeout(fit, 400); window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
+  }
+  /* ===== تقرير متابعة مستوى التقوية ===== */
+  function tqLib() { return window.TqRep ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + 'tq-report.js?v=1'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
+  function showTq(r) {
+    var t = new Date(), tm = AR(t.getHours() % 12 || 12) + ':' + AR(String(t.getMinutes()).padStart(2, '0')) + (t.getHours() < 12 ? ' ص' : ' م');
+    box.innerHTML = '<div class="rp-top"><button class="rp-back" type="button">→ التقارير</button><div class="rp-ref"><small>آخر تحديث: ' + tm + '</small><button class="btn y" type="button" id="rpRef">↻ تحديث التقرير</button></div></div>' + r.kids.map(function (k, i) {
+      return '<div class="rp-kid"><div class="rp-bar"><h2>' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-i="' + i + '" disabled>تحميل التقرير PDF</button></div></div><div class="rp-pages" data-p="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز التقرير...</p></div></div>';
+    }).join('');
+    box.querySelector('.rp-back').onclick = home;
+    var rb = D.getElementById('rpRef'); rb.onclick = function () { rb.disabled = true; rb.textContent = 'جارٍ التحديث...'; load(lastCode, rb); };
+    window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
+    tqLib().then(function () {
+      r.kids.forEach(function (k, i) {
+        TqRep.parent(k).then(function (pages) {
+          var host = box.querySelector('[data-p="' + i + '"]'), b = box.querySelector('.rp-dl .btn[data-i="' + i + '"]'); if (!host) return;
+          TqRep.preview(host, pages); b.disabled = false;
+          b.onclick = function () { var tx = b.textContent; b.disabled = true; b.textContent = 'جارٍ التجهيز...'; TqRep.save(pages, 'ghars-tqwia-report-' + (i + 1)).then(function () { b.disabled = false; b.textContent = tx; }); };
+        });
+      });
+    }, function () { [].forEach.call(box.querySelectorAll('.rp-pages'), function (h) { h.innerHTML = '<p class="rp-err">تعذّر تحميل التقرير، حدّث الصفحة وحاول مرة أخرى</p>'; }); });
   }
   addEventListener('resize', fit);
   home();
