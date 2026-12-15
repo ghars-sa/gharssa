@@ -1756,6 +1756,40 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
 })();
 /* ---------- البدء ---------- */
 document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate()}else{boardTemplate()}toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
+
+/* تحديد خارج الشريحة + طبقات بالاختصار */
+(function(){
+ const stage=$('#stage');
+ stage.addEventListener('mousedown',e=>{
+  if(e.target.closest('.canvas-wrap')||e.target.closest('button')||e.target.closest('input'))return;
+  canvas.discardActiveObject();canvas.requestRenderAll();syncProps();
+  const r=canvas.wrapperEl.getBoundingClientRect();
+  const x0=e.clientX,y0=e.clientY;let moved=false;
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;z-index:90;border:1.5px solid #8B5CF6;background:rgba(139,92,246,.15);pointer-events:none';
+  document.body.appendChild(box);
+  const mv=ev=>{moved=true;const x=Math.min(x0,ev.clientX),y=Math.min(y0,ev.clientY);
+   box.style.left=x+'px';box.style.top=y+'px';box.style.width=Math.abs(ev.clientX-x0)+'px';box.style.height=Math.abs(ev.clientY-y0)+'px'};
+  const up=ev=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);box.remove();
+   if(!moved)return;
+   const sx=(Math.min(x0,ev.clientX)-r.left)/zoom,sy=(Math.min(y0,ev.clientY)-r.top)/zoom;
+   const ex=(Math.max(x0,ev.clientX)-r.left)/zoom,ey=(Math.max(y0,ev.clientY)-r.top)/zoom;
+   const sel=canvas.getObjects().filter(o=>{if(o.selectable===false)return false;
+    const b=o.getBoundingRect(true);const ix=Math.max(0,Math.min(b.left+b.width,ex)-Math.max(b.left,sx));
+    const iy=Math.max(0,Math.min(b.top+b.height,ey)-Math.max(b.top,sy));
+    return b.width*b.height>0&&(ix*iy)/(b.width*b.height)>=0.3});
+   if(sel.length===1)canvas.setActiveObject(sel[0]);
+   else if(sel.length>1)canvas.setActiveObject(new fabric.ActiveSelection(sel,{canvas}));
+   canvas.requestRenderAll();syncProps()};
+  document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+ });
+ document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey))return;
+  const o=active();if(!o)return;
+  if(e.code==='KeyD'){e.preventDefault();e.stopImmediatePropagation();canvas.sendBackwards(o);canvas.requestRenderAll();refreshLayers();pushHistory()}
+  else if(e.code==='KeyJ'){e.preventDefault();e.stopImmediatePropagation();canvas.bringForward(o);canvas.requestRenderAll();refreshLayers();pushHistory()}
+ },true);
+})();
 </script>
 </body>
 </html>
