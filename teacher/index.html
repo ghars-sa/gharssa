@@ -230,8 +230,9 @@ async function maybeSendReport(d,s,r){if(!r||!r.notify||typeof drawGharsReport!=
  const cv=await drawGharsReport({name:s.name,teacher:d.sheet,letters:d.letters,marks:s.marks,gheras:gh,ghars:gs,font:'Ruqiaround'});
  const x=await api('report.send',{sheet:d.sheet,row:s.row,name:s.name,png:cv.toDataURL('image/png').split(',')[1]});if(x.sent)toast('📧 اكتمل التقييم وأُرسل التقرير لوليّ الأمر')}catch(e){}}
 const canAtt=()=>!!(ME&&ME.perms&&ME.perms.indexOf('attendance')>=0);
+const canTq=()=>!!(ME&&((ME.perms&&ME.perms.indexOf('tq')>=0)||ME.role==='admin'));
 async function logout(){try{await api('logout')}catch(e){}TOK='';try{localStorage.removeItem('ghars_tpin')}catch(e){}try{sessionStorage.removeItem('ghars_ttok')}catch(e){}login()}
-function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canAtt())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);
+function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canTq())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);
  if(!tabs.length)return grid();
  let tab=tabs[0][0];try{const s=localStorage.getItem('ghars_ttab');if(tabs.some(t=>t[0]===s))tab=s}catch(e){}
  $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>':''}<div id="tv"></div>`;
