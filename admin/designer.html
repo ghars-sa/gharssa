@@ -1513,8 +1513,8 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
      mi('حذف الصفحة','',()=>{gotoPage(i);$('#pgDel').click()}))};
    img.addEventListener('contextmenu',pageMenu);
    bar.addEventListener('contextmenu',pageMenu);
-   if(i===pageIdx){const cw=document.querySelector('.canvas-wrap');cw.style.width='100%';box.appendChild(cw)}
-   else{box.appendChild(img);previewOf(pg,url=>{img.src=url})}
+   if(i===pageIdx){return}
+   box.appendChild(img);previewOf(pg,url=>{img.src=url})
    stack.appendChild(box);
   });
   const addB=document.createElement('button');
