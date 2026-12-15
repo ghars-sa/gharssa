@@ -664,7 +664,7 @@ const VIEWS={
    const best=Object.values(groups).sort((a,b)=>b.length-a.length)[0]||[];
    const rows=best.slice().sort((a,b)=>b.total-a.total).map(e=>({teacher:e.teacher,total:e.total}));
    try{localStorage.setItem('ghars_board_data',JSON.stringify({rows}))}catch(err){}
-   window.open('designer.html','_blank')};},
+   window.open('designer.html?tpl=heroes','_blank')};},
  settings(P){P.innerHTML=`<h2>الإعدادات</h2><h3 class="sub">مفتاح GitHub</h3><p class="help">إذا انتهت صلاحية المفتاح ألصق مفتاحًا جديدًا هنا. يُحفظ في الخادم فقط.</p><div class="row"><input type="password" id="gt" dir="ltr" placeholder="github_pat_..." style="max-width:360px"><button class="btn" id="gts">حفظ المفتاح</button></div>
   <h3 class="sub">فصل جديد في إتقان الحروف</h3><p class="help">يُنشئ جدولًا جديدًا بنفس أعمدة الحروف، ثم تضيف له الطلاب من تبويب «الطلاب» وتربطه بالمعلم من «المستخدمون».</p><div class="row"><input type="text" id="sn" placeholder="مثال: أ. محمد أحمد" style="max-width:300px"><button class="btn" id="sns">إنشاء</button></div>`;
   $('#gts').onclick=async()=>{try{await api('settings.token',{ghToken:$('#gt').value.trim()});toast('تم حفظ المفتاح ✓');$('#gt').value=''}catch(e){toast(e.msg,1)}};
