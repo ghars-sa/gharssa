@@ -650,7 +650,7 @@ const Tq=(()=>{
     ${multi('remedyH','🏠 البيت',HOME)}
     </div>
     <div class="tqscore" data-scorebox ${mastered?'':'hidden'}>
-     <label><span>الدرجة</span><select data-score>${opts(Array.from({length:31},(_,k)=>String(70+k)),s.pre)}</select></label>
+     <label><span>الدرجة</span><select data-score>${opts(Array.from({length:31},(_,k)=>String(100-k)),s.pre)}</select></label>
      <div class="tqres"></div>
     </div>
     <label class="tqnotes">ملاحظات<textarea data-f="notes" rows="2" maxlength="500">${esc(s.notes)}</textarea></label>
