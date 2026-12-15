@@ -1769,10 +1769,10 @@ document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl'
   const box=document.createElement('div');
   box.style.cssText='position:fixed;z-index:90;border:1.5px solid #8B5CF6;background:rgba(139,92,246,.15);pointer-events:none';
   document.body.appendChild(box);
-  const mv=ev=>{moved=true;const x=Math.min(x0,ev.clientX),y=Math.min(y0,ev.clientY);
+  const mv=ev=>{if(Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)>6)moved=true;const x=Math.min(x0,ev.clientX),y=Math.min(y0,ev.clientY);
    box.style.left=x+'px';box.style.top=y+'px';box.style.width=Math.abs(ev.clientX-x0)+'px';box.style.height=Math.abs(ev.clientY-y0)+'px'};
   const up=ev=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);box.remove();
-   if(!moved)return;
+   if(!moved){canvas.discardActiveObject();canvas.requestRenderAll();syncProps();return}
    const sx=(Math.min(x0,ev.clientX)-r.left)/zoom,sy=(Math.min(y0,ev.clientY)-r.top)/zoom;
    const ex=(Math.max(x0,ev.clientX)-r.left)/zoom,ey=(Math.max(y0,ev.clientY)-r.top)/zoom;
    const sel=canvas.getObjects().filter(o=>{if(o.selectable===false)return false;
