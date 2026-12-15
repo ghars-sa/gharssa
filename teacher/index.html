@@ -639,7 +639,7 @@ const Tq=(()=>{
     <div class="tqmaster"><button type="button" data-master="0" aria-pressed="${filled(s)&&!mastered}">غير متمكن</button><button type="button" class="ok" data-master="1" aria-pressed="${mastered}">متمكن ✓</button></div>
     <div data-weakbox ${mastered?'hidden':''}>
     <div class="tqf"><span>المستوى</span><select data-l>${opts(L.levels,lv.sel[0]||'')}</select><input class="tqother" data-lo placeholder="اكتب المستوى" maxlength="150" value="${esc(lv.other)}" ${lv.sel[0]===OTH?'':'hidden'}></div>
-    <div data-det>${multi('detail','تفصيل المستوى',detList())}</div>
+    <div data-det ${lvlOf(s)&&(L.details[lvlOf(s)]||[]).length===0?'hidden':''}>${multi('detail','مراحل المستوى',detList())}</div>
     ${multi('weak','نقطة الضعف',L.weak)}
     ${multi('cause','السبب',L.causes)}
     <div class="tqf"><span>الحل المقترح</span></div>
@@ -669,7 +669,7 @@ const Tq=(()=>{
    const lsel=row.querySelector('[data-l]'),lo=row.querySelector('[data-lo]');
    const syncL=()=>{const v=lsel.value;lo.hidden=v!==OTH;s.lvl=v===OTH?pack({sel:[OTH],other:lo.value}):v;
     const keep=parse(s.detail),dl=detList();keep.sel=keep.sel.filter(x=>dl.indexOf(x)>=0);if(keep.sel.indexOf(OTH)<0)keep.other='';s.detail=pack(keep);
-    const dd=row.querySelector('[data-det]');dd.innerHTML=multi('detail','تفصيل المستوى',dl);bindMulti(dd.firstElementChild);paintRes();cnt()};
+    const dd=row.querySelector('[data-det]');dd.hidden=!!(v&&(L.details[v]||[]).length===0);dd.innerHTML=multi('detail','مراحل المستوى',dl);bindMulti(dd.firstElementChild);paintRes();cnt()};
    lsel.onchange=()=>{syncL();if(lsel.value===OTH)lo.focus()};lo.oninput=syncL;
    const toggle=(on)=>{body.hidden=!on;nb.setAttribute('aria-expanded',on);row.classList.toggle('on',on)};
    nb.onclick=()=>toggle(body.hidden);
