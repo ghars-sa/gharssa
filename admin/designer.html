@@ -1760,7 +1760,8 @@ document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl'
 /* تحديد خارج الشريحة + طبقات بالاختصار */
 (function(){
  const stage=$('#stage');
- stage.addEventListener('mousedown',e=>{
+ document.addEventListener('mousedown',e=>{
+  if(!e.target.closest('#stage'))return;
   if(e.target.closest('.canvas-wrap')||e.target.closest('button')||e.target.closest('input'))return;
   canvas.discardActiveObject();canvas.requestRenderAll();syncProps();
   const r=canvas.wrapperEl.getBoundingClientRect();
