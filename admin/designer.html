@@ -1523,7 +1523,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
   addB.onclick=()=>$('#addPage').click();
   stack.appendChild(addB);
   rendering=false;
-  requestAnimationFrame(()=>{if(Math.abs(stage.scrollTop-keepScroll)>2)stage.scrollTop=keepScroll});
+  requestAnimationFrame(()=>{fitZoom();canvas.requestRenderAll();if(Math.abs(stage.scrollTop-keepScroll)>2)stage.scrollTop=keepScroll});
  }
  let stackTimer=null;
  const _pl=pageLabel;
