@@ -11,7 +11,7 @@
   var W = 1240, H = 1754, M = 70, F = 'RuqiaroundImg, Ruqiaround, Tahoma, sans-serif';
   var HM = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
   var AR = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }).replace(/\./g, '٫'); };
-  var GRADE = { 'غير متقن': 0, 'جيد': 5, 'جيد جدًا': 7.5, 'ممتاز': 10 };
+  var GRADE = { 'غير متقن': 0, 'جيد': 5, 'جيد جدًا': 7.5, 'ممتاز': 9.5, 'ممتاز جدًا': 10 };
   var gnum = function (v) { v = String(v == null ? '' : v).trim(); return GRADE.hasOwnProperty(v) ? GRADE[v] : num(v); };
   var num = function (v) { v = String(v == null ? '' : v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace('٫', '.').trim(); return v === '' || isNaN(+v) ? null : +v; };
   var r1 = function (v) { return Math.round(v * 10) / 10; };
@@ -151,7 +151,7 @@
     return start().then(function (D) {
       var days = (k.days || []).slice(), last = days[days.length - 1] || {};
       var firstPre = null, lastPost = null;
-      days.forEach(function (d) { if (firstPre == null && gnum(d.pre) != null) firstPre = gnum(d.pre); if (gnum(d.post) != null) lastPost = gnum(d.post); }); var lastGrade = ''; for (var gi = days.length - 1; gi >= 0; gi--) if (days[gi].post) { lastGrade = String(days[gi].post); break; } var mastered = lastGrade === 'ممتاز';
+      days.forEach(function (d) { if (firstPre == null && gnum(d.pre) != null) firstPre = gnum(d.pre); if (gnum(d.post) != null) lastPost = gnum(d.post); }); var lastGrade = ''; for (var gi = days.length - 1; gi >= 0; gi--) if (days[gi].post) { lastGrade = String(days[gi].post); break; } var mastered = ['جيد','جيد جدًا','ممتاز','ممتاز جدًا'].indexOf(lastGrade) >= 0; var lastScore = ''; for (var si = days.length - 1; si >= 0; si--) if (days[si].pre) { lastScore = String(days[si].pre); break; }
       var gain = firstPre != null && lastPost != null ? lastPost - firstPre : null;
       D.head('تقرير قياس المستوى', 'برنامج غرس – جمعية غراس لتنمية الطفل', 'تاريخ الإصدار: ' + todayH());
       var lvl = ''; for (var i = days.length - 1; i >= 0; i--) if (days[i].lvl) { lvl = days[i].lvl.replace(/^أخرى:\s*/, ''); break; }
@@ -163,10 +163,10 @@
         return D.pages;
       }
       D.section('ملخص التقدم', 330);
-      var top = D.y; D.ring(M + 160, top + 150, 120, lastPost, 10, lastGrade || 'آخر قياس بعدي', lastPost != null && lastPost < 5 ? RED : SKY);
+      var top = D.y; D.ring(M + 160, top + 150, 120, lastPost, 10, lastGrade || 'التقدير', lastPost != null && lastPost < 5 ? RED : SKY);
       var tw = 300, th = 130, gx = W - M - tw * 2 - 20, ty = top;
-      D.tile(gx + tw + 20, ty, tw, th, 'غير متقن', 'القياس القبلي', YEL);
-      D.tile(gx, ty, tw, th, lastGrade || '—', 'القياس البعدي', SKY);
+      D.tile(gx + tw + 20, ty, tw, th, lastScore ? AR(lastScore) + '٪' : '—', 'الدرجة', YEL);
+      D.tile(gx, ty, tw, th, lastGrade || '—', 'التقدير', SKY);
       D.tile(gx + tw + 20, ty + th + 20, tw, th, mastered ? 'متمكن ✓' : 'قيد التمكّن', 'حالة التمكّن', mastered ? SKY : YEL);
       D.tile(gx, ty + th + 20, tw, th, AR(days.length), 'أيام التقييم', NAVY);
       D.y = top + 2 * th + 40;
@@ -184,8 +184,8 @@
       if (rmS.length || rmO.length) { D.section('الحل المقترح — دور المدرسة 🏫', 120); D.chips(rmS.concat(rmO), '#E8EAF6'); }
       if (rmH.length) { D.section('الحل المقترح — دور البيت 🏠', 120); D.chips(rmH, '#E2F5F6'); }
       D.section('سجل التقييم اليومي', 200);
-      D.table([['اليوم', 0.13], ['التاريخ', 0.21], ['المستوى', 0.2], ['القبلي', 0.11], ['البعدي', 0.13], ['التمكّن', 0.11], ['الحالة', 0.11]],
-        days.slice().reverse().map(function (d) { return [d.day, dlab(d.date), (d.lvl || '—').replace(/^أخرى:\s*/, ''), 'غير متقن', d.post || '—', d.post === 'ممتاز' ? 'متمكن' : 'قيد التمكّن', D.stChip(d.post || d.st)]; }));
+      D.table([['اليوم', 0.13], ['التاريخ', 0.21], ['المستوى', 0.2], ['الدرجة', 0.11], ['التقدير', 0.13], ['التمكّن', 0.11], ['الحالة', 0.11]],
+        days.slice().reverse().map(function (d) { return [d.day, dlab(d.date), (d.lvl || '—').replace(/^أخرى:\s*/, ''), d.pre ? AR(d.pre) + '٪' : '—', d.post || '—', d.post ? 'متمكن' : 'قيد التمكّن', D.stChip(d.post || d.st)]; }));
       D.need(70); D.T('غراس اليوم.. ثمار الغد', W / 2, D.y + 20, 30, 700, SKY, 'center');
       return D.pages;
     });

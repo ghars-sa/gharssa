@@ -618,12 +618,13 @@ const Tq=(()=>{
    if(!o.remedyS&&!o.remedyH&&o.remedy)o.remedyS=o.remedy;return o});
   const snap=()=>JSON.stringify(draft.map(s=>F.map(f=>s[f])));let base=snap();
   H.innerHTML=`<div class="chd"><button class="btn g" id="bk">→ الفصول</button><h3>${esc(c.teacher||'')}<small>${sub(c)} — ${dateTxt()}</small></h3></div>
-  <p class="legend">اضغط على اسم الطالب لتقييمه. اختر «متمكن» أو «غير متمكن» لكل طالب. المتمكن يُختار له «ممتاز» تلقائيًا وينتقل للتالي، وغير المتمكن تُفعَّل له نقطة الضعف والسبب والحل المقترح. الطالب الذي لا تُدخل له شيئًا لا يُرسل.</p>
+  <p class="legend">اضغط على اسم الطالب لتقييمه. اختر «متمكن» أو «غير متمكن» لكل طالب. المتمكن تختار له درجته من ٧٠ إلى ١٠٠ فيتفعّل تقديره تلقائيًا، وغير المتمكن تُفعَّل له نقطة الضعف والسبب والحل المقترح. الطالب الذي لا تُدخل له شيئًا لا يُرسل.</p>
   <div class="tqkids"></div><div class="savebar"><span id="cnt"></span><button class="btn g" id="tqReset" style="color:var(--red);border-color:var(--red)">↺ إعادة التقييم</button><button class="btn" id="sv">إرسال</button></div>`;
   const KD=H.querySelector('.tqkids');
-  const GRADES=['غير متقن','جيد','جيد جدًا','ممتاز'];const res=s=>GRADES.indexOf(s.post)>=0?{st:s.post}:null;
+  const GRADES=['جيد','جيد جدًا','ممتاز','ممتاز جدًا'];const gradeOf=n=>n>=100?'ممتاز جدًا':n>=90?'ممتاز':n>=80?'جيد جدًا':n>=70?'جيد':'';const res=s=>GRADES.indexOf(s.post)>=0?{st:s.post}:null;
+  const WEAK={'حروف':['عدم إتقان الحروف قراءة','عدم إتقان الحروف كتابة','عدم إتقان مواضع الحروف','عدم إتقان الحروف المتشابهة','عدم القدرة على قراءة الحروف بدون ترتيب','أخرى'],'حركات':['عدم إتقان حركة الفتح','عدم إتقان حركة الكسر','عدم إتقان حركة الضم','عدم القراءة بطلاقة','أخرى'],'مدود':['عدم إتقان المد بالألف','عدم إتقان المد بالياء','عدم إتقان المد بالواو','عدم القراءة بطلاقة','أخرى'],'تنوينات':['عدم إتقان التنوين بالفتح','عدم إتقان التنوين بالكسر','عدم إتقان التنوين بالضم','عدم القراءة بطلاقة','أخرى'],'سكون':['عدم إتقان مرحلة السكون','عدم معرفة اللام القمرية','عدم القراءة بطلاقة'],'شدات':['عدم إتقان الشدة مع الفتح','عدم إتقان الشدة مع الكسر','عدم إتقان الشدة مع الضم','عدم إتقان الشدة مع التنوين بالفتح','عدم إتقان الشدة مع التنوين بالكسر','عدم إتقان الشدة مع التنوين بالضم','عدم معرفة اللام الشمسية','عدم القراءة بطلاقة','أخرى'],'خاتمة تلاوة':['عدم القراءة بطلاقة','عدم إتقان أحكام التجويد نظريًا','عدم إتقان أحكام التجويد عمليًا','عدم القدرة على الاستدلال من تحفة الأطفال على الحكم التجويدي','أخرى']};
   const filled=s=>F.some(f=>String(s[f]||'').trim()!=='');
-  const chip=s=>{const r=res(s);if(r)return `<span class="tqchip ${r.st==='ممتاز'||r.st==='جيد جدًا'?'up':r.st==='غير متقن'?'dn':''}">${r.st}</span>`;return filled(s)?`<span class="tqchip part">${s.saved?'مُرسل':'قيد التعبئة'}</span>`:'<span class="tqchip">لم يُقيَّم</span>'};
+  const chip=s=>{const r=res(s);if(r)return `<span class="tqchip ${r.st==='ممتاز جدًا'||r.st==='ممتاز'||r.st==='جيد جدًا'?'up':''}">${r.st}</span>`;return filled(s)?`<span class="tqchip part">${s.saved?'مُرسل':'قيد التعبئة'}</span>`:'<span class="tqchip">لم يُقيَّم</span>'};
   const badN=v=>false;
   const lvlOf=s=>parse(s.lvl).sel[0]||'';
   draft.forEach((s,j)=>{const row=el('div','tqkid');
@@ -631,25 +632,25 @@ const Tq=(()=>{
     const sorted=all.slice().sort((a,b)=>b.length-a.length);
     return `<div class="tqf" data-m="${f}"><details class="tqdd"><summary>${label} <small>(اختيار متعدد)</small><span class="tqsum"></span></summary>${all.length?`<div class="tqops">${sorted.map(x=>`<button type="button" class="tqop" aria-pressed="${o.sel.indexOf(x)>=0}">${esc(x)}</button>`).join('')}</div>`:'<span class="tqhint">اختر المستوى أولًا</span>'}<input class="tqother" placeholder="اكتب ما هي «أخرى»" maxlength="150" value="${esc(o.other)}" ${o.sel.indexOf(OTH)>=0?'':'hidden'}></details></div>`};
    const detList=()=>{const l=lvlOf(s);return l?withO(L.details[l]||[]):[]};
+   const weakList=()=>WEAK[lvlOf(s)]||[];
    const lv=parse(s.lvl);
    const SCHOOL=['تحديد نقاط الضعف','إعطاء الوقت الكافي لعلاج الضعف','التواصل مع ولي الأمر مباشرة','التواصل مع المشرف التعليمي لإيجاد حلول جوهرية وسريعة','أوراق عمل مناسبة'];
    const HOME=['التواصل المباشر مع المعلم','الاستجابة السريعة لعمل الواجبات المنزلية','إرسال الواجبات المنزلية على مجموعة الفصل (القراءة والكتابة)'];
-   const mastered=s.post==='ممتاز'&&!s.weak&&!s.cause;
+   const mastered=!!s.pre&&GRADES.indexOf(s.post)>=0;
    row.innerHTML=`<button class="tqname" aria-expanded="false"><b>${AR(j+1)}. ${esc(s.name)}</b><span class="ch">${chip(s)}</span></button>
    <div class="tqbody" hidden>
     <div class="tqmaster"><button type="button" data-master="0" aria-pressed="${filled(s)&&!mastered}">غير متمكن</button><button type="button" class="ok" data-master="1" aria-pressed="${mastered}">متمكن ✓</button></div>
     <div data-weakbox ${mastered?'hidden':''}>
     <div class="tqf"><span>المستوى</span><select data-l>${opts(L.levels,lv.sel[0]||'')}</select><input class="tqother" data-lo placeholder="اكتب المستوى" maxlength="150" value="${esc(lv.other)}" ${lv.sel[0]===OTH?'':'hidden'}></div>
     <div data-det ${lvlOf(s)&&(L.details[lvlOf(s)]||[]).length===0?'hidden':''}>${multi('detail','مراحل المستوى',detList())}</div>
-    ${multi('weak','نقطة الضعف',L.weak)}
+    <div data-weak>${multi('weak','نقطة الضعف',weakList())}</div>
     ${multi('cause','السبب',L.causes)}
     <div class="tqf"><span>الحل المقترح</span></div>
     ${multi('remedyS','🏫 المدرسة',SCHOOL)}
     ${multi('remedyH','🏠 البيت',HOME)}
     </div>
-    <div class="tqscore">
-     <label><span>القياس القبلي</span><span class="tqpre">غير متقن</span></label>
-     <label><span>القياس البعدي</span><select data-f="post">${opts(GRADES,s.post)}</select></label>
+    <div class="tqscore" data-scorebox ${mastered?'':'hidden'}>
+     <label><span>الدرجة</span><select data-score>${opts(Array.from({length:31},(_,k)=>String(70+k)),s.pre)}</select></label>
      <div class="tqres"></div>
     </div>
     <label class="tqnotes">ملاحظات<textarea data-f="notes" rows="2" maxlength="500">${esc(s.notes)}</textarea></label>
@@ -657,7 +658,7 @@ const Tq=(()=>{
    </div>`;
    const body=row.querySelector('.tqbody'),nb=row.querySelector('.tqname');
    const paintRes=()=>{const r=res(s),box=row.querySelector('.tqres');
-    box.innerHTML=r?`<span>القياس القبلي <b>غير متقن</b></span><span>القياس البعدي <b class="${r.st==='ممتاز'||r.st==='جيد جدًا'?'up':r.st==='غير متقن'?'dn':''}">${r.st}</b></span>`:'<span>اختر القياس البعدي أو اضغط «متمكن»</span>';
+    box.innerHTML=r&&s.pre?`<span>الدرجة <b>${AR(s.pre)}٪</b></span><span>التقدير <b class="up">${r.st}</b></span>`:'<span>اختر الدرجة من ٧٠ إلى ١٠٠</span>';
     row.querySelector('.ch').innerHTML=chip(s)};
    const bindMulti=box=>{const f=box.dataset.m,oth=box.querySelector('.tqother');
     const sync=()=>{const sel=[...box.querySelectorAll('.tqop')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent);oth.hidden=sel.indexOf(OTH)<0;s[f]=pack({sel,other:oth.hidden?'':oth.value});
@@ -670,23 +671,25 @@ const Tq=(()=>{
    const lsel=row.querySelector('[data-l]'),lo=row.querySelector('[data-lo]');
    const syncL=()=>{const v=lsel.value;lo.hidden=v!==OTH;s.lvl=v===OTH?pack({sel:[OTH],other:lo.value}):v;
     const keep=parse(s.detail),dl=detList();keep.sel=keep.sel.filter(x=>dl.indexOf(x)>=0);if(keep.sel.indexOf(OTH)<0)keep.other='';s.detail=pack(keep);
-    const dd=row.querySelector('[data-det]');dd.hidden=!!(v&&(L.details[v]||[]).length===0);dd.innerHTML=multi('detail','مراحل المستوى',dl);bindMulti(dd.firstElementChild);paintRes();cnt()};
+    const dd=row.querySelector('[data-det]');dd.hidden=!!(v&&(L.details[v]||[]).length===0);dd.innerHTML=multi('detail','مراحل المستوى',dl);bindMulti(dd.firstElementChild);
+    const kw=parse(s.weak),wl=weakList();kw.sel=kw.sel.filter(x=>wl.indexOf(x)>=0);if(kw.sel.indexOf(OTH)<0)kw.other='';s.weak=pack(kw);
+    const wd=row.querySelector('[data-weak]');wd.innerHTML=multi('weak','نقطة الضعف',wl);bindMulti(wd.firstElementChild);paintRes();cnt()};
    lsel.onchange=()=>{syncL();if(lsel.value===OTH)lo.focus()};lo.oninput=syncL;
    const toggle=(on)=>{body.hidden=!on;nb.setAttribute('aria-expanded',on);row.classList.toggle('on',on)};
    nb.onclick=()=>toggle(body.hidden);
    row.querySelectorAll('[data-f]').forEach(x=>x.oninput=()=>{s[x.dataset.f]=x.value;paintRes();cnt()});
+   const sc=row.querySelector('[data-score]');sc.onchange=()=>{s.pre=sc.value;s.post=gradeOf(+sc.value);paintRes();cnt()};
    row.querySelector('[data-clr]').onclick=()=>{F.forEach(f=>s[f]='');row.querySelectorAll('[data-f]').forEach(x=>x.value='');lsel.value='';lo.value='';syncL();row.querySelectorAll('[data-m]').forEach(b=>{b.querySelectorAll('.tqop').forEach(o=>o.setAttribute('aria-pressed','false'));const t=b.querySelector('.tqother');t.value='';t.hidden=true});paintRes();cnt()};
    row.querySelectorAll('[data-master]').forEach(b=>b.onclick=()=>{const was=b.getAttribute('aria-pressed')==='true';
     if(was){row.querySelectorAll('[data-master]').forEach(x=>x.setAttribute('aria-pressed','false'));
-     row.querySelector('[data-weakbox]').hidden=false;
-     if(b.dataset.master==='1'&&s.post==='ممتاز'){s.post='';const ps=row.querySelector('[data-f=post]');if(ps)ps.value=''}
+     row.querySelector('[data-weakbox]').hidden=false;row.querySelector('[data-scorebox]').hidden=true;
+     if(b.dataset.master==='1'){s.pre='';s.post='';sc.value=''}
      paintRes();cnt();return}
     const ok=b.dataset.master==='1';
     row.querySelectorAll('[data-master]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    row.querySelector('[data-weakbox]').hidden=ok;
-    if(ok){s.pre='غير متقن';s.post='ممتاز';const ps=row.querySelector('[data-f=post]');if(ps)ps.value='ممتاز';paintRes();cnt();
-     setTimeout(()=>{const nx2=row.querySelector('[data-nx]');if(nx2)nx2.click()},350)}
-    else{if(s.post==='ممتاز'){s.post='';const ps=row.querySelector('[data-f=post]');if(ps)ps.value=''}paintRes();cnt()}});
+    row.querySelector('[data-weakbox]').hidden=ok;row.querySelector('[data-scorebox]').hidden=!ok;
+    if(ok){paintRes();cnt();sc.focus()}
+    else{s.pre='';s.post='';sc.value='';paintRes();cnt()}});
    const nx=row.querySelector('[data-nx]');if(nx)nx.onclick=()=>{toggle(false);const n=KD.children[j+1];n.querySelector('.tqname').click();n.scrollIntoView({behavior:'smooth',block:'start'})};
    paintRes();KD.appendChild(row)});
   {const k=draft.findIndex(s=>!filled(s));if(innerWidth>860||k===0)KD.children[k<0?0:k].querySelector('.tqname').click()}
@@ -703,7 +706,7 @@ const Tq=(()=>{
   const bk=H.querySelector('#bk');bk.onclick=()=>{if(snap()!==base&&!bk.dataset.sure){bk.dataset.sure=1;toast('لم ترسل التقييم بعد — اضغط «الفصول» مرة أخرى للخروج دون إرسال',1);return}list();scrollTo(0,0)};
   H.querySelector('#sv').onclick=async e=>{const b=e.currentTarget;
    
-   const rows=draft.filter(s=>filled(s)||s.saved).map(s=>{const o={name:s.name};F.forEach(f=>o[f]=s[f]);o.pre='غير متقن';return o});
+   const rows=draft.filter(s=>filled(s)||s.saved).map(s=>{const o={name:s.name};F.forEach(f=>o[f]=s[f]);return o});
    if(!rows.length){toast('قيّم طالبًا واحدًا على الأقل قبل الإرسال',1);return}
    b.disabled=true;b.textContent='جارٍ الإرسال...';
    try{const r=await api('tq.save',{today:today(),teacher:c.teacher,room:c.room,rows});
