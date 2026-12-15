@@ -1762,7 +1762,7 @@ document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl'
  const stage=$('#stage');
  document.addEventListener('mousedown',e=>{
   if(!e.target.closest('#stage'))return;
-  if(e.target.closest('.canvas-wrap')||e.target.closest('input'))return;
+  const _wr=canvas.wrapperEl.getBoundingClientRect();if(e.clientX>=_wr.left&&e.clientX<=_wr.right&&e.clientY>=_wr.top&&e.clientY<=_wr.bottom)return;if(e.target.closest('input'))return;
   canvas.discardActiveObject();canvas.requestRenderAll();syncProps();
   const r=canvas.wrapperEl.getBoundingClientRect();
   const x0=e.clientX,y0=e.clientY;let moved=false;
