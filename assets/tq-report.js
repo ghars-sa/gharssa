@@ -11,8 +11,6 @@
   var W = 1240, H = 1754, M = 70, F = 'RuqiaroundImg, Ruqiaround, Tahoma, sans-serif';
   var HM = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
   var AR = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }).replace(/\./g, '٫'); };
-  var GRADE = { 'غير متقن': 0, 'جيد': 5, 'جيد جدًا': 7.5, 'ممتاز': 9.5, 'ممتاز جدًا': 10 };
-  var gnum = function (v) { v = String(v == null ? '' : v).trim(); return GRADE.hasOwnProperty(v) ? GRADE[v] : num(v); };
   var num = function (v) { v = String(v == null ? '' : v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace('٫', '.').trim(); return v === '' || isNaN(+v) ? null : +v; };
   var r1 = function (v) { return Math.round(v * 10) / 10; };
   var sgn = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + AR(r1(Math.abs(v))); };
@@ -99,7 +97,7 @@
       D.y += 24;
     };
     D.stChip = function (st) {
-      return function (X, Y, w, h) { if (!st) { D.T('—', X + w - 14, Y + h / 2, 20, 500, SOFT); return; } var c = st === 'تحسن' || st === 'ممتاز' || st === 'جيد جدًا' ? SKY : st === 'تراجع' || st === 'غير متقن' ? RED : YEL; D.font(19, 700); var tw = x.measureText(st).width + 30; D.rr(X + w - 14 - tw, Y + h / 2 - 17, tw, 34, 17, c); D.T(st, X + w - 29, Y + h / 2, 19, 700, st === 'ثابت' || st === 'جيد' ? NAVY : '#FFFFFF'); };
+      return function (X, Y, w, h) { if (!st) { D.T('—', X + w - 14, Y + h / 2, 20, 500, SOFT); return; } var c = st === 'ممتاز جدًا' || st === 'ممتاز' || st === 'جيد جدًا' ? SKY : st === 'قيد التمكّن' ? RED : YEL; D.font(19, 700); var tw = x.measureText(st).width + 30; D.rr(X + w - 14 - tw, Y + h / 2 - 17, tw, 34, 17, c); D.T(st, X + w - 29, Y + h / 2, 19, 700, st === 'جيد' ? NAVY : '#FFFFFF'); };
     };
     D.bar = function (v, max, col) {
       return function (X, Y, w, h) { var bw = w - 90; D.rr(X + 16, Y + h / 2 - 9, bw, 18, 9, MIST); if (v) D.rr(X + 16 + bw - bw * Math.min(1, v / max), Y + h / 2 - 9, Math.max(18, bw * Math.min(1, v / max)), 18, 9, col || SKY); D.T(AR(Math.round(v)) + (max === 100 ? '٪' : ''), X + w - 14, Y + h / 2, 19, 700, NAVY); };
@@ -118,23 +116,23 @@
       });
       D.y += 20;
     };
-    // منحنى القياسات اليومية (القبلي والبعدي) من اليمين إلى اليسار
+    // منحنى الدرجة اليومية (٧٠–١٠٠) من اليمين إلى اليسار
     D.chart = function (pts, h) {
       h = h || 330; D.need(h + 60);
       var X1 = W - M - 50, X0 = M + 10, Y0 = D.y + 10, Y1 = D.y + h - 50, n = pts.length;
-      for (var g = 0; g <= 10; g += 2) { var gy = Y1 - (Y1 - Y0) * g / 10; x.fillStyle = g ? '#EDF1F6' : LINE; x.fillRect(X0, gy, X1 - X0, g ? 1 : 2); D.T(AR(g), X1 + 40, gy, 18, 500, SOFT, 'right'); }
-      var px = function (i) { return n === 1 ? (X0 + X1) / 2 : X1 - (X1 - X0) * i / (n - 1); }, py = function (v) { return Y1 - (Y1 - Y0) * v / 10; };
+      for (var g = 0; g <= 100; g += 20) { var gy = Y1 - (Y1 - Y0) * g / 100; x.fillStyle = g ? '#EDF1F6' : LINE; x.fillRect(X0, gy, X1 - X0, g ? 1 : 2); D.T(AR(g), X1 + 40, gy, 18, 500, SOFT, 'right'); }
+      var px = function (i) { return n === 1 ? (X0 + X1) / 2 : X1 - (X1 - X0) * i / (n - 1); }, py = function (v) { return Y1 - (Y1 - Y0) * v / 100; };
       var line = function (key, col, dash) {
         x.strokeStyle = col; x.lineWidth = 5; x.setLineDash(dash || []); x.beginPath(); var on = false;
         pts.forEach(function (p, i) { var v = p[key]; if (v == null) { on = false; return; } if (!on) { x.moveTo(px(i), py(v)); on = true; } else x.lineTo(px(i), py(v)); });
         x.stroke(); x.setLineDash([]);
         pts.forEach(function (p, i) { if (p[key] == null) return; x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(px(i), py(p[key]), 9, 0, 7); x.fill(); x.lineWidth = 4; x.strokeStyle = col; x.stroke(); });
       };
-      line('pre', YEL, [12, 8]); line('post', SKY);
+      line('score', SKY);
       var step = Math.max(1, Math.ceil(n / 12));
       pts.forEach(function (p, i) { if (i % step && i !== n - 1) return; D.T(dlab(p.date, true), px(i), Y1 + 26, 17, 500, SOFT, 'center'); });
       // مفتاح الألوان
-      var ly = D.y + h - 6; D.rr(W - M - 30, ly - 6, 30, 12, 6, SKY); D.T('القياس البعدي', W - M - 40, ly, 19, 700); D.rr(W - M - 260, ly - 6, 30, 12, 6, YEL); D.T('القياس القبلي', W - M - 270, ly, 19, 700);
+      var ly = D.y + h - 6; D.rr(W - M - 30, ly - 6, 30, 12, 6, SKY); D.T('الدرجة', W - M - 40, ly, 19, 700);
       D.y += h + 24;
     };
     return D;
@@ -150,9 +148,7 @@
   function parent(k) {
     return start().then(function (D) {
       var days = (k.days || []).slice(), last = days[days.length - 1] || {};
-      var firstPre = null, lastPost = null;
-      days.forEach(function (d) { if (firstPre == null && gnum(d.pre) != null) firstPre = gnum(d.pre); if (gnum(d.post) != null) lastPost = gnum(d.post); }); var lastGrade = ''; for (var gi = days.length - 1; gi >= 0; gi--) if (days[gi].post) { lastGrade = String(days[gi].post); break; } var mastered = ['جيد','جيد جدًا','ممتاز','ممتاز جدًا'].indexOf(lastGrade) >= 0; var lastScore = ''; for (var si = days.length - 1; si >= 0; si--) if (days[si].pre) { lastScore = String(days[si].pre); break; }
-      var gain = firstPre != null && lastPost != null ? lastPost - firstPre : null;
+      var lastGrade = ''; for (var gi = days.length - 1; gi >= 0; gi--) if (days[gi].post) { lastGrade = String(days[gi].post); break; } var mastered = ['جيد','جيد جدًا','ممتاز','ممتاز جدًا'].indexOf(lastGrade) >= 0; var lastScore = ''; for (var si = days.length - 1; si >= 0; si--) if (days[si].pre) { lastScore = String(days[si].pre); break; }
       D.head('تقرير قياس المستوى', 'برنامج غرس – جمعية غراس لتنمية الطفل', 'تاريخ الإصدار: ' + todayH());
       var lvl = ''; for (var i = days.length - 1; i >= 0; i--) if (days[i].lvl) { lvl = days[i].lvl.replace(/^أخرى:\s*/, ''); break; }
       D.boxes([['اسم الطالب', k.name, 0.4], ['المعلم', k.teacher, 0.24], ['الحلقة', k.room ? (/^\d+$/.test(k.room) ? 'قاعة ' + AR(k.room) : k.room) : '—', 0.16], ['المستوى الحالي', lvl || k.level || '—', 0.2]]);
@@ -163,7 +159,7 @@
         return D.pages;
       }
       D.section('ملخص التقدم', 330);
-      var top = D.y; D.ring(M + 160, top + 150, 120, lastPost, 10, lastGrade || 'التقدير', lastPost != null && lastPost < 5 ? RED : SKY);
+      var top = D.y; D.ring(M + 160, top + 150, 120, lastScore ? num(lastScore) : null, 100, lastGrade || 'التقدير', SKY);
       var tw = 300, th = 130, gx = W - M - tw * 2 - 20, ty = top;
       D.tile(gx + tw + 20, ty, tw, th, lastScore ? AR(lastScore) + '٪' : '—', 'الدرجة', YEL);
       D.tile(gx, ty, tw, th, lastGrade || '—', 'التقدير', SKY);
@@ -172,7 +168,7 @@
       D.y = top + 2 * th + 40;
       var vt = mastered ? ['ما شاء الله! ابنكم متمكّن من مهارات مستواه، بارك الله فيه وفيكم 🌟', '#E2F5F6', NAVY] : ['ابنكم في طريقه إلى التمكّن بإذن الله، ونعمل معه خطوة بخطوة، ودعمكم في البيت يصنع الفرق 🌱', '#FFF4DC', NAVY];
       D.rr(M, D.y, W - 2 * M, 70, 20, vt[1]); D.T(vt[0], W - M - 26, D.y + 35, 25, 700, vt[2]); D.y += 100;
-      var pts = days.filter(function (d) { return gnum(d.post) != null; }).slice(-30).map(function (d) { return { date: d.date, pre: 0, post: gnum(d.post) }; });
+      var pts = days.filter(function (d) { return num(d.pre) != null; }).slice(-30).map(function (d) { return { date: d.date, score: num(d.pre) }; });
       if (pts.length) { D.section('منحنى التقدم اليومي', 360); D.chart(pts); }
       var w = tally(days, 'weak', function (d) { return d.date; }), dt = tally(days, 'detail', function (d) { return d.date; });
       var rmAll = items(last.remedy), rmS = rmAll.filter(function (s) { return s.indexOf('المدرسة: ') === 0; }).map(function (s) { return [s.slice(9)]; }),
@@ -192,58 +188,58 @@
   }
 
   /* ================= التقرير العام للمشرف التعليمي ================= */
-  // rows: [التاريخ، اليوم، الفصل، المعلم، الحلقة، الطالب، المستوى، التفصيل، الضعف، السبب، العلاج، القبلي، البعدي، التحسن، الحالة، ملاحظات]
+  // rows: [التاريخ، اليوم، الفصل، المعلم، الحلقة، الطالب، المستوى، التفصيل، الضعف، السبب، العلاج، الدرجة، التقدير، التمكّن، الحالة، ملاحظات]
   function general(rows, opt) {
     opt = opt || {};
     return start().then(function (D) {
-      var R = rows.map(function (r) { return { date: r[0], day: r[1], term: r[2], teacher: r[3], room: r[4], name: r[5], lvl: r[6], detail: r[7], weak: r[8], cause: r[9], remedy: r[10], pre: gnum(r[11]), post: gnum(r[12]), diff: num(r[13]), st: r[14] }; });
+      var R = rows.map(function (r) { return { date: r[0], day: r[1], term: r[2], teacher: r[3], room: r[4], name: r[5], lvl: r[6], detail: r[7], weak: r[8], cause: r[9], remedy: r[10], score: num(r[11]), grade: String(r[12] || ''), st: r[14] }; });
       var kid = function (r) { return r.teacher + '|' + r.room + '|' + r.name; };
       var kids = {}, dates = {};
       R.forEach(function (r) { (kids[kid(r)] = kids[kid(r)] || []).push(r); dates[r.date] = 1; });
       var K = Object.keys(kids), dl = Object.keys(dates).sort();
-      var cnt = function (st) { return R.filter(function (r) { return r.st === st; }).length; }, up = cnt('تحسن'), eq = cnt('ثابت'), dn = cnt('تراجع'), judged = up + eq + dn;
+      var GR = ['جيد', 'جيد جدًا', 'ممتاز', 'ممتاز جدًا'], isM = function (r) { return GR.indexOf(r.grade) >= 0; }, mCnt = R.filter(isM).length, pCnt = R.length - mCnt;
       D.head('التقرير العام لقياس المستوى', opt.title || 'برنامج غرس – جمعية غراس لتنمية الطفل', 'تاريخ الإصدار: ' + todayH());
       D.boxes([['الفترة', opt.period || (dl.length ? dlab(dl[0]) + ' – ' + dlab(dl[dl.length - 1]) : '—'), 0.5], ['الفصل الدراسي', opt.term || '—', 0.25], ['أعدّه', opt.by || '—', 0.25]]);
       if (!R.length) { D.rr(M, D.y, W - 2 * M, 140, 26, MIST); D.T('لا توجد تقييمات في هذه الفترة', W / 2, D.y + 70, 32, 700, NAVY, 'center'); return D.pages; }
       D.section('المؤشرات العامة', 330);
-      var top = D.y; D.ring(M + 140, top + 148, 112, judged ? up / judged * 100 : null, 100, 'نسبة المتحسنين', SKY);
+      var top = D.y; D.ring(M + 140, top + 148, 112, R.length ? mCnt / R.length * 100 : null, 100, 'نسبة المتمكنين', SKY);
       var tw = 250, th = 130, cols = 3, gx = W - M;
       [[AR(K.length), 'طالبًا مُقيَّمًا', NAVY], [AR(R.length), 'تقييمًا', NAVY], [AR(dl.length), 'يوم تقييم', NAVY],
-        [avg(R.map(function (r) { return r.pre; })) == null ? '—' : AR(r1(avg(R.map(function (r) { return r.pre; })))), 'متوسط القبلي', YEL],
-        [avg(R.map(function (r) { return r.post; })) == null ? '—' : AR(r1(avg(R.map(function (r) { return r.post; })))), 'متوسط البعدي', SKY],
-        [avg(R.map(function (r) { return r.diff; })) == null ? '—' : sgn(avg(R.map(function (r) { return r.diff; }))), 'متوسط التحسن', NAVY]].forEach(function (t, i) {
+        [avg(R.map(function (r) { return r.score; })) == null ? '—' : AR(r1(avg(R.map(function (r) { return r.score; })))) + '٪', 'متوسط الدرجة', YEL],
+        [AR(mCnt), 'تقييمًا متمكنًا', SKY],
+        [AR(pCnt), 'قيد التمكّن', RED]].forEach(function (t, i) {
         var c = i % cols, rw = Math.floor(i / cols); D.tile(gx - (c + 1) * tw - c * 16, top + rw * (th + 16), tw, th, t[0], t[1], t[2]);
       });
       D.y = top + 2 * th + 40;
-      var seg = [[up, 'متحسن', SKY], [eq, 'ثابت', YEL], [dn, 'متراجع', RED]], X = W - M, BW = W - 2 * M;
+      var seg = [[mCnt, 'متمكن', SKY], [pCnt, 'قيد التمكّن', RED]], X = W - M, BW = W - 2 * M;
       D.rr(M, D.y, BW, 40, 20, MIST);
-      seg.forEach(function (s) { if (!judged || !s[0]) return; var w2 = BW * s[0] / judged; D.x.fillStyle = s[2]; D.x.fillRect(X - w2, D.y, w2, 40); X -= w2; });
+      seg.forEach(function (s) { if (!R.length || !s[0]) return; var w2 = BW * s[0] / R.length; D.x.fillStyle = s[2]; D.x.fillRect(X - w2, D.y, w2, 40); X -= w2; });
       D.y += 66; X = W - M;
-      seg.forEach(function (s) { D.rr(X - 26, D.y - 10, 26, 20, 10, s[2]); D.T(s[1] + ': ' + AR(s[0]) + (judged ? ' (' + AR(Math.round(s[0] / judged * 100)) + '٪)' : ''), X - 38, D.y, 22, 700); X -= 330; });
+      seg.forEach(function (s) { D.rr(X - 26, D.y - 10, 26, 20, 10, s[2]); D.T(s[1] + ': ' + AR(s[0]) + (R.length ? ' (' + AR(Math.round(s[0] / R.length * 100)) + '٪)' : ''), X - 38, D.y, 22, 700); X -= 330; });
       D.y += 50;
       // المعلمون
       var T = {}, TO = [];
       R.forEach(function (r) { var k = r.teacher + '|' + r.room; if (!T[k]) { T[k] = { t: r.teacher, room: r.room, rows: [], kids: {} }; TO.push(k); } T[k].rows.push(r); T[k].kids[r.name] = 1; });
       D.section('أداء المعلمين', 220);
-      D.table([['المعلم', 0.24], ['الحلقة', 0.1], ['الطلاب', 0.09], ['التقييمات', 0.1], ['القبلي', 0.09], ['البعدي', 0.09], ['التحسن', 0.09], ['نسبة المتحسنين', 0.2]],
-        TO.map(function (k) { var t = T[k], rs = t.rows, j = rs.filter(function (r) { return r.st; }).length, u = rs.filter(function (r) { return r.st === 'تحسن'; }).length, a = avg(rs.map(function (r) { return r.pre; })), b = avg(rs.map(function (r) { return r.post; })), d = avg(rs.map(function (r) { return r.diff; }));
-          return [t.t, t.room ? (/^\d+$/.test(t.room) ? AR(t.room) : t.room) : '—', AR(Object.keys(t.kids).length), AR(rs.length), a == null ? '—' : AR(r1(a)), b == null ? '—' : AR(r1(b)), d == null ? '—' : sgn(d), D.bar(j ? u / j * 100 : 0, 100)]; }));
+      D.table([['المعلم', 0.26], ['الحلقة', 0.1], ['الطلاب', 0.1], ['التقييمات', 0.12], ['متوسط الدرجة', 0.16], ['نسبة المتمكنين', 0.26]],
+        TO.map(function (k) { var t = T[k], rs = t.rows, u = rs.filter(isM).length, a = avg(rs.map(function (r) { return r.score; }));
+          return [t.t, t.room ? (/^\d+$/.test(t.room) ? AR(t.room) : t.room) : '—', AR(Object.keys(t.kids).length), AR(rs.length), a == null ? '—' : AR(r1(a)) + '٪', D.bar(rs.length ? u / rs.length * 100 : 0, 100)]; }));
       var KK = function (r) { return kid(r); };
       D.section('نقاط الضعف (عدد الطلاب)', 200); D.hbars(tally(R, 'weak', KK), K.length, YEL);
       D.section('الأسباب (عدد الطلاب)', 200); D.hbars(tally(R, 'cause', KK), K.length, RED);
       D.section('العلاج المقترح (عدد الطلاب)', 200); D.hbars(tally(R, 'remedy', KK), K.length, SKY);
       D.section('المستويات (عدد الطلاب)', 200); D.hbars(tally(R, 'lvl', KK), K.length, NAVY);
-      // يحتاجون متابعة: آخر حالة تراجع أو آخر بعدي أقل من ٥
+      // يحتاجون متابعة: آخر تقييم بلا درجة (غير متمكن)
       var need = K.map(function (k) { var rs = kids[k].slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }), l = rs[rs.length - 1]; return l; })
-        .filter(function (l) { return l.st === 'تراجع' || (l.post != null && l.post < 5); }).sort(function (a, b) { return (a.post == null ? 99 : a.post) - (b.post == null ? 99 : b.post); });
+        .filter(function (l) { return !isM(l); });
       D.section('طلاب يحتاجون متابعة', 200);
-      if (need.length) D.table([['الطالب', 0.3], ['المعلم', 0.22], ['آخر تقييم', 0.2], ['البعدي', 0.1], ['التحسن', 0.08], ['الحالة', 0.1]],
-        need.map(function (l) { return [l.name, l.teacher, dlab(l.date), l.post == null ? '—' : AR(l.post), l.diff == null ? '—' : sgn(l.diff), D.stChip(l.st)]; }));
-      else { D.rr(M, D.y, W - 2 * M, 70, 20, '#E2F5F6'); D.T('لا يوجد طلاب متراجعون أو دون ٥ في آخر تقييم ✓', W - M - 26, D.y + 35, 24, 700); D.y += 100; }
+      if (need.length) D.table([['الطالب', 0.3], ['المعلم', 0.24], ['آخر تقييم', 0.2], ['المستوى', 0.14], ['الحالة', 0.12]],
+        need.map(function (l) { return [l.name, l.teacher, dlab(l.date), (l.lvl || '—').replace(/^أخرى:\s*/, ''), D.stChip('قيد التمكّن')]; }));
+      else { D.rr(M, D.y, W - 2 * M, 70, 20, '#E2F5F6'); D.T('لا يوجد طلاب قيد التمكّن في آخر تقييم ✓', W - M - 26, D.y + 35, 24, 700); D.y += 100; }
       D.section('المتابعة اليومية', 200);
-      D.table([['اليوم', 0.16], ['التاريخ', 0.26], ['الطلاب المقيَّمون', 0.2], ['متوسط البعدي', 0.16], ['نسبة المتحسنين', 0.22]],
-        dl.slice().reverse().map(function (d) { var rs = R.filter(function (r) { return r.date === d; }), j = rs.filter(function (r) { return r.st; }).length, u = rs.filter(function (r) { return r.st === 'تحسن'; }).length, b = avg(rs.map(function (r) { return r.post; }));
-          return [rs[0].day, dlab(d), AR(rs.length), b == null ? '—' : AR(r1(b)), D.bar(j ? u / j * 100 : 0, 100)]; }));
+      D.table([['اليوم', 0.16], ['التاريخ', 0.26], ['الطلاب المقيَّمون', 0.2], ['متوسط الدرجة', 0.16], ['نسبة المتمكنين', 0.22]],
+        dl.slice().reverse().map(function (d) { var rs = R.filter(function (r) { return r.date === d; }), u = rs.filter(isM).length, b = avg(rs.map(function (r) { return r.score; }));
+          return [rs[0].day, dlab(d), AR(rs.length), b == null ? '—' : AR(r1(b)) + '٪', D.bar(rs.length ? u / rs.length * 100 : 0, 100)]; }));
       D.need(70); D.T('غراس اليوم.. ثمار الغد', W / 2, D.y + 20, 30, 700, SKY, 'center');
       return D.pages;
     });
