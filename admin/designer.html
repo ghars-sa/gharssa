@@ -1761,7 +1761,7 @@ document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl'
 (function(){
  const stage=$('#stage');
  document.addEventListener('mousedown',e=>{
-  if(!e.target.closest('#stage'))return;
+  if(!e.target.closest||!e.target.closest('#stage'))return;
   const _wr=canvas.wrapperEl.getBoundingClientRect();if(e.clientX>=_wr.left&&e.clientX<=_wr.right&&e.clientY>=_wr.top&&e.clientY<=_wr.bottom)return;if(e.target.closest('input'))return;
   canvas.discardActiveObject();canvas.requestRenderAll();syncProps();
   const r=canvas.wrapperEl.getBoundingClientRect();
@@ -1783,7 +1783,7 @@ document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl'
    else if(sel.length>1)canvas.setActiveObject(new fabric.ActiveSelection(sel,{canvas}));
    canvas.requestRenderAll();syncProps()};
   document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
- });
+ },true);
  document.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey))return;
   const o=active();if(!o)return;
