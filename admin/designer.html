@@ -1963,7 +1963,7 @@ function _extraShapes(){
    +'<label>تباين <input type=range id=adjC min=-50 max=50 value=0></label>'
    +'<label>تشبع <input type=range id=adjS min=-50 max=50 value=0></label>'
    +'<label>تباعد الحروف <input type=range id=adjLS min=-100 max=400 value=0></label>';
-  pane.appendChild(adj);
+  pp.appendChild(adj);
   const applyAdj=()=>{const o=active();if(!o)return;
    if(o.type==='image'&&fabric.Image.filters){o.filters=[
     new fabric.Image.filters.Brightness({brightness:+adj.querySelector('#adjB').value/100}),
