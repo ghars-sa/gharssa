@@ -742,7 +742,6 @@ $('#applySize').onclick=()=>resizeDesign(+$('#customW').value,+$('#customH').val
 $('#swapSize').onclick=()=>resizeDesign(DH,DW);
 $('#size').addEventListener('change',()=>{$('#customW').value=DW;$('#customH').value=DH});
 $('#newDesign').onclick=()=>{
- if(!window._ndArm){window._ndArm=1;toast('اضغط «تصميم جديد» مرة أخرى للتأكيد — احفظ قالبك أولًا');setTimeout(()=>window._ndArm=0,4000);return}window._ndArm=0;
  $('#tpl').value='blank';$('#designName').value='تصميم جديد';blankTemplate();
  toast('تصميم جديد — اختر المقاس والدقة من الأعلى')};
 
@@ -2050,7 +2049,7 @@ setTimeout(function(){
  document.body.appendChild(dot);
  const place=()=>{const o=active();if(!o||o.type==='activeSelection'){dot.style.display='none';return}
   const b=o.getBoundingRect();const r=canvas.upperCanvasEl.getBoundingClientRect();
-  dot.style.display='block';dot.style.left=(r.left+(b.left+b.width)*zoom-8)+'px';dot.style.top=(r.top+b.top*zoom-8)+'px'};
+  dot.style.display='block';dot.style.left=(r.left+(b.left+b.width)/DW*r.width-8)+'px';dot.style.top=(r.top+b.top/DH*r.height-8)+'px'};
  canvas.on('selection:created',place);canvas.on('selection:updated',place);
  canvas.on('selection:cleared',()=>dot.style.display='none');
  canvas.on('object:moving',place);canvas.on('object:scaling',place);
