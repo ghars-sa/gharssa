@@ -1894,8 +1894,8 @@ document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghar
 })();
 
 /* أشكال كثيرة + زوايا + خط منحني + بحث صور */
-(function(){
- const ep=document.querySelector('[data-pane="elementspane"]');if(!ep)return;
+function _extraShapes(){
+ const ep=document.querySelector('[data-pane="elementspane"]');if(!ep||ep.dataset.extra)return;ep.dataset.extra=1;
  function polyPts(n,r,inner){const pts=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n;
   pts.push({x:110+Math.cos(a)*r,y:110+Math.sin(a)*r});
   if(inner){const a2=a+Math.PI/n;pts.push({x:110+Math.cos(a2)*inner,y:110+Math.sin(a2)*inner})}}return pts}
@@ -1971,8 +1971,8 @@ document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghar
    o.set('points',polyPts(n,110,o._inner||0));o.setCoords();canvas.requestRenderAll();pushHistory();syncProps();
    toast('عدد الزوايا: '+n)};
   cc.querySelector('#sidePlus').onclick=()=>changeSides(1);
-  cc.querySelector('#sideMinus').onclick=()=>changeSides(-1)}
-})();
+  cc.querySelector('#sideMinus').onclick=()=>changeSides(-1)}}
+_extraShapes();setTimeout(_extraShapes,1500);setTimeout(_extraShapes,3500);
 </script>
 </body>
 </html>
