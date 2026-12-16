@@ -2039,6 +2039,32 @@ setTimeout(function(){
  const top=mk('rulerTop','position:absolute;top:-22px;left:0;right:0;height:20px;background:repeating-linear-gradient(90deg,#888 0 1px,transparent 1px 50px);opacity:.6;pointer-events:none');
  const side=mk('rulerSide','position:absolute;top:0;left:-22px;bottom:0;width:20px;background:repeating-linear-gradient(0deg,#888 0 1px,transparent 1px 50px);opacity:.6;pointer-events:none');
 },1500);
+
+/* حفظ تلقائي في IndexedDB + مقبض انحناء زوايا على الشكل */
+(function(){
+ try{const req=indexedDB.open('ghars-designer',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('projects');
+  req.onsuccess=()=>{const db=req.result;
+   setInterval(()=>{try{savePage();const tx=db.transaction('projects','readwrite');
+    tx.objectStore('projects').put({pages,at:Date.now()},'autosave')}catch(e){}},5000)}}catch(e){}
+ const dot=document.createElement('div');dot.id='cornerDot';dot.title='اسحب لانحناء الزوايا';
+ dot.style.cssText='position:fixed;width:16px;height:16px;border-radius:50%;background:#ff8a00;border:2px solid #fff;z-index:9999;display:none;cursor:ew-resize;box-shadow:0 1px 6px #0008';
+ document.body.appendChild(dot);
+ const place=()=>{const o=active();if(!o||o.type==='activeSelection'){dot.style.display='none';return}
+  const b=o.getBoundingRect();const r=canvas.upperCanvasEl.getBoundingClientRect();
+  dot.style.display='block';dot.style.left=(r.left+b.left+b.width-8)+'px';dot.style.top=(r.top+b.top-8)+'px'};
+ canvas.on('selection:created',place);canvas.on('selection:updated',place);
+ canvas.on('selection:cleared',()=>dot.style.display='none');
+ canvas.on('object:moving',place);canvas.on('object:scaling',place);
+ let drag=null;
+ dot.onmousedown=e=>{drag=e.clientX;e.preventDefault()};
+ addEventListener('mousemove',e=>{if(drag===null)return;const o=active();if(!o)return;
+  const v=Math.max(0,Math.min(120,(e.clientX-drag)*1.5));
+  if(o.type==='rect')o.set({rx:v,ry:v});
+  else if(o.type==='polygon'){o.set({strokeLineJoin:'round',strokeWidth:v/4,stroke:o.fill})}
+  canvas.requestRenderAll();place()});
+ addEventListener('mouseup',()=>{if(drag!==null){drag=null;pushHistory()}});
+})();
 </script>
 </body>
 </html>
