@@ -713,9 +713,9 @@ window.addEventListener('resize',fitZoom);
 function savedList(){try{return JSON.parse(localStorage.getItem('ghars_designs')||'{}')}catch(e){return{}}}
 function refreshSaved(){const sel=$('#savedDesigns');sel.innerHTML='<option value="">قوالبي المحفوظة…</option>';
  Object.keys(savedList()).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)})}
-$('#saveDesign').onclick=()=>{const name=$('#designName').value.trim()||'تصميمي';
+$('#saveDesign').onclick=()=>{let name=$('#designName').value.trim();if(!name){name=prompt('اسم القالب','لوحة التميّز للمعلمين');if(!name)return;$('#designName').value=name}
  const all=savedList();all[name]=snapshot();
- try{localStorage.setItem('ghars_designs',JSON.stringify(all));refreshSaved();toast('حُفظ القالب «'+name+'» ✓')}
+ try{localStorage.setItem('ghars_designs',JSON.stringify(all));refreshSaved();$('#savedDesigns').value=name;toast('حُفظ القالب «'+name+'» ✓ — تجده في قائمة قوالبي المحفوظة')}
  catch(e){toast('تعذّر الحفظ: مساحة الجهاز ممتلئة، صدّر JSON بدلًا من ذلك')}};
 $('#savedDesigns').onchange=e=>{const all=savedList();if(e.target.value&&all[e.target.value]){
  restore(all[e.target.value]);$('#designName').value=e.target.value;resetHistory();toast('فُتح القالب «'+e.target.value+'»')}};
