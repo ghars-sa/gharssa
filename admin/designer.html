@@ -1799,7 +1799,7 @@ document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghar
  function under(e){const p=pt(e);return canvas.getObjects().filter(o=>o.selectable!==false&&o.visible!==false)
   .filter(o=>{const b=o.getBoundingRect(true);return p.x>=b.left&&p.x<=b.left+b.width&&p.y>=b.top&&p.y<=b.top+b.height}).reverse()}
  wrap.addEventListener('mousedown',e=>{
-  if(e.button!==0||spaceDown)return;
+  if(e.button!==0||spaceDown||active())return;
   const x0=e.clientX,y0=e.clientY;let drag=false;
   const box=document.createElement('div');
   box.style.cssText='position:fixed;z-index:90;border:1.5px solid #8B5CF6;background:rgba(139,92,246,.15);pointer-events:none;display:none';
@@ -1935,8 +1935,8 @@ function _extraShapes(){
   const curve=+row.querySelector('#lineCurve').value;
   const path=new fabric.Path('M0 110 Q220 '+(110-curve)+' 440 110',{left:DW/2-220,top:DH/2-110,fill:'',stroke:'#283370',strokeWidth:8,strokeLineCap:'round'});
   const parts=[path];
-  const s=endShape(row.querySelector('#lineStart').value,DW/2-220,DH/2,-90);
-  const e=endShape(row.querySelector('#lineEnd').value,DW/2+220,DH/2,90);
+  const _a=Math.atan2(curve,220)*180/Math.PI;const s=endShape(row.querySelector('#lineStart').value,DW/2-220,DH/2,-90-_a);
+  const e=endShape(row.querySelector('#lineEnd').value,DW/2+220,DH/2,90+_a);
   if(s)parts.push(s);if(e)parts.push(e);
   add(new fabric.Group(parts),'خط منحني')};
  /* بحث صور من الإنترنت */
