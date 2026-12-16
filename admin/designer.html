@@ -1124,7 +1124,7 @@ function replaceImageWithCanvas(o,c,nameSuffix){
  fabric.Image.fromURL(c.toDataURL('image/png'),im=>{
   im.set({left:o.left,top:o.top,scaleX:o.getScaledWidth()/im.width,scaleY:o.getScaledHeight()/im.height,
    angle:o.angle,opacity:o.opacity,clipPath:o.clipPath});
-  nameObj(im,(o._name||'صورة')+nameSuffix);
+  nameObj(im,(o._name||'صورة').replace(/( متلاشية| متدرّجة)+$/,'')+nameSuffix);
   const i=canvas.getObjects().indexOf(o);canvas.remove(o);canvas.insertAt(im,i);
   canvas.setActiveObject(im);canvas.requestRenderAll();pushHistory();syncProps();positionBars()})}
 function applyImageGradient(o,c1,c2,angle,fade){
