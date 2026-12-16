@@ -1095,7 +1095,7 @@ cc.innerHTML='<h3 class="sub">لون العنصر وتدرّجه</h3>'
  +'<option value="right">يتلاشى لليمين</option><option value="left">يتلاشى لليسار</option>'
  +'<option value="edges">يتلاشى من كل الحواف</option></select></label>'
  +'<label class="f">قوة التلاشي %<input type="range" id="fadeAmt" min="10" max="100" value="60"></label>'
- +'<button class="abtn wide primary" id="applyFade">تطبيق التلاشي الشفاف</button>';
+ +'<button class="abtn wide primary" id="applyFade">تطبيق التلاشي الشفاف</button><button class="abtn wide" id="removeFade">إزالة التلاشي نهائيًا</button>';
 propsPanel.insertBefore(cc,propsPanel.children[2]||null);
 function angleCoords(angle,w,h){
  const a=(angle-90)*Math.PI/180,cx=w/2,cy=h/2,r=Math.max(w,h)/2;
@@ -2062,6 +2062,33 @@ setTimeout(function(){
   canvas.requestRenderAll();place()});
  addEventListener('mouseup',()=>{if(drag!==null){drag=null;pushHistory()}});
 })();
+
+setTimeout(function(){
+ const rf=document.querySelector('#removeFade');
+ if(rf)rf.onclick=()=>{const o=active();if(!o){toast('حدّد العنصر أولًا');return}
+  if(o._origFill!==undefined){o.set('fill',o._origFill);delete o._origFill}
+  if(o._origSrc&&o.type==='image'){const src=o._origSrc;
+   fabric.Image.fromURL(src,im=>{im.set({left:o.left,top:o.top,scaleX:o.scaleX,scaleY:o.scaleY,angle:o.angle,_name:(o._name||'صورة').replace(/ متلاشية/g,'')});
+    canvas.remove(o);canvas.add(im);canvas.setActiveObject(im);canvas.requestRenderAll();pushHistory();toast('أُزيل التلاشي نهائيًا ✓')},{crossOrigin:'anonymous'});return}
+  canvas.requestRenderAll();pushHistory();toast('أُزيل التلاشي نهائيًا ✓')};
+ /* ستروك الأشكال */
+ const pp=document.querySelector('#props');
+ if(pp&&!document.querySelector('#strokeW')){const d=document.createElement('div');
+  d.innerHTML='<h3 class="sub">ستروك الشكل</h3>'
+   +'<label>لون الستروك <input type=color id=strokeC value="#127f87"></label>'
+   +'<label>عرض الستروك <input type=range id=strokeW min=0 max=40 value=0></label>'
+   +'<label>شكل الستروك <select id=strokeStyle><option value=solid>متصل</option><option value=dashed>متقطع</option><option value=dotted>منقط</option></select></label>'
+   +'<button class="abtn wide" id=strokeOff>إزالة الستروك</button>';
+  pp.appendChild(d);
+  const apply=()=>{const o=active();if(!o)return;const w=+d.querySelector('#strokeW').value;
+   const st=d.querySelector('#strokeStyle').value;
+   o.set({stroke:d.querySelector('#strokeC').value,strokeWidth:w,
+    strokeDashArray:st==='dashed'?[w*3,w*2]:st==='dotted'?[1,w*2]:null,
+    strokeLineCap:st==='dotted'?'round':'butt'});
+   canvas.requestRenderAll()};
+  d.querySelectorAll('input,select').forEach(i=>i.oninput=apply);
+  d.querySelector('#strokeOff').onclick=()=>{const o=active();if(o){o.set({stroke:null,strokeWidth:0,strokeDashArray:null});canvas.requestRenderAll();pushHistory()}};}
+},1300);
 </script>
 </body>
 </html>
