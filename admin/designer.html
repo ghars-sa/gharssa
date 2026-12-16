@@ -2032,7 +2032,7 @@ setTimeout(function(){
     if(o.charSpacing!==undefined)o.set('charSpacing',+adj.querySelector('#adjLS').value);
     canvas.requestRenderAll()})}}
  if(!document.querySelector('#pdfAll')){const b=document.createElement('button');
-  b.id='pdfAll';b.textContent='تصدير PDF كل الصفحات';b.className='btn';
+  b.id='pdfAll';b.textContent='تصدير PDF كل الصفحات';b.className='btn';b.style.cssText='background:#127f87;color:#fff;font-weight:800';
   const ep=document.querySelector('#exportPng');if(ep)ep.after(b);
   b.onclick=()=>{savePage();const imgs=[];let i=0;
    const next=()=>{if(i>=pages.length){const w=window.open('','_blank');
