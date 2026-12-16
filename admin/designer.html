@@ -1973,6 +1973,27 @@ function _extraShapes(){
   cc.querySelector('#sidePlus').onclick=()=>changeSides(1);
   cc.querySelector('#sideMinus').onclick=()=>changeSides(-1)}}
 _extraShapes();setTimeout(_extraShapes,1500);setTimeout(_extraShapes,3500);
+
+/* أدلة محاذاة مغناطيسية بحسب المواصفة */
+(function(){
+ let guides=[];
+ canvas.on('object:moving',e=>{const o=e.target;if(!o)return;guides=[];
+  const b=o.getBoundingRect(true),cx=b.left+b.width/2,cy=b.top+b.height/2;
+  const xs=[0,DW/2,DW],ys=[0,DH/2,DH];
+  canvas.getObjects().forEach(t=>{if(t===o||t.visible===false)return;const tb=t.getBoundingRect(true);
+   xs.push(tb.left,tb.left+tb.width/2,tb.left+tb.width);ys.push(tb.top,tb.top+tb.height/2,tb.top+tb.height)});
+  const snap=(vals,targets)=>{for(const v of vals)for(const t of targets)if(Math.abs(v-t)<6)return t-v;return 0};
+  const dx=snap([b.left,cx,b.left+b.width],xs),dy=snap([b.top,cy,b.top+b.height],ys);
+  if(dx){o.left+=dx;guides.push({v:1,x:b.left+dx+(Math.abs(cx+dx-DW/2)<6?b.width/2:0)})}
+  if(dy){o.top+=dy;guides.push({v:0,y:b.top+dy})}
+  o.setCoords()});
+ canvas.on('after:render',()=>{if(!guides.length)return;const ctx=canvas.getContext();
+  ctx.save();ctx.strokeStyle='#EC4899';ctx.lineWidth=1/zoom;
+  guides.forEach(g=>{ctx.beginPath();
+   if(g.v){ctx.moveTo(g.x,0);ctx.lineTo(g.x,DH)}else{ctx.moveTo(0,g.y);ctx.lineTo(DW,g.y)}ctx.stroke()});
+  ctx.restore()});
+ canvas.on('mouse:up',()=>{guides=[];canvas.requestRenderAll()});
+})();
 </script>
 </body>
 </html>
