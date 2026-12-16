@@ -1444,7 +1444,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  // استرجاع الصفحات المحفوظة (إلا عند فتح قالب محدد)
  try{
   const saved=JSON.parse(localStorage.getItem('ghars_designer_pages')||'null');
-  if(saved&&saved.pages&&saved.pages.length&&!new URLSearchParams(location.search).get('tpl')){
+  if(saved&&saved.pages&&saved.pages.length&&!localStorage.getItem('ghars_base_design')&&!new URLSearchParams(location.search).get('tpl')){
    setTimeout(()=>{pages=saved.pages;pageIdx=Math.min(saved.pageIdx||0,pages.length-1);
     restore(pages[pageIdx]);resetHistory();pageLabel();positionBars()},900);}
  }catch(e){}
@@ -1755,7 +1755,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
    showPane(MAP[i]||'elementspane')}});
 })();
 /* ---------- البدء ---------- */
-document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghars_base_design')||'null');if(_base&&_base.snap){restore(_base.snap);$('#designName').value=_base.name}else if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate()}else{boardTemplate()}toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
+document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghars_base_design')||'null');if(_base&&_base.snap){restore(_base.snap);$('#designName').value=_base.name;refreshSaved();$('#savedDesigns').value=_base.name}else if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate()}else{boardTemplate()}toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 
 /* تحديد خارج الشريحة + طبقات بالاختصار */
 (function(){
