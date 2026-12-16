@@ -1892,6 +1892,87 @@ document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghar
  $('#fadeDir').onchange=()=>{if(active())applyFadeNow()};
  $('#fadeAmt').onchange=()=>{if(active())applyFadeNow()};
 })();
+
+/* أشكال كثيرة + زوايا + خط منحني + بحث صور */
+(function(){
+ const ep=document.querySelector('#elementspane');if(!ep)return;
+ function polyPts(n,r,inner){const pts=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n;
+  pts.push({x:110+Math.cos(a)*r,y:110+Math.sin(a)*r});
+  if(inner){const a2=a+Math.PI/n;pts.push({x:110+Math.cos(a2)*inner,y:110+Math.sin(a2)*inner})}}return pts}
+ function addPoly(n,name,inner){const o=new fabric.Polygon(polyPts(n,110,inner),{left:DW/2-110,top:DH/2-110,fill:'#D9DEE8'});
+  o._sides=n;o._inner=inner||0;add(o,name)}
+ const h=document.createElement('h3');h.className='sub';h.textContent='مضلعات ونجوم أكثر';ep.appendChild(h);
+ const g=document.createElement('div');g.className='grid2';g.style.gridTemplateColumns='repeat(3,1fr)';ep.appendChild(g);
+ const names={3:'مثلث',4:'مربع',5:'خماسي',6:'سداسي',7:'سباعي',8:'ثماني',9:'تساعي',10:'عشاري',12:'اثنا عشري'};
+ [3,4,5,6,7,8,9,10,12].forEach(n=>{const b=document.createElement('button');b.className='abtn';
+  b.textContent='⬟ '+names[n];b.onclick=()=>addPoly(n,names[n]);g.appendChild(b)});
+ [5,6,8,10,12].forEach(n=>{const b=document.createElement('button');b.className='abtn';
+  b.textContent='★ نجمة '+n;b.onclick=()=>addPoly(n,'نجمة '+n,55);g.appendChild(b)});
+ [['بيضاوي',()=>add(new fabric.Ellipse({left:DW/2-150,top:DH/2-90,rx:150,ry:90,fill:'#D9DEE8'}),'بيضاوي')],
+  ['نصف دائرة',()=>add(new fabric.Path('M0 110 A110 110 0 0 1 220 110 Z',{left:DW/2-110,top:DH/2-110,fill:'#D9DEE8'}),'نصف دائرة')],
+  ['هلال',()=>add(new fabric.Path('M150 10 A100 100 0 1 0 150 210 A80 80 0 1 1 150 10Z',{left:DW/2-110,top:DH/2-110,fill:'#FDB515'}),'هلال')],
+  ['موجة',()=>add(new fabric.Path('M0 110 Q55 40 110 110 T220 110 L220 160 Q165 90 110 160 T0 160Z',{left:DW/2-110,top:DH/2-110,fill:'#0AA4AD'}),'موجة')],
+  ['قطرة',()=>add(new fabric.Path('M110 0 C150 70 200 110 200 150 A90 70 0 1 1 20 150 C20 110 70 70 110 0Z',{left:DW/2-110,top:DH/2-110,fill:'#0AA4AD'}),'قطرة')],
+  ['برق',()=>add(new fabric.Polygon([{x:130,y:0},{x:40,y:120},{x:100,y:120},{x:80,y:220},{x:180,y:90},{x:115,y:90}],{left:DW/2-110,top:DH/2-110,fill:'#FDB515'}),'برق')],
+  ['شريط',()=>add(new fabric.Polygon([{x:0,y:60},{x:220,y:60},{x:190,y:110},{x:220,y:160},{x:0,y:160},{x:30,y:110}],{left:DW/2-110,top:DH/2-110,fill:'#DE4A52'}),'شريط')],
+  ['درع',()=>add(new fabric.Path('M110 0 L200 30 V110 C200 170 160 200 110 220 C60 200 20 170 20 110 V30Z',{left:DW/2-110,top:DH/2-110,fill:'#283370'}),'درع')]
+ ].forEach(([label,fn])=>{const b=document.createElement('button');b.className='abtn';b.textContent=label;b.onclick=fn;g.appendChild(b)});
+ /* خط منحني بأطراف */
+ const h2=document.createElement('h3');h2.className='sub';h2.textContent='خط منحني متغير المسار';ep.appendChild(h2);
+ const row=document.createElement('div');row.innerHTML=
+  '<label class="f">بداية الخط<select id="lineStart"><option value="none">بدون</option><option value="arrow">سهم</option><option value="circle">دائرة</option><option value="square">مربع</option><option value="diamond">معيّن</option></select></label>'
+ +'<label class="f">نهاية الخط<select id="lineEnd"><option value="arrow">سهم</option><option value="none">بدون</option><option value="circle">دائرة</option><option value="square">مربع</option><option value="diamond">معيّن</option></select></label>'
+ +'<label class="f">انحناء الخط<input type="range" id="lineCurve" min="-200" max="200" value="80"></label>'
+ +'<button class="abtn wide primary" id="addCurve">إضافة الخط المنحني</button>';
+ ep.appendChild(row);
+ function endShape(kind,x,y,ang){if(kind==='none')return null;
+  let o;if(kind==='circle')o=new fabric.Circle({radius:16,fill:'#283370'});
+  else if(kind==='square')o=new fabric.Rect({width:30,height:30,fill:'#283370'});
+  else if(kind==='diamond')o=new fabric.Polygon([{x:0,y:-20},{x:16,y:0},{x:0,y:20},{x:-16,y:0}],{fill:'#283370'});
+  else o=new fabric.Triangle({width:36,height:42,fill:'#283370'});
+  o.set({left:x,top:y,originX:'center',originY:'center',angle:ang});return o}
+ row.querySelector('#addCurve').onclick=()=>{
+  const curve=+row.querySelector('#lineCurve').value;
+  const path=new fabric.Path('M0 110 Q220 '+(110-curve)+' 440 110',{left:DW/2-220,top:DH/2-110,fill:'',stroke:'#283370',strokeWidth:8,strokeLineCap:'round'});
+  const parts=[path];
+  const s=endShape(row.querySelector('#lineStart').value,DW/2-220,DH/2,-90);
+  const e=endShape(row.querySelector('#lineEnd').value,DW/2+220,DH/2,90);
+  if(s)parts.push(s);if(e)parts.push(e);
+  add(new fabric.Group(parts),'خط منحني')};
+ /* بحث صور من الإنترنت */
+ const h3=document.createElement('h3');h3.className='sub';h3.textContent='بحث صور من الإنترنت';ep.appendChild(h3);
+ const sr=document.createElement('div');
+ sr.innerHTML='<input id="imgQ" class="search" placeholder="ابحث عن صورة… مثال: school" style="width:100%;padding:12px;border-radius:12px;border:1px solid #383845;background:#1b1b22;color:#fff">'
+ +'<button class="abtn wide primary" id="imgSearch" style="margin-top:8px">بحث وإرفاق</button><div id="imgRes" class="grid2" style="margin-top:10px"></div>';
+ ep.appendChild(sr);
+ sr.querySelector('#imgSearch').onclick=async()=>{
+  const q=sr.querySelector('#imgQ').value.trim();if(!q)return;
+  const res=sr.querySelector('#imgRes');res.innerHTML='جارٍ البحث…';
+  try{const r=await fetch('https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&page_size=12');
+   const d=await r.json();res.innerHTML='';
+   (d.results||[]).forEach(im=>{const b=document.createElement('button');b.className='abtn';b.style.padding='4px';
+    b.innerHTML='<img src="'+im.thumbnail+'" style="width:100%;border-radius:8px" alt="">';
+    b.onclick=()=>addImage(im.url,im.title||'صورة',DW/2-200,DH/2-150,400);res.appendChild(b)});
+   if(!res.children.length)res.textContent='لا نتائج'}catch(e){res.textContent='تعذّر البحث'}};
+ /* تحكم الزوايا وعددها في الخصائص */
+ const pp=document.querySelector('#props');
+ if(pp){const cc=document.createElement('div');
+  cc.innerHTML='<h3 class="sub">زوايا الشكل</h3>'
+  +'<label class="f">انحناء الزوايا<input type="range" id="cornerR" min="0" max="100" value="0"></label>'
+  +'<div class="grid2"><button class="abtn" id="sideMinus">− زاوية</button><button class="abtn" id="sidePlus">+ زاوية</button></div>';
+  pp.appendChild(cc);
+  cc.querySelector('#cornerR').oninput=e=>{const o=active();if(!o)return;const v=+e.target.value;
+   if(o.type==='rect'){o.set({rx:v,ry:v})}
+   else if(o.type==='polygon'){o.set('strokeLineJoin','round');o.set('strokeWidth',v/4);o.set('stroke',o.fill)}
+   canvas.requestRenderAll()};
+  cc.querySelector('#cornerR').onchange=()=>pushHistory();
+  const changeSides=d=>{const o=active();if(!o||o.type!=='polygon'){toast('حدّد مضلعًا أولًا');return}
+   const n=Math.max(3,(o._sides||o.points.length)+d);o._sides=n;
+   o.set('points',polyPts(n,110,o._inner||0));o.setCoords();canvas.requestRenderAll();pushHistory();syncProps();
+   toast('عدد الزوايا: '+n)};
+  cc.querySelector('#sidePlus').onclick=()=>changeSides(1);
+  cc.querySelector('#sideMinus').onclick=()=>changeSides(-1)}
+})();
 </script>
 </body>
 </html>
