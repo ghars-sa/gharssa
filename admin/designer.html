@@ -2021,6 +2021,25 @@ _extraShapes();setTimeout(_extraShapes,1500);setTimeout(_extraShapes,3500);
     w.document.close();setTimeout(()=>w.print(),600);return}
    previewOf(pages[i++],u=>{imgs.push(u);next()})};
   next()}})();
+
+setTimeout(function(){
+ if(!document.querySelector('#adjB')){const pp=document.querySelector('#props');
+  if(pp){const adj=document.createElement('div');
+   adj.innerHTML='<h3 class="sub">تعديلات وتباعد</h3><label>سطوع <input type=range id=adjB min=-50 max=50 value=0></label><label>تباين <input type=range id=adjC min=-50 max=50 value=0></label><label>تشبع <input type=range id=adjS min=-50 max=50 value=0></label><label>تباعد الحروف <input type=range id=adjLS min=-100 max=400 value=0></label>';
+   pp.appendChild(adj);
+   adj.querySelectorAll('input').forEach(i=>i.oninput=()=>{const o=active();if(!o)return;
+    if(o.type==='image'){o.filters=[new fabric.Image.filters.Brightness({brightness:+adj.querySelector('#adjB').value/100}),new fabric.Image.filters.Contrast({contrast:+adj.querySelector('#adjC').value/100}),new fabric.Image.filters.Saturation({saturation:+adj.querySelector('#adjS').value/100})];o.applyFilters()}
+    if(o.charSpacing!==undefined)o.set('charSpacing',+adj.querySelector('#adjLS').value);
+    canvas.requestRenderAll()})}}
+ if(!document.querySelector('#pdfAll')){const b=document.createElement('button');
+  b.id='pdfAll';b.textContent='تصدير PDF كل الصفحات';b.className='btn';
+  const ep=document.querySelector('#exportPng');if(ep)ep.after(b);
+  b.onclick=()=>{savePage();const imgs=[];let i=0;
+   const next=()=>{if(i>=pages.length){const w=window.open('','_blank');
+     w.document.write('<title>تصميم غرس</title><style>@page{margin:0}img{width:100%;page-break-after:always}</style>'+imgs.map(x=>'<img src="'+x+'">').join(''));
+     w.document.close();setTimeout(()=>w.print(),600);return}
+    previewOf(pages[i++],u=>{imgs.push(u);next()})};next()}}
+},1200);
 </script>
 </body>
 </html>
