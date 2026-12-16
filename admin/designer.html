@@ -2095,6 +2095,38 @@ setTimeout(function(){
   canvas.on('selection:created',syncStroke);canvas.on('selection:updated',syncStroke);syncStroke();
   d.querySelector('#strokeOff').onclick=()=>{const o=active();if(o){o.set({stroke:null,strokeWidth:0,strokeDashArray:null});d.querySelector('#strokeW').value=0;canvas.requestRenderAll();pushHistory()}};}
 },1300);
+
+/* جداول ومخططات قابلة للتحرير */
+setTimeout(function(){
+ const ep=document.querySelector('[data-pane="elementspane"]');
+ if(!ep||document.querySelector('#addTable'))return;
+ const d=document.createElement('div');
+ d.innerHTML='<h3 class="sub">جداول ومخططات</h3>'
+  +'<label>صفوف <input type=number id=tblR value=3 min=1 max=12></label>'
+  +'<label>أعمدة <input type=number id=tblC value=3 min=1 max=8></label>'
+  +'<button class="abtn wide" id=addTable>إضافة جدول</button>'
+  +'<label>قيم المخطط (بفواصل) <input id=chartVals value="80,60,95,45"></label>'
+  +'<button class="abtn wide" id=addChart>إضافة مخطط أعمدة</button>';
+ ep.appendChild(d);
+ d.querySelector('#addTable').onclick=()=>{
+  const R=+d.querySelector('#tblR').value,C=+d.querySelector('#tblC').value;
+  const cw=220,ch=64,items=[];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+   items.push(new fabric.Rect({left:c*cw,top:r*ch,width:cw,height:ch,
+    fill:r===0?'#127f87':'#ffffff',stroke:'#9db8bd',strokeWidth:2}));
+   items.push(new fabric.Textbox(r===0?'عنوان '+(c+1):'خلية',{left:c*cw+10,top:r*ch+14,
+    width:cw-20,fontSize:28,fontFamily:FONT,fill:r===0?'#fff':'#17324a',textAlign:'center'}))}
+  const g=new fabric.Group(items,{left:DW/2-C*cw/2,top:DH/2-R*ch/2,_name:'جدول'});
+  canvas.add(g);canvas.setActiveObject(g);canvas.requestRenderAll();pushHistory();toast('أُضيف الجدول — فك التجميع Ctrl+Shift+G لتحرير الخلايا')};
+ d.querySelector('#addChart').onclick=()=>{
+  const vals=d.querySelector('#chartVals').value.split(',').map(Number).filter(v=>!isNaN(v));
+  const items=[],bw=110,gap=40,max=Math.max(...vals,1);
+  vals.forEach((v,i)=>{const h=v/max*380;
+   items.push(new fabric.Rect({left:i*(bw+gap),top:400-h,width:bw,height:h,fill:'#1aa6a0',rx:12,ry:12}));
+   items.push(new fabric.Textbox(String(v),{left:i*(bw+gap),top:400-h-44,width:bw,fontSize:30,fontFamily:FONT,fill:'#17324a',textAlign:'center'}))});
+  const g=new fabric.Group(items,{left:DW/2-vals.length*(bw+gap)/2,top:DH/2-220,_name:'مخطط أعمدة'});
+  canvas.add(g);canvas.setActiveObject(g);canvas.requestRenderAll();pushHistory();toast('أُضيف المخطط')};
+},1400);
 </script>
 </body>
 </html>
