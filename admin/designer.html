@@ -1437,7 +1437,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
  let titles=JSON.parse(localStorage.getItem('ghars_page_titles')||'[]');
  function persist(){
   try{savePage();localStorage.setItem('ghars_designer_pages',JSON.stringify({pages,pageIdx}));
-   titles=JSON.parse(localStorage.getItem('ghars_page_titles')||'[]')}catch(e){}}
+   localStorage.setItem('ghars_page_titles',JSON.stringify(titles))}catch(e){}}
  setInterval(persist,2500);
  let lastZoom=zoom;setInterval(()=>{if(Math.abs(zoom-lastZoom)>0.01){lastZoom=zoom;
   clearTimeout(window._stackZoomT);window._stackZoomT=setTimeout(()=>pageLabel(),250)}},400);
@@ -1790,6 +1790,48 @@ document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl'
   if(e.code==='KeyD'){e.preventDefault();e.stopImmediatePropagation();canvas.sendBackwards(o);canvas.requestRenderAll();refreshLayers();pushHistory()}
   else if(e.code==='KeyJ'){e.preventDefault();e.stopImmediatePropagation();canvas.bringForward(o);canvas.requestRenderAll();refreshLayers();pushHistory()}
  },true);
+})();
+
+/* تحديد متقدم: كنترول+نقر، أسهم، سحب من أي مكان */
+(function(){
+ const wrap=document.querySelector('.canvas-wrap');
+ function pt(e){const r=canvas.wrapperEl.getBoundingClientRect();return{x:(e.clientX-r.left)/zoom,y:(e.clientY-r.top)/zoom}}
+ function under(e){const p=pt(e);return canvas.getObjects().filter(o=>o.selectable!==false&&o.visible!==false)
+  .filter(o=>{const b=o.getBoundingRect(true);return p.x>=b.left&&p.x<=b.left+b.width&&p.y>=b.top&&p.y<=b.top+b.height}).reverse()}
+ wrap.addEventListener('mousedown',e=>{
+  if(e.button!==0||spaceDown)return;
+  const x0=e.clientX,y0=e.clientY;let drag=false;
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;z-index:90;border:1.5px solid #8B5CF6;background:rgba(139,92,246,.15);pointer-events:none;display:none';
+  document.body.appendChild(box);
+  const mv=ev=>{if(Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)>6){drag=true;box.style.display='block';
+    canvas.discardActiveObject();canvas.requestRenderAll();
+    const x=Math.min(x0,ev.clientX),y=Math.min(y0,ev.clientY);
+    box.style.left=x+'px';box.style.top=y+'px';box.style.width=Math.abs(ev.clientX-x0)+'px';box.style.height=Math.abs(ev.clientY-y0)+'px'}};
+  const up=ev=>{document.removeEventListener('mousemove',mv,true);document.removeEventListener('mouseup',up,true);box.remove();
+   if(drag){const a=pt({clientX:x0,clientY:y0}),b=pt(ev);
+    const sx=Math.min(a.x,b.x),sy=Math.min(a.y,b.y),ex=Math.max(a.x,b.x),ey=Math.max(a.y,b.y);
+    const sel=canvas.getObjects().filter(o=>{if(o.selectable===false)return false;const bb=o.getBoundingRect(true);
+     const ix=Math.max(0,Math.min(bb.left+bb.width,ex)-Math.max(bb.left,sx));
+     const iy=Math.max(0,Math.min(bb.top+bb.height,ey)-Math.max(bb.top,sy));
+     return bb.width*bb.height>0&&(ix*iy)/(bb.width*bb.height)>=0.3});
+    if(sel.length===1)canvas.setActiveObject(sel[0]);
+    else if(sel.length>1)canvas.setActiveObject(new fabric.ActiveSelection(sel,{canvas}));
+    else canvas.discardActiveObject();
+    canvas.requestRenderAll();syncProps()}
+   else if(e.ctrlKey||e.metaKey){const list=under(ev);if(!list.length)return;
+    const cur=active();let i=list.indexOf(cur);i=(i+1)%list.length;
+    canvas.setActiveObject(list[i]);canvas.requestRenderAll();syncProps()}};
+  document.addEventListener('mousemove',mv,true);document.addEventListener('mouseup',up,true);
+ },true);
+ document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  const o=active();if(!o)return;const st=e.shiftKey?10:1;let used=true;
+  if(e.key==='ArrowLeft')o.left-=st;else if(e.key==='ArrowRight')o.left+=st;
+  else if(e.key==='ArrowUp')o.top-=st;else if(e.key==='ArrowDown')o.top+=st;else used=false;
+  if(used){e.preventDefault();o.setCoords();canvas.requestRenderAll();syncProps();
+   clearTimeout(window._arrT);window._arrT=setTimeout(pushHistory,500)}
+ });
 })();
 </script>
 </body>
