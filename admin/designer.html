@@ -1804,11 +1804,11 @@ document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghar
   const box=document.createElement('div');
   box.style.cssText='position:fixed;z-index:90;border:1.5px solid #8B5CF6;background:rgba(139,92,246,.15);pointer-events:none;display:none';
   document.body.appendChild(box);
-  const mv=ev=>{if(Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)>6){drag=true;box.style.display='block';
+  const mv=ev=>{if(Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)>6){drag=true;box.style.display='block';canvas.skipTargetFind=true;canvas.selection=false;
     canvas.discardActiveObject();canvas.requestRenderAll();
     const x=Math.min(x0,ev.clientX),y=Math.min(y0,ev.clientY);
     box.style.left=x+'px';box.style.top=y+'px';box.style.width=Math.abs(ev.clientX-x0)+'px';box.style.height=Math.abs(ev.clientY-y0)+'px'}};
-  const up=ev=>{document.removeEventListener('mousemove',mv,true);document.removeEventListener('mouseup',up,true);box.remove();
+  const up=ev=>{document.removeEventListener('mousemove',mv,true);document.removeEventListener('mouseup',up,true);box.remove();canvas.skipTargetFind=false;canvas.selection=true;
    if(drag){const a=pt({clientX:x0,clientY:y0}),b=pt(ev);
     const sx=Math.min(a.x,b.x),sy=Math.min(a.y,b.y),ex=Math.max(a.x,b.x),ey=Math.max(a.y,b.y);
     const sel=canvas.getObjects().filter(o=>{if(o.selectable===false)return false;const bb=o.getBoundingRect(true);
