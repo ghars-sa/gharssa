@@ -2029,6 +2029,16 @@ setTimeout(function(){
      w.document.close();setTimeout(()=>w.print(),600);return}
     previewOf(pages[i++],u=>{imgs.push(u);next()})};next()}}
 },1200);
+
+/* مساطر حول اللوحة */
+setTimeout(function(){
+ const wrap=document.querySelector('#canvasWrap')||canvas.wrapperEl.parentElement;
+ if(!wrap||document.querySelector('#rulerTop'))return;
+ wrap.style.position='relative';
+ const mk=(id,css)=>{const d=document.createElement('div');d.id=id;d.style.cssText=css;wrap.appendChild(d);return d};
+ const top=mk('rulerTop','position:absolute;top:-22px;left:0;right:0;height:20px;background:repeating-linear-gradient(90deg,#888 0 1px,transparent 1px 50px);opacity:.6;pointer-events:none');
+ const side=mk('rulerSide','position:absolute;top:0;left:-22px;bottom:0;width:20px;background:repeating-linear-gradient(0deg,#888 0 1px,transparent 1px 50px);opacity:.6;pointer-events:none');
+},1500);
 </script>
 </body>
 </html>
