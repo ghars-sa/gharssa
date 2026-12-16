@@ -715,7 +715,7 @@ function refreshSaved(){const sel=$('#savedDesigns');sel.innerHTML='<option valu
  Object.keys(savedList()).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)})}
 $('#saveDesign').onclick=()=>{let name=$('#designName').value.trim();if(!name){name=prompt('اسم القالب','لوحة التميّز للمعلمين');if(!name)return;$('#designName').value=name}
  const all=savedList();all[name]=snapshot();
- try{localStorage.setItem('ghars_designs',JSON.stringify(all));refreshSaved();$('#savedDesigns').value=name;toast('حُفظ القالب «'+name+'» ✓ — تجده في قائمة قوالبي المحفوظة')}
+ try{localStorage.setItem('ghars_designs',JSON.stringify(all));localStorage.setItem('ghars_base_design',JSON.stringify({name,snap:all[name]}));localStorage.removeItem('ghars_designer_pages');refreshSaved();$('#savedDesigns').value=name;toast('حُفظ القالب «'+name+'» ✓ — تجده في قائمة قوالبي المحفوظة')}
  catch(e){toast('تعذّر الحفظ: مساحة الجهاز ممتلئة، صدّر JSON بدلًا من ذلك')}};
 $('#savedDesigns').onchange=e=>{const all=savedList();if(e.target.value&&all[e.target.value]){
  restore(all[e.target.value]);$('#designName').value=e.target.value;resetHistory();toast('فُتح القالب «'+e.target.value+'»')}};
@@ -1755,7 +1755,7 @@ if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate();
    showPane(MAP[i]||'elementspane')}});
 })();
 /* ---------- البدء ---------- */
-document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate()}else{boardTemplate()}toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
+document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghars_base_design')||'null');if(_base&&_base.snap){restore(_base.snap);$('#designName').value=_base.name}else if(new URLSearchParams(location.search).get('tpl')==='heroes'){heroesTemplate()}else{boardTemplate()}toast('لوحة التميّز جاهزة للتحرير — اضغط أي عنصر لتعديله')});
 
 /* تحديد خارج الشريحة + طبقات بالاختصار */
 (function(){
