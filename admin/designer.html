@@ -1825,8 +1825,9 @@ document.fonts.ready.then(()=>{if(new URLSearchParams(location.search).get('tpl'
   document.addEventListener('mousemove',mv,true);document.addEventListener('mouseup',up,true);
  },true);
  document.addEventListener('keydown',e=>{
-  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
-  const o=active();if(!o)return;const st=e.shiftKey?10:1;let used=true;
+  const o=active();if(!o||o.isEditing)return;
+  if(/INPUT|SELECT/.test(document.activeElement.tagName))return;
+  const st=e.shiftKey?10:1;let used=true;
   if(e.key==='ArrowLeft')o.left-=st;else if(e.key==='ArrowRight')o.left+=st;
   else if(e.key==='ArrowUp')o.top-=st;else if(e.key==='ArrowDown')o.top+=st;else used=false;
   if(used){e.preventDefault();o.setCoords();canvas.requestRenderAll();syncProps();
