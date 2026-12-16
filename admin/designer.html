@@ -2011,17 +2011,6 @@ _extraShapes();setTimeout(_extraShapes,1500);setTimeout(_extraShapes,3500);
  canvas.on('mouse:up',()=>{guides=[];canvas.requestRenderAll()});
 })();
 
-/* تصدير PDF متعدد الصفحات */
-(function(){const b=document.createElement('button');b.textContent='تصدير PDF كل الصفحات';b.className='btn';
- const ep=document.querySelector('#exportPng');if(ep)ep.after(b);
- b.onclick=()=>{savePage();const imgs=[];let i=0;
-  const next=()=>{if(i>=pages.length){const w=window.open('','_blank');
-    w.document.write('<title>تصميم غرس</title><style>@page{margin:0}img{width:100%;page-break-after:always}</style>'
-     +imgs.map(x=>'<img src="'+x+'">').join(''));
-    w.document.close();setTimeout(()=>w.print(),600);return}
-   previewOf(pages[i++],u=>{imgs.push(u);next()})};
-  next()}})();
-
 setTimeout(function(){
  if(!document.querySelector('#adjB')){const pp=document.querySelector('#props');
   if(pp){const adj=document.createElement('div');
