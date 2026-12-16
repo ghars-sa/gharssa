@@ -670,7 +670,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- التاريخ والزووم ---------- */
 let history=[],hIndex=-1,restoring=false;
-function snapshot(){return JSON.stringify({w:DW,h:DH,json:canvas.toJSON(['_name'])})}
+function snapshot(){return JSON.stringify({w:DW,h:DH,json:canvas.toJSON(['_name','_comment','_link','_origSrc','_origFill'])})}
 function pushHistory(){if(restoring)return;
  history=history.slice(0,hIndex+1);history.push(snapshot());
  if(history.length>60)history.shift();hIndex=history.length-1}
@@ -2066,11 +2066,12 @@ setTimeout(function(){
 setTimeout(function(){
  const rf=document.querySelector('#removeFade');
  if(rf)rf.onclick=()=>{const o=active();if(!o){toast('حدّد العنصر أولًا');return}
-  if(o._origFill!==undefined){o.set('fill',o._origFill);delete o._origFill}
-  if(o._origSrc&&o.type==='image'){const src=o._origSrc;
-   fabric.Image.fromURL(src,im=>{im.set({left:o.left,top:o.top,scaleX:o.scaleX,scaleY:o.scaleY,angle:o.angle,_name:(o._name||'صورة').replace(/ متلاشية/g,'')});
-    canvas.remove(o);canvas.add(im);canvas.setActiveObject(im);canvas.requestRenderAll();pushHistory();toast('أُزيل التلاشي نهائيًا ✓')},{crossOrigin:'anonymous'});return}
-  canvas.requestRenderAll();pushHistory();toast('أُزيل التلاشي نهائيًا ✓')};
+  if(o._origSrc&&o.type==='image'){const src=o._origSrc,i=canvas.getObjects().indexOf(o);
+   fabric.Image.fromURL(src,im=>{im.set({left:o.left,top:o.top,scaleX:o.getScaledWidth()/im.width,scaleY:o.getScaledHeight()/im.height,angle:o.angle,opacity:o.opacity,flipX:o.flipX,flipY:o.flipY,clipPath:o.clipPath,_name:(o._name||'صورة').replace(/ متلاشية/g,'')});
+    canvas.remove(o);canvas.insertAt(im,Math.max(0,i));canvas.setActiveObject(im);canvas.requestRenderAll();pushHistory();syncProps();toast('أُزيل التلاشي نهائيًا ✓')},{crossOrigin:'anonymous'});return}
+  if(o._origFill!==undefined){o.set('fill',o._origFill);delete o._origFill;
+   canvas.requestRenderAll();pushHistory();syncProps();toast('أُزيل التلاشي نهائيًا ✓');return}
+  toast('لا توجد نسخة أصلية محفوظة لهذا العنصر؛ التلاشي مطبّق عليه من قبل الحفظ أو من نسخة سابقة')};
  /* ستروك الأشكال */
  const pp=document.querySelector('#props');
  if(pp&&!document.querySelector('#strokeW')){const d=document.createElement('div');
@@ -2086,8 +2087,13 @@ setTimeout(function(){
     strokeDashArray:st==='dashed'?[w*3,w*2]:st==='dotted'?[1,w*2]:null,
     strokeLineCap:st==='dotted'?'round':'butt'});
    canvas.requestRenderAll()};
-  d.querySelectorAll('input,select').forEach(i=>i.oninput=apply);
-  d.querySelector('#strokeOff').onclick=()=>{const o=active();if(o){o.set({stroke:null,strokeWidth:0,strokeDashArray:null});canvas.requestRenderAll();pushHistory()}};}
+  d.querySelectorAll('input,select').forEach(i=>{i.oninput=apply;i.onchange=()=>{apply();pushHistory()}});
+  const syncStroke=()=>{const o=active();if(!o)return;
+   if(typeof o.stroke==='string'&&/^#[0-9a-f]{6}$/i.test(o.stroke))d.querySelector('#strokeC').value=o.stroke;
+   d.querySelector('#strokeW').value=Math.min(40,o.strokeWidth||0);
+   d.querySelector('#strokeStyle').value=!o.strokeDashArray?'solid':(o.strokeLineCap==='round'?'dotted':'dashed')};
+  canvas.on('selection:created',syncStroke);canvas.on('selection:updated',syncStroke);syncStroke();
+  d.querySelector('#strokeOff').onclick=()=>{const o=active();if(o){o.set({stroke:null,strokeWidth:0,strokeDashArray:null});d.querySelector('#strokeW').value=0;canvas.requestRenderAll();pushHistory()}};}
 },1300);
 </script>
 </body>
