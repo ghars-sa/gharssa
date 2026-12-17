@@ -114,7 +114,7 @@ async function download(d,logoBase){
   x.textAlign='right';x.fillStyle=s[3];x.font='700 48px Ruqiaround,Tahoma';
   x.fillText(s[1],W-300,y+62);
   x.fillStyle='#333d75';x.font='500 38px Ruqiaround,Tahoma';
-  var txt=d[s[0]]||'—';if(s[0]==='quran'&&d.surah)txt+=' — 🎧 سورة '+d.surah;
+  var txt=d[s[0]]||'—';/* الاستماع للسورة خاص بالموقع فقط: لا يظهر في الصورة المنزلة */
   wrap(x,txt,W-430).forEach(function(ln,j){x.fillText(ln,W-300,y+118+j*46)});
   x.textAlign='center';y+=198}
  x.fillStyle=g;round(x,80,y,W-160,104,30);x.fill();
