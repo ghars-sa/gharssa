@@ -225,7 +225,7 @@ async function maybeSendReport(d,s,r){if(!r||!r.notify||typeof drawGharsReport!=
  const cv=await drawGharsReport({name:s.name,teacher:d.sheet,letters:d.letters,marks:s.marks,gheras:gh,ghars:gs,font:'Ruqiaround'});
  const x=await api('report.send',{sheet:d.sheet,row:s.row,name:s.name,png:cv.toDataURL('image/png').split(',')[1]});if(x.sent)toast('📧 اكتمل التقييم وأُرسل التقرير لوليّ الأمر')}catch(e){}}
 /* ---------- tabs ---------- */
-const TABS=[['letters','إتقان الحروف',()=>can('letters')||can('kidsview')],['students','الطلاب',()=>can('students')],['design','تخصيص الواجهة',()=>can('content')],['general','عام',()=>can('content')],['home','الصفحة الرئيسية',()=>can('content')],['nav','القائمة العلوية',()=>can('content')],['levels','المستويات',()=>can('content')],['pages','الصفحات',()=>can('content')],['photos','الصور',()=>can('media')&&!can('content')],['games','الألعاب',()=>can('games')],['contact','التواصل',()=>can('content')],['accounts','حسابات الألعاب',()=>can('students')],['reg','استمارة التسجيل',()=>can('register')],['att','التحضير',()=>ME.role==='admin'],['reps','التقارير',()=>ME.role==='admin'],['storage','المساحة',()=>ME.role==='admin'],['eval','تقييم المعلمين',()=>ME.role==='admin'],['svc','تقييم الخدمات المساندة',()=>ME.role==='admin'],['users','المستخدمون والصلاحيات',()=>ME.role==='admin'],['settings','الإعدادات',()=>ME.role==='admin'],['account','حسابي',()=>true]];
+const TABS=[['letters','إتقان الحروف',()=>can('letters')||can('kidsview')],['students','الطلاب',()=>can('students')],['design','تخصيص الواجهة',()=>can('content')],['general','عام',()=>can('content')],['home','الصفحة الرئيسية',()=>can('content')],['nav','القائمة العلوية',()=>can('content')],['levels','المستويات',()=>can('content')],['pages','الصفحات',()=>can('content')],['photos','الصور',()=>can('media')&&!can('content')],['games','الألعاب',()=>can('games')],['contact','التواصل',()=>can('content')],['accounts','حسابات الألعاب',()=>can('students')],['reg','استمارة التسجيل',()=>can('register')],['att','التحضير',()=>ME.role==='admin'],['reps','التقارير',()=>ME.role==='admin'],['storage','المساحة',()=>ME.role==='admin'],['eval','تقييم المعلمين',()=>ME.role==='admin'],['svc','تقييم الخدمات المساندة',()=>ME.role==='admin'],['staffnames','أسماء طاقم البرنامج',()=>ME.role==='admin'],['users','المستخدمون والصلاحيات',()=>ME.role==='admin'],['settings','الإعدادات',()=>ME.role==='admin'],['account','حسابي',()=>true]];
 const CONTENT_TABS=['design','general','home','nav','levels','pages','photos','games','contact'];
 async function main(){const tabs=TABS.filter(t=>t[2]());if(!tab||!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
  $('#app').innerHTML=`<div class="top"><h1>لوحة التحكم <small style="font-size:16px;opacity:.85">— ${esc(ME.name)} (${ME.role==='admin'?'مدير':'معلم'})</small></h1><a href="../index.html" target="_blank" rel="noopener">عرض الموقع ↗</a><button id="logout">خروج</button></div><div class="layout"><nav class="tabs" role="tablist"></nav><section class="panel" id="panel"><p class="help">جارٍ التحميل...</p></section></div>`;
@@ -677,6 +677,41 @@ const VIEWS={
   ${itemsOf(e.staff).map((it,i)=>`<li>${esc(it.label)}: <b>${e.scores&&e.scores[i]!=null?(e.scores[i]>=it.max?'✓ أنجز':'✗ لم ينجز'):'—'}</b>${e.evidences&&e.evidences[i]?' — الشاهد: '+esc(e.evidences[i]):''}</li>`).join('')}
   </ul>${e.notes?'<p class="help">ملاحظات: '+esc(e.notes)+'</p>':''}</details></td></tr>`).join('')}
   </tbody></table></div>`:'<p class="help">لا توجد تقييمات محفوظة بعد.</p>'}`},
+
+ async staffnames(P){P.innerHTML='<h2>أسماء طاقم البرنامج</h2><p class="help">جارٍ التحميل...</p>';let r;
+  try{r=await api('staff.list')}catch(e){P.innerHTML='<h2>أسماء طاقم البرنامج</h2><p class="help">'+(e.message==='unknown'?'حدّث ملف Api.gs وأضف Staff.gs في Apps Script ثم انشر «إصدار جديد» لتظهر الأسماء وتُحفظ في ورقة «طاقم البرنامج».':esc(e.msg||e.message))+'</p>';return}
+  let list=r.staff||[];
+  P.innerHTML=`<h2>أسماء طاقم البرنامج</h2>
+  <p class="help">الأسماء الكاملة لطاقم البرنامج، تُحفظ في ورقة «طاقم البرنامج» في جدول «متابعة_الحروف_غرس». أضف وعدّل واحذف من هنا.</p>
+  <div class="row" style="gap:10px;flex-wrap:wrap"><input id="stSearch" type="search" placeholder="🔎 بحث بالاسم أو التصنيف" style="max-width:320px"><span id="stCount" style="font-weight:700;color:var(--soft,#4a5488)"></span></div>
+  <div id="stBox" style="margin-top:14px"></div>
+  <h3 class="sub">إضافة اسم جديد</h3>
+  <div class="grid2"><label class="f">الاسم الكامل<input id="stName" placeholder="الاسم الكامل"></label>
+  <label class="f">التصنيف / الدور (اختياري)<input id="stRole" placeholder="مثال: معلم، مشرف إداري، خدمات مساندة" list="stRoles"><datalist id="stRoles"><option value="مدير البرنامج"><option value="مشرف إداري"><option value="مشرف طلابي"><option value="معلم"><option value="خدمات مساندة"><option value="إداري"></datalist></label></div>
+  <div class="row" style="margin-top:12px"><button class="btn y" id="stAdd">+ إضافة الاسم</button><span id="stMsg" style="font-weight:700"></span></div>`;
+  const box=P.querySelector('#stBox'),search=P.querySelector('#stSearch'),count=P.querySelector('#stCount'),msg=P.querySelector('#stMsg');
+  const draw=()=>{const q=search.value.trim();const L=list.filter(x=>!q||x.name.includes(q)||(x.role||'').includes(q));
+   count.textContent='العدد: '+ar(list.length)+(q?' — المعروض: '+ar(L.length):'');
+   box.innerHTML=L.length?'':'<p class="help">لا توجد أسماء مطابقة.</p>';
+   L.forEach(x=>{const card=el('div','item');card.style.padding='12px';
+    card.innerHTML=`<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b style="font-size:17px">${esc(x.name)}</b>${x.role?`<span class="pill ok">${esc(x.role)}</span>`:''}<span style="flex:1"></span></div>`;
+    const row=card.firstChild;
+    const ed=el('button','ib','✎');ed.title='تعديل';const dl=el('button','ib del','🗑');dl.title='حذف';
+    ed.onclick=()=>{const f=el('div');f.innerHTML=`<div class="grid2" style="margin-top:10px"><label class="f">الاسم الكامل<input class="en" value="${esc(x.name)}"></label><label class="f">التصنيف / الدور<input class="er" value="${esc(x.role||'')}" list="stRoles"></label></div><div class="row" style="margin-top:10px"><button class="btn y sv">حفظ التعديل</button><button class="btn g cn">إلغاء</button></div>`;
+     card.appendChild(f);ed.disabled=true;
+     f.querySelector('.cn').onclick=()=>{f.remove();ed.disabled=false};
+     f.querySelector('.sv').onclick=async()=>{const name=f.querySelector('.en').value.trim(),role=f.querySelector('.er').value.trim();
+      if(!name){msg.textContent='اكتب الاسم الكامل';return}
+      try{const y=await api('staff.update',{id:x.id,name,role});list=y.staff;msg.textContent='تم حفظ التعديل ✓';draw()}catch(e){msg.textContent=e.msg||'تعذّر الحفظ'}}};
+    dl.onclick=async()=>{if(!dl.dataset.sure){dl.dataset.sure=1;dl.textContent='حذف نهائي؟';dl.style.width='auto';dl.style.padding='0 10px';return}
+     dl.disabled=true;try{const y=await api('staff.delete',{id:x.id});list=y.staff;msg.textContent='حُذف الاسم ✓';draw()}catch(e){msg.textContent=e.msg||'تعذّر الحذف';dl.disabled=false}};
+    row.append(ed,dl);box.appendChild(card)})};
+  search.oninput=draw;draw();
+  P.querySelector('#stAdd').onclick=async()=>{const name=P.querySelector('#stName').value.trim(),role=P.querySelector('#stRole').value.trim();
+   if(!name){msg.textContent='اكتب الاسم الكامل أولًا';return}
+   if(list.some(x=>x.name===name)){msg.textContent='هذا الاسم موجود مسبقًا';return}
+   try{const y=await api('staff.add',{name,role});list=y.staff;P.querySelector('#stName').value='';P.querySelector('#stRole').value='';msg.textContent='أُضيف الاسم ✓';draw()}catch(e){msg.textContent=e.msg||'تعذّر الإضافة'}}},
+
 
  settings(P){P.innerHTML=`<h2>الإعدادات</h2><h3 class="sub">مفتاح GitHub</h3><p class="help">إذا انتهت صلاحية المفتاح ألصق مفتاحًا جديدًا هنا. يُحفظ في الخادم فقط.</p><div class="row"><input type="password" id="gt" dir="ltr" placeholder="github_pat_..." style="max-width:360px"><button class="btn" id="gts">حفظ المفتاح</button></div>
   <h3 class="sub">فصل جديد في إتقان الحروف</h3><p class="help">يُنشئ جدولًا جديدًا بنفس أعمدة الحروف، ثم تضيف له الطلاب من تبويب «الطلاب» وتربطه بالمعلم من «المستخدمون».</p><div class="row"><input type="text" id="sn" placeholder="مثال: أ. محمد أحمد" style="max-width:300px"><button class="btn" id="sns">إنشاء</button></div>`;
