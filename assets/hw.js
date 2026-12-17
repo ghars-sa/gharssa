@@ -1,21 +1,63 @@
 /* واجب اليوم — بطاقة بهوية غرس (مشتركة: بوابة المعلمين + تقارير الموقع العام) */
 (function(){
 var STAGES=[
- ['الحروف','1c-5FwctXrpi6F9V8WBI0fzxv_3uPrAnP','#FDB515'],
- ['الحركات','1irst-r2w6iUTOMXWXGX_XMhWhPblqWPH','#0AA4AD'],
- ['المدود','1ugok6zr9JS9McVw_V06wAkhMr02VWC_x','#DE4A52'],
- ['التنوينات','1GK0TZRqXtE5RJZ-UoEABDfgPWNDqIrAp','#DE4A52'],
- ['السكون','1505PP9NRckbObDbgYdy9e7L79oiRN0s-','#283370'],
- ['الشدات','1vHxBhgXIpjNDnla7znHxthHWT1U0LxRe','#283370'],
- ['خاتمة التلاوة','1qRcCa_UV4hmMW2Ta1WyOtgSCAwdZG2EH','#0AA4AD'],
+ ['الحروف','1c-5FwctXrpi6F9V8WBI0fzxv_3uPrAnP','#FDB515','letters'],
+ ['الحركات','1irst-r2w6iUTOMXWXGX_XMhWhPblqWPH','#0AA4AD','harakat'],
+ ['المدود','1ugok6zr9JS9McVw_V06wAkhMr02VWC_x','#DE4A52','mudud'],
+ ['التنوينات','1GK0TZRqXtE5RJZ-UoEABDfgPWNDqIrAp','#DE4A52','tanwin'],
+ ['السكون','1505PP9NRckbObDbgYdy9e7L79oiRN0s-','#283370','sukun'],
+ ['الشدات','1vHxBhgXIpjNDnla7znHxthHWT1U0LxRe','#283370','shaddat'],
+ ['خاتمة التلاوة','1qRcCa_UV4hmMW2Ta1WyOtgSCAwdZG2EH','#0AA4AD','khatima'],
  ['تمكين التلاوة','16ye9NhJH03Ml3oMRQ9U6ZnXPbYMeVlqR','#DE4A52']];
+var SURAHS=[
+ ['الفاتحة','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_001.mp3'],
+ ['الناس','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_114.mp3'],
+ ['الفلق','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_113.mp3'],
+ ['الإخلاص','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_112.mp3'],
+ ['المسد','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_111.mp3'],
+ ['النصر','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_110.mp3'],
+ ['الكافرون','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_109.mp3'],
+ ['الكوثر','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_108.mp3'],
+ ['الماعون','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_107.mp3'],
+ ['قريش','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_106.mp3'],
+ ['الفيل','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_105.mp3'],
+ ['الهمزة','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_104.mp3'],
+ ['العصر','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_103.mp3'],
+ ['التكاثر','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_102.mp3'],
+ ['القارعة','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_101.mp3'],
+ ['العاديات','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_100.mp3'],
+ ['الزلزلة','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_099.mp3'],
+ ['البينة','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_098.mp3'],
+ ['القدر','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_097.mp3'],
+ ['العلق','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_096.mp3'],
+ ['التين','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_095.mp3'],
+ ['الشرح','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_094.mp3'],
+ ['الضحى','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_093.mp3'],
+ ['الليل','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_092.mp3'],
+ ['الشمس','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_091.mp3'],
+ ['البلد','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_090.mp3'],
+ ['الفجر','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_089.mp3'],
+ ['الغاشية','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_088.mp3'],
+ ['الأعلى','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_087.mp3'],
+ ['الطارق','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_086.mp3'],
+ ['البروج','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_085.mp3'],
+ ['الانشقاق','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_084.mp3'],
+ ['المطففين','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_083.mp3'],
+ ['الانفطار','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_082.mp3'],
+ ['التكوير','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_081.mp3'],
+ ['عبس','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_080.mp3'],
+ ['النازعات','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_079.mp3'],
+ ['النبأ','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_078.mp3']];
 var SUBJECTS=[
  ['quran','القرآن الكريم','📖','#283370'],
  ['noor','نور البيان',null,'#0AA4AD'],
  ['math','الحساب','🧮','#FDB515'],
  ['tuhfa','تحفة الأطفال','🌿','#DE4A52']];
-var cover=function(stage,sz){var s=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
- return 'https://drive.google.com/thumbnail?id='+s[1]+'&sz=w'+(sz||400)};
+/* غلاف كتاب المرحلة: رابط lh3 المباشر (Access-Control-Allow-Origin: *) بدل
+   drive.google.com/thumbnail الذي يعيد التوجيه بلا CORS فيفشل في Canvas */
+var cover=function(stage){var s=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
+ return 'https://lh3.googleusercontent.com/d/'+s[1]+'=w400'};
+var surahAudio=function(name){var x=SURAHS.filter(function(y){return y[0]===name})[0];return x?x[1]:''};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function dayLabel(date){if(!date)return'';var d=new Date(date+'T12:00:00');
@@ -32,12 +74,15 @@ function css(){if(document.getElementById('hwCss'))return;var s=document.createE
  +'.hwic img{width:100%;height:100%;object-fit:cover}'
  +'.hwsub h3{margin:0 0 4px;font-size:23px}.hwsub p{margin:0;white-space:pre-wrap;line-height:1.9;font-size:17px;color:#333d75}'
  +'.hwmic{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;border-radius:22px;padding:16px;text-align:center;font-size:20px;font-weight:700;margin-top:4px}'
+ +'.hwaudio{width:100%;max-width:420px;margin-top:8px;height:40px}'
+ +'.hwsurah{font-weight:700;color:#0AA4AD}'
  +'.hwfoot{text-align:center;color:#4a5488;font-weight:700;margin-top:12px}';
  document.head.appendChild(s)}
 function cardHTML(d,logoBase){css();d=d||{};
  var subs=SUBJECTS.map(function(s){
-  var ic=s[0]==='noor'?'<img src="'+cover(d.stage)+'" alt="غلاف كتاب نور البيان — '+esc(d.stage||'')+'" onerror="this.outerHTML=\'📘\'">':s[2];
-  return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc(d[s[0]]||'—')+'</p></div></div>'}).join('');
+  var ic=s[0]==='noor'?'<img src="'+cover(d.stage,logoBase)+'" alt="غلاف كتاب نور البيان — '+esc(d.stage||'')+'" onerror="this.outerHTML=\'📘\'">':s[2];
+  var extra=(s[0]==='quran'&&d.surah)?'<p class="hwsurah">🎧 سورة '+esc(d.surah)+' — استمع يا بطل:</p><audio class="hwaudio" controls preload="none" src="'+esc(surahAudio(d.surah))+'"></audio>':'';
+  return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div style="flex:1"><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc(d[s[0]]||'—')+'</p>'+extra+'</div></div>'}).join('');
  return '<div class="hwcard"><div class="hwhead">'+(logoBase?'<img src="'+logoBase+'ghars_h.png" alt="غرس" onerror="this.remove()">':'')
   +'<h2>واجبات الأبطال 🏆</h2><div><span class="hwday">'+esc(dayLabel(d.date))+'</span><span class="hwstage">مرحلة '+esc(d.stage||'')+'</span></div></div>'
   +subs+'<div class="hwmic">🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</div>'
@@ -59,7 +104,7 @@ async function download(d,logoBase){
  x.font='700 76px Ruqiaround,Tahoma';x.fillText('واجبات الأبطال 🏆',W/2,logo?270:170);
  x.font='700 40px Ruqiaround,Tahoma';x.fillStyle='#0AA4AD';
  x.fillText(dayLabel(d.date)+' — مرحلة '+(d.stage||''),W/2,logo?330:235);
- var cov=await loadImg(cover(d.stage,400));
+ var cov=await loadImg(cover(d.stage,logoBase))||await loadImg(cover(d.stage));
  var y=logo?370:280;
  for(var i=0;i<SUBJECTS.length;i++){var s=SUBJECTS[i];
   x.fillStyle='#fff';round(x,80,y,W-160,178,30);x.fill();
@@ -69,7 +114,8 @@ async function download(d,logoBase){
   x.textAlign='right';x.fillStyle=s[3];x.font='700 48px Ruqiaround,Tahoma';
   x.fillText(s[1],W-300,y+62);
   x.fillStyle='#333d75';x.font='500 38px Ruqiaround,Tahoma';
-  wrap(x,d[s[0]],W-430).forEach(function(ln,j){x.fillText(ln,W-300,y+118+j*46)});
+  var txt=d[s[0]]||'—';if(s[0]==='quran'&&d.surah)txt+=' — 🎧 سورة '+d.surah;
+  wrap(x,txt,W-430).forEach(function(ln,j){x.fillText(ln,W-300,y+118+j*46)});
   x.textAlign='center';y+=198}
  x.fillStyle=g;round(x,80,y,W-160,104,30);x.fill();
  x.fillStyle='#fff';x.font='700 42px Ruqiaround,Tahoma';
@@ -79,5 +125,5 @@ async function download(d,logoBase){
  var a=document.createElement('a');a.download='واجب-اليوم-'+(d.date||'')+'-'+(d.stage||'')+'.png';
  a.href=c.toDataURL('image/png');a.click()}
 function round(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
-window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,cover:cover,cardHTML:cardHTML,download:download,dayLabel:dayLabel};
+window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,cover:cover,cardHTML:cardHTML,download:download,dayLabel:dayLabel};
 })();

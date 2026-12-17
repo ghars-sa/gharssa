@@ -48,7 +48,7 @@
     box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><p style="text-align:center">جارٍ تحميل واجب اليوم...</p>';
     box.querySelector('.rp-back').onclick = home;
     var lib = window.GharsHw ? Promise.resolve() : new Promise(function (ok, no) {
-      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=1'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
+      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=2'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
     Promise.all([lib, fetch(API, { method: 'POST', body: JSON.stringify({ a: 'hw.public' }) }).then(function (r) { return r.json(); })])
       .then(function (rs) {
         var items = (rs[1] && rs[1].items) || [];
