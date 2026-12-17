@@ -667,12 +667,12 @@ const VIEWS={
    window.open('designer.html?tpl=heroes','_blank')};},
  async svc(P){P.innerHTML='<h2>تقييم الخدمات المساندة</h2><p class="help">جارٍ التحميل...</p>';let r;
   try{r=await api('svc.admin')}catch(e){P.innerHTML=`<h2>تقييم الخدمات المساندة</h2><p class="help">${e.message==='unknown'?'حدّث ملف Api.gs وأضف Svc.gs في Apps Script ثم انشر «إصدار جديد».':esc(e.msg||e.message)}</p>`;return}
-  const evs=r.evaluations||[],staff=r.staff||[];
+  const evs=(r.evaluations||[]).slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))),staff=r.staff||[];
   const itemsOf=n=>{const p=staff.find(x=>x.name===n);return p?p.items:[]};
   P.innerHTML=`<h2>تقييم الخدمات المساندة</h2>
-  <p class="help">نتائج تقييم موظفي الخدمات المساندة حسب مهام كل موظف. تنعكس الإجابات أيضًا في ورقة «تقييم الخدمات المساندة» في <a href="https://docs.google.com/spreadsheets/d/1kFsnMfXjP1gFBmxafTPhSnPMgFO1-i_qIGcwmTV5JFc/edit" target="_blank" rel="noopener">جدول متابعة_الحروف_غرس</a>. لمنح الصلاحية: «المستخدمون والصلاحيات» ← حساب المقيّم ← فعّل «تقييم الخدمات المساندة».</p>
-  ${evs.length?`<div class="tscroll"><table class="lt"><thead><tr><th class="nm">الموظف</th><th>الفترة</th><th>المجموع</th><th>المقيّم</th><th>آخر تحديث</th><th>التفاصيل</th></tr></thead><tbody>
-  ${evs.map(e=>`<tr><td class="nm">${esc(e.staff)}</td><td>${esc(e.period)}${e.report?'<br><small>'+esc(e.report)+'</small>':''}${e.date?'<br><small>'+esc(e.date)+'</small>':''}</td><td><b>${e.total}</b> / 100</td><td>${esc(e.evaluator||'')}</td><td>${esc(e.updated||'')}</td>
+  <p class="help">نتائج التقييم اليومي لموظفي الخدمات المساندة حسب مهام كل موظف (تقييم واحد لكل موظف في اليوم). تنعكس الإجابات أيضًا في ورقة «تقييم الخدمات المساندة» في <a href="https://docs.google.com/spreadsheets/d/1kFsnMfXjP1gFBmxafTPhSnPMgFO1-i_qIGcwmTV5JFc/edit" target="_blank" rel="noopener">جدول متابعة_الحروف_غرس</a>. لمنح الصلاحية: «المستخدمون والصلاحيات» ← حساب المقيّم ← فعّل «تقييم الخدمات المساندة».</p>
+  ${evs.length?`<div class="tscroll"><table class="lt"><thead><tr><th class="nm">الموظف</th><th>الفترة والتاريخ</th><th>المجموع</th><th>المقيّم</th><th>آخر تحديث</th><th>التفاصيل</th></tr></thead><tbody>
+  ${evs.map(e=>`<tr><td class="nm">${esc(e.staff)}</td><td>${esc(e.period)}${e.date?'<br><small>'+esc(e.date)+'</small>':''}</td><td><b>${e.total}</b> / 100</td><td>${esc(e.evaluator||'')}</td><td>${esc(e.updated||'')}</td>
   <td style="text-align:right"><details><summary>البنود والملاحظات</summary><ul style="margin:8px 0;padding-inline-start:18px">
   ${itemsOf(e.staff).map((it,i)=>`<li>${esc(it.label)}: <b>${e.scores&&e.scores[i]!=null?e.scores[i]:'—'}</b> / ${it.max}${e.evidences&&e.evidences[i]?' — الشاهد: '+esc(e.evidences[i]):''}</li>`).join('')}
   </ul>${e.notes?'<p class="help">ملاحظات: '+esc(e.notes)+'</p>':''}</details></td></tr>`).join('')}
