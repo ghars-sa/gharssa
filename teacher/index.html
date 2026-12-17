@@ -201,12 +201,13 @@ details.tqdd[open] summary::after{content:" ▴"}
 <main class="wrap" id="app"></main>
 <div class="toast" id="toast"></div>
 <script src="../assets/report.js"></script>
+<script src="../assets/hw.js?v=1"></script>
 <script>
 const LIVE='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
 const qp=new URLSearchParams(location.search);const API_URL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&qp.get('api')?qp.get('api'):LIVE;
 const $=s=>document.querySelector(s);const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ERR={onlytoday:'يمكنك التحضير لتاريخ اليوم فقط. التحضير والتعديل في الأيام الأخرى للمشرف الطلابي.',manual:'الإرسال التلقائي غير مفعّل',notoken:'لم يُربط حساب تقنيات بعد',attaccess:'لا يمكن فتح جدول التحضير، أبلغ مدير البرنامج',attnohead:'لم أجد عمود «اسم الطالب» في جدول التحضير',attempty:'جدول التحضير فارغ',baddate:'التاريخ غير موجود في الجدول',badpin:'الرمز غير صحيح',locked:'محاولات كثيرة.. انتظر ١٥ دقيقة ثم حاول',auth:'انتهت الجلسة، أدخل الرمز من جديد',forbidden:'ليست لديك صلاحية',evalbad:'بيانات التقييم غير مكتملة أو غير صحيحة',evalteacher:'اختر معلمًا من القائمة',unknown:'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs',moved:'تغيّر ترتيب الطلاب.. حدّث الصفحة',tqaccess:'لا يمكن فتح جدول استمارة التقوية، أبلغ مدير البرنامج',tqbad:'الدرجة يجب أن تكون من ٠ إلى ١٠، والمدة بالأسابيع رقم صحيح',tqmoved:'تغيّرت قائمة الطلاب.. حدّث الصفحة',tqdate:'تاريخ جهازك غير صحيح، صحّح التاريخ في الجوال ثم حدّث الصفحة'};
+const ERR={onlytoday:'يمكنك التحضير لتاريخ اليوم فقط. التحضير والتعديل في الأيام الأخرى للمشرف الطلابي.',manual:'الإرسال التلقائي غير مفعّل',notoken:'لم يُربط حساب تقنيات بعد',attaccess:'لا يمكن فتح جدول التحضير، أبلغ مدير البرنامج',attnohead:'لم أجد عمود «اسم الطالب» في جدول التحضير',attempty:'جدول التحضير فارغ',baddate:'التاريخ غير موجود في الجدول',badpin:'الرمز غير صحيح',locked:'محاولات كثيرة.. انتظر ١٥ دقيقة ثم حاول',auth:'انتهت الجلسة، أدخل الرمز من جديد',forbidden:'ليست لديك صلاحية',evalbad:'بيانات التقييم غير مكتملة أو غير صحيحة',evalteacher:'اختر معلمًا من القائمة',unknown:'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs',moved:'تغيّر ترتيب الطلاب.. حدّث الصفحة',tqaccess:'لا يمكن فتح جدول استمارة التقوية، أبلغ مدير البرنامج',tqbad:'الدرجة يجب أن تكون من ٠ إلى ١٠، والمدة بالأسابيع رقم صحيح',tqmoved:'تغيّرت قائمة الطلاب.. حدّث الصفحة',tqdate:'تاريخ جهازك غير صحيح، صحّح التاريخ في الجوال ثم حدّث الصفحة',hwbad:'اكتب واجب مادة واحدة على الأقل'};
 let TOK='',ME=null,SHEETS=[];try{TOK=sessionStorage.getItem('ghars_ttok')||''}catch(e){}
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast on'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2800)}
 const RETRY=['att.load','att.save','att.absent','tq.load','tq.save','tq.report'];
@@ -232,12 +233,12 @@ async function maybeSendReport(d,s,r){if(!r||!r.notify||typeof drawGharsReport!=
 const canAtt=()=>!!(ME&&ME.perms&&ME.perms.indexOf('attendance')>=0);
 const canTq=()=>!!(ME&&((ME.perms&&ME.perms.indexOf('tq')>=0||ME.perms.indexOf('attendance')>=0)||ME.role==='admin'));
 async function logout(){try{await api('logout')}catch(e){}TOK='';try{localStorage.removeItem('ghars_tpin')}catch(e){}try{sessionStorage.removeItem('ghars_ttok')}catch(e){}login()}
-function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canTq())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);if(canSvc())tabs.push(['svc','تقييم الخدمات المساندة']);
+function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canTq())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);if(canSvc())tabs.push(['svc','تقييم الخدمات المساندة']);tabs.push(['hw','واجب اليوم']);
  if(!tabs.length)return grid();
  let tab=tabs[0][0];try{const s=localStorage.getItem('ghars_ttab');if(tabs.some(t=>t[0]===s))tab=s}catch(e){}
  $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>':''}<div id="tv"></div>`;
  $('#out').onclick=logout;
- const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='svc'?'قيّم موظفي الخدمات المساندة حسب مهام كل موظف':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):t==='svc'?openSvc($('#tv')):grid($('#tv'))};
+ const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='svc'?'قيّم موظفي الخدمات المساندة حسب مهام كل موظف':t==='hw'?'اكتب واجب اليوم لأبطالك وحمّل صورته':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):t==='svc'?openSvc($('#tv')):t==='hw'?openHw($('#tv')):grid($('#tv'))};
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));go(tab)}
 async function grid(host){const APP=host||$('#app');if(!SHEETS.length){APP.innerHTML='<div class="card login"><h2>لا يوجد فصل مرتبط بحسابك</h2><p>اطلب من مدير البرنامج ربط فصلك بحسابك.</p></div>';return}
  APP.innerHTML=host?`${SHEETS.length>1?'<div class="bar"><select id="sh"></select></div>':''}<div id="g">جارٍ التحميل...</div>`:`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2>${SHEETS.length>1?'<select id="sh"></select>':''}<button class="btn g" id="out">خروج</button></div><div id="g">جارٍ التحميل...</div>`;
@@ -860,6 +861,48 @@ const Tq=(()=>{
  return {open};
 })();
 (async()=>{if(TOK){try{const r=await api('me');ME=r.user;SHEETS=r.sheets;return shell()}catch(e){}}login()})();
+
+/* ================= واجب اليوم ================= */
+async function openHw(host){
+ host.innerHTML='<div class="card"><p>جارٍ تحميل استمارة واجب اليوم...</p></div>';
+ const today=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+ let saved=[];
+ try{const r=await api('hw.get');saved=r.items||[]}catch(e){/* الخادم لم يُحدَّث بعد: الاستمارة تعمل للمعاينة والتنزيل */}
+ host.innerHTML=`<div class="card"><h2 style="margin:0 0 4px">واجب اليوم 📚</h2>
+ <p class="legend">حدّد اليوم والمرحلة، واكتب واجب كل مادة، ثم اضغط «إرسال» ليظهر في تقارير الموقع، وحمّل صورة الواجب لإرسالها على المجموعة.</p>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+  <label>اليوم <input type="date" id="hwDate" style="border:2px solid var(--line);border-radius:12px;padding:8px"></label>
+  <button class="btn g" id="hwToday" type="button">اليوم</button>
+  <label>المرحلة <select id="hwStage">${GharsHw.STAGES.map(s=>`<option>${s[0]}</option>`).join('')}</select></label>
+  <img id="hwCover" alt="غلاف كتاب المرحلة" style="height:64px;border-radius:10px;border:2px solid var(--line)">
+ </div>
+ ${GharsHw.SUBJECTS.map(s=>`<label style="display:block;margin-bottom:10px"><b>${s[2]||'📘'} ${s[1]}</b><textarea id="hw_${s[0]}" rows="2" placeholder="اكتب واجب ${s[1]}..." style="width:100%;border:2px solid var(--line);border-radius:14px;padding:10px;background:#F7FAFD"></textarea></label>`).join('')}
+ <p style="background:var(--mist);border-radius:14px;padding:10px;text-align:center;font-weight:700">🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</p>
+ <div style="display:flex;gap:10px;flex-wrap:wrap">
+  <button class="btn" id="hwSend" type="button">إرسال 📤</button>
+  <button class="btn g" id="hwDl" type="button" style="font-size:17px;padding:10px 22px">⬇ تحميل صورة الواجب</button>
+ </div><div id="hwPrev" style="margin-top:18px"></div></div>`;
+ const D=host.querySelector('#hwDate'),S=host.querySelector('#hwStage'),C=host.querySelector('#hwCover');
+ try{S.value=localStorage.getItem('ghars_hw_stage')||S.value}catch(e){}
+ const data=()=>({date:D.value||today(),stage:S.value,teacher:ME?ME.name:'',
+  quran:host.querySelector('#hw_quran').value.trim(),noor:host.querySelector('#hw_noor').value.trim(),
+  math:host.querySelector('#hw_math').value.trim(),tuhfa:host.querySelector('#hw_tuhfa').value.trim()});
+ const prev=()=>{host.querySelector('#hwPrev').innerHTML='<h3 style="text-align:center">معاينة صورة الواجب</h3>'+GharsHw.cardHTML(data(),'../assets/img/')};
+ const load=()=>{C.src=GharsHw.cover(S.value);
+  const ex=saved.find(x=>x.date===D.value&&x.stage===S.value);
+  GharsHw.SUBJECTS.forEach(s=>host.querySelector('#hw_'+s[0]).value=ex?ex[s[0]]||'':'');prev()};
+ D.value=today();
+ D.onchange=load;S.onchange=()=>{try{localStorage.setItem('ghars_hw_stage',S.value)}catch(e){}load()};
+ host.querySelector('#hwToday').onclick=()=>{D.value=today();load()};
+ host.querySelectorAll('textarea').forEach(t=>t.oninput=prev);
+ host.querySelector('#hwSend').onclick=async e=>{const d=data();
+  if(!d.quran&&!d.noor&&!d.math&&!d.tuhfa){toast('اكتب واجب مادة واحدة على الأقل',1);return}
+  e.target.disabled=true;
+  try{const r=await api('hw.save',d);saved=r.items||saved;toast('تم إرسال واجب اليوم ✓ يظهر الآن في تقارير الموقع')}
+  catch(err){toast(err.msg,1)}e.target.disabled=false};
+ host.querySelector('#hwDl').onclick=()=>GharsHw.download(data(),'../assets/img/');
+ load();
+}
 </script>
 </body>
 </html>

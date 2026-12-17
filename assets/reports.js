@@ -30,15 +30,46 @@
   var ICON = {
     letters: '<svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="M8 8h6M8 12h4"/></svg>',
     att: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2 2 4-4"/></svg>',
+    hw: '<svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="m9 10 2 2 4-4"/></svg>',
     tq: '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7.5 15.5l3.5-4 3 2.5 5-6"/><path d="M15.5 8h3.5v3.5"/></svg>'
   };
   function home() {
     box.innerHTML = '<div class="rp-grid">' +
       '<a class="rp-card" href="' + esc(API) + '" target="_blank" rel="noopener"><span class="rp-ic" style="background:#FDB515">' + ICON.letters + '</span><b>تقرير إتقان الحروف</b><span>متابعة الحروف التي أتقنها ابنك مع معلمه.</span></a>' +
       '<button class="rp-card" type="button" id="rpAtt"><span class="rp-ic" style="background:#0AA4AD">' + ICON.att + '</span><b>تقرير الحضور والغياب</b><span>نسبة حضور ابنك وأيام غيابه وتأخره وحضوره عن بعد منذ التحاقه بالبرنامج.</span></button>' +
+      '<button class="rp-card" type="button" id="rpHw"><span class="rp-ic" style="background:#DE4A52">' + ICON.hw + '</span><b>واجب اليوم</b><span>واجبات أبطالنا اليوم في القرآن ونور البيان والحساب وتحفة الأطفال.</span></button>' +
       '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير قياس المستوى</b><span>مدى تمكّن ابنك من مهارات مستواه يومًا بيوم، وكيف نساعده معًا في المدرسة والبيت.</span></button></div>';
     D.getElementById('rpAtt').onclick = function () { mode = 'att'; form(); };
+    D.getElementById('rpHw').onclick = function () { showHw(); };
     D.getElementById('rpTq').onclick = function () { mode = 'tq'; form(); };
+  }
+
+  function showHw() {
+    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><p style="text-align:center">جارٍ تحميل واجب اليوم...</p>';
+    box.querySelector('.rp-back').onclick = home;
+    var lib = window.GharsHw ? Promise.resolve() : new Promise(function (ok, no) {
+      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=1'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
+    Promise.all([lib, fetch(API, { method: 'POST', body: JSON.stringify({ a: 'hw.public' }) }).then(function (r) { return r.json(); })])
+      .then(function (rs) {
+        var items = (rs[1] && rs[1].items) || [];
+        var stages = GharsHw.STAGES.map(function (s) { return s[0]; });
+        var latest = {};
+        items.forEach(function (it) { if (!latest[it.stage] || it.date > latest[it.stage].date) latest[it.stage] = it; });
+        var avail = stages.filter(function (st) { return latest[st]; });
+        if (!avail.length) { box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>لم يُنشر واجب اليوم بعد، عودوا لاحقًا يا أبطال 🌱</p></div>'; box.querySelector('.rp-back').onclick = home; return; }
+        box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' +
+          '<div style="text-align:center;margin-bottom:16px"><label style="font-weight:700">المرحلة <select id="rpHwStage" style="font:inherit;border:2px solid #D9E2EE;border-radius:12px;padding:8px 12px">' +
+          avail.map(function (st) { return '<option>' + esc(st) + '</option>'; }).join('') + '</select></label></div><div id="rpHwCard"></div>' +
+          '<div style="text-align:center;margin-top:16px"><button class="btn y" type="button" id="rpHwDl">⬇ تحميل صورة الواجب</button></div>';
+        box.querySelector('.rp-back').onclick = home;
+        var sel = D.getElementById('rpHwStage');
+        var draw = function () { D.getElementById('rpHwCard').innerHTML = GharsHw.cardHTML(latest[sel.value], DIR + 'img/'); };
+        sel.onchange = draw; draw();
+        D.getElementById('rpHwDl').onclick = function () { GharsHw.download(latest[sel.value], DIR + 'img/'); };
+      }).catch(function () {
+        box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>تعذّر تحميل واجب اليوم الآن، حاولوا لاحقًا.</p></div>';
+        box.querySelector('.rp-back').onclick = home;
+      });
   }
   var lastCode = '', mode = 'att';
   function load(v, btn) {
