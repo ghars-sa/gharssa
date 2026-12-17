@@ -232,12 +232,12 @@ async function maybeSendReport(d,s,r){if(!r||!r.notify||typeof drawGharsReport!=
 const canAtt=()=>!!(ME&&ME.perms&&ME.perms.indexOf('attendance')>=0);
 const canTq=()=>!!(ME&&((ME.perms&&ME.perms.indexOf('tq')>=0||ME.perms.indexOf('attendance')>=0)||ME.role==='admin'));
 async function logout(){try{await api('logout')}catch(e){}TOK='';try{localStorage.removeItem('ghars_tpin')}catch(e){}try{sessionStorage.removeItem('ghars_ttok')}catch(e){}login()}
-function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canTq())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);
+function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canTq())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);if(canSvc())tabs.push(['svc','تقييم الخدمات المساندة']);
  if(!tabs.length)return grid();
  let tab=tabs[0][0];try{const s=localStorage.getItem('ghars_ttab');if(tabs.some(t=>t[0]===s))tab=s}catch(e){}
  $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>':''}<div id="tv"></div>`;
  $('#out').onclick=logout;
- const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):grid($('#tv'))};
+ const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='svc'?'قيّم موظفي الخدمات المساندة حسب مهام كل موظف':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):t==='svc'?openSvc($('#tv')):grid($('#tv'))};
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));go(tab)}
 async function grid(host){const APP=host||$('#app');if(!SHEETS.length){APP.innerHTML='<div class="card login"><h2>لا يوجد فصل مرتبط بحسابك</h2><p>اطلب من مدير البرنامج ربط فصلك بحسابك.</p></div>';return}
  APP.innerHTML=host?`${SHEETS.length>1?'<div class="bar"><select id="sh"></select></div>':''}<div id="g">جارٍ التحميل...</div>`:`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2>${SHEETS.length>1?'<select id="sh"></select>':''}<button class="btn g" id="out">خروج</button></div><div id="g">جارٍ التحميل...</div>`;
@@ -489,6 +489,114 @@ async function openEval(host){
    }catch(e){msg.style.color='var(--red)';msg.textContent=e.msg||'تعذّر الحفظ'}
    save.disabled=false};
 }
+
+/* ================= تقييم الخدمات المساندة ================= */
+const canSvc=()=>!!(ME&&((ME.perms&&ME.perms.indexOf('svceval')>=0)||ME.role==='admin'));
+async function openSvc(host){
+ host.innerHTML='<div class="card"><p>جارٍ تحميل استمارة تقييم الخدمات المساندة...</p></div>';
+ let d;try{d=await api('svc.get')}catch(e){host.innerHTML=`<div class="card login"><h2>تعذّر فتح الاستمارة</h2><p>${esc(e.msg||'حدث خطأ')}</p></div>`;return}
+ const staff=d.staff||[];let evals=d.evaluations||[];
+ let hy='';try{hy=String(parseInt(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{year:'numeric'}).format(new Date())))}catch(e){}
+ const terms=['الفصل الأول','الفصل الثاني'].map(x=>hy?x+' '+hy+'هـ':x);
+ const periods=[...new Set([...terms,...evals.map(e=>e.period).filter(x=>x&&x.indexOf('الفصل الثالث')<0)])];
+ host.innerHTML=`<div class="card"><h2 style="margin:0 0 4px">تقييم الخدمات المساندة</h2>
+ <p class="legend">اختر الفترة والموظف، ثم حدّد درجة كل مهمة من مهامه واحفظ. تنعكس الإجابات في ورقة «تقييم الخدمات المساندة» في جدول «متابعة_الحروف_غرس».</p>
+ <div class="evgrid">
+  <label>الفترة<select id="svPeriod">${periods.map(p=>`<option>${esc(p)}</option>`).join('')}</select></label>
+  <label>الموظف<select id="svStaff"><option value="">— اختر الموظف —</option>${staff.map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></label>
+  <label>رقم التقرير<select id="svReportNo"><option>التقييم الأول</option><option>التقييم الثاني</option><option>التقييم الثالث</option></select></label>
+  <label>تاريخ التقييم<span class="evdate"><input type="date" id="svDate"><button type="button" id="svToday">📅 تاريخ اليوم</button></span></label>
+ </div>
+ <div class="evprog" id="svProg"></div>
+ <div id="svForm" hidden><div id="svRows"></div>
+  <div class="evtotal"><span>المجموع</span><span class="n" id="svTotal">٠ / 100</span><span id="svDone" style="font-size:15px;color:var(--soft)"></span></div>
+  <label style="font-weight:700">ملاحظات<textarea class="evnotes" id="svNotes" rows="3" placeholder="ملاحظات المقيّم (اختياري)"></textarea></label>
+  <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="svSave">حفظ التقييم</button><button class="btn y" id="svEdit" hidden>✏️ تعديل التقييم</button></div>
+  <div class="evmsg" id="svMsg" role="alert"></div>
+ </div>
+ <div style="margin-top:18px;border-top:2px dashed var(--line);padding-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+  <button class="btn" id="svReport">📊 تنزيل تقرير التقييم والترتيب</button>
+  <span style="color:var(--soft);font-weight:700;font-size:14px">إحصائية الفترة المختارة وترتيب الموظفين حسب الأعلى درجات</span>
+ </div>
+ <div class="evmodal" id="svModal" hidden><div class="evbox" role="dialog" aria-modal="true">
+  <h3>الشاهد</h3><p class="legend" id="svModalItem" style="margin:0"></p>
+  <textarea id="svModalText" rows="4" maxlength="500" placeholder="اكتب الشاهد أو سبب التقييم لهذا البند (اختياري)"></textarea>
+  <div class="acts"><button type="button" class="btn" id="svModalSave">حفظ الشاهد</button><button type="button" class="btn g" id="svModalCancel">إلغاء</button></div>
+ </div></div></div>`;
+ const P=host.querySelector('#svPeriod'),T=host.querySelector('#svStaff'),F=host.querySelector('#svForm'),
+  R=host.querySelector('#svReportNo'),Dt=host.querySelector('#svDate'),todayBtn=host.querySelector('#svToday'),
+  rowsEl=host.querySelector('#svRows'),tot=host.querySelector('#svTotal'),done=host.querySelector('#svDone'),
+  notes=host.querySelector('#svNotes'),save=host.querySelector('#svSave'),msg=host.querySelector('#svMsg'),
+  prog=host.querySelector('#svProg'),editBtn=host.querySelector('#svEdit');
+ const AR=n=>String(n).replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[c]);
+ const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+ Dt.value=todayStr();todayBtn.onclick=()=>{Dt.value=todayStr();toast('تم تعيين تاريخ اليوم ✓')};
+ let items=[],sels=[],witBtns=[],evidences=[],witIdx=-1;
+ const modal=host.querySelector('#svModal'),mItem=host.querySelector('#svModalItem'),mText=host.querySelector('#svModalText');
+ const paintWit=()=>witBtns.forEach((b,i)=>{const has=!!(evidences[i]&&evidences[i].trim());b.classList.toggle('has',has);b.textContent=has?'الشاهد ✓':'الشاهد';b.title=has?evidences[i]:'إضافة شاهد أو سبب التقييم'});
+ host.querySelector('#svModalSave').onclick=()=>{if(witIdx>=0)evidences[witIdx]=mText.value.trim();paintWit();modal.hidden=true;witIdx=-1};
+ host.querySelector('#svModalCancel').onclick=()=>{modal.hidden=true;witIdx=-1};
+ modal.onclick=e=>{if(e.target===modal)modal.hidden=true};
+ const find=()=>evals.find(e=>e.period===P.value&&(e.report||'التقييم الأول')===R.value&&e.staff===T.value);
+ const paintProg=()=>{const n=evals.filter(e=>e.period===P.value&&(e.report||'التقييم الأول')===R.value).length;prog.textContent='تم تقييم '+AR(n)+' من '+AR(staff.length)+' موظفين في '+P.value+' — '+R.value};
+ const paintTot=()=>{const vals=sels.map(x=>x.value);tot.textContent=AR(vals.reduce((a,v)=>a+(v===''?0:+v),0))+' / 100';done.textContent='أُدخلت '+AR(vals.filter(v=>v!=='').length)+' من '+AR(items.length)+' بنود'};
+ const load=()=>{paintProg();msg.textContent='';
+  if(!T.value){F.hidden=true;return}
+  const person=staff.find(x=>x.name===T.value);items=person?person.items:[];
+  const ex=find();
+  rowsEl.innerHTML=items.map((it,i)=>`<div class="evrow"><span class="evlab">${i+1}. ${esc(it.label)}</span><span class="evmax">الدرجة العليا ${it.max}</span><select data-sv="${i}" aria-label="درجة ${esc(it.label)}"><option value="">اختر</option>${Array.from({length:it.max+1},(_,v)=>`<option value="${v}">${v}</option>`).join('')}</select><button type="button" class="evwit" data-svwit="${i}">الشاهد</button></div>`).join('');
+  sels=[...rowsEl.querySelectorAll('[data-sv]')];witBtns=[...rowsEl.querySelectorAll('[data-svwit]')];
+  evidences=items.map((_,i)=>ex&&ex.evidences?ex.evidences[i]||'':'');
+  sels.forEach((x,i)=>{x.value=ex&&ex.scores&&ex.scores[i]!=null?String(ex.scores[i]):'';x.onchange=paintTot});
+  witBtns.forEach(b=>b.onclick=()=>{witIdx=+b.dataset.svwit;mItem.textContent=items[witIdx].label;mText.value=evidences[witIdx]||'';modal.hidden=false;mText.focus()});
+  paintWit();F.hidden=false;
+  notes.value=ex?ex.notes||'':'';Dt.value=ex&&ex.date?ex.date:todayStr();
+  const lock=!!ex;
+  sels.forEach(x=>x.disabled=lock);witBtns.forEach(x=>x.disabled=lock);notes.disabled=lock;Dt.disabled=lock;todayBtn.disabled=lock;
+  save.hidden=lock;editBtn.hidden=!lock;save.textContent=ex?'تحديث التقييم':'حفظ التقييم';
+  editBtn.onclick=()=>{sels.forEach(x=>x.disabled=false);witBtns.forEach(x=>x.disabled=false);notes.disabled=false;Dt.disabled=false;todayBtn.disabled=false;editBtn.hidden=true;save.hidden=false;save.textContent='حفظ التعديلات';msg.style.color='var(--soft)';msg.textContent='وضع التعديل: ستُحدَّث بيانات نفس التقييم في نفس الصف دون إنشاء صف جديد'};
+  msg.style.color='var(--soft)';msg.textContent=ex?'يوجد تقييم محفوظ لهذا الموظف في هذه الفترة'+(ex.updated?' — آخر تحديث '+ex.updated:''):'';
+  paintTot()};
+ P.onchange=load;R.onchange=load;T.onchange=load;load();
+ host.querySelector('#svReport').onclick=()=>{
+  const rows=evals.filter(e=>e.period===P.value&&(e.report||'التقييم الأول')===R.value).slice().sort((a,b)=>b.total-a.total);
+  if(!rows.length){toast('لا توجد تقييمات محفوظة في هذه الفترة بعد',1);return}
+  const avg=rows.reduce((a,e)=>a+e.total,0)/rows.length,medal=['🥇','🥈','🥉'];
+  const rest=staff.map(x=>x.name).filter(n=>!rows.some(e=>e.staff===n));
+  const logo=location.origin+location.pathname.replace(/teacher\/.*$/,'')+'assets/img/ghars_h.png';
+  const html='<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير تقييم الخدمات المساندة — '+esc(P.value)+'</title><style>'
+   +'body{margin:0;background:#EEF3F8;color:#283370;font-family:Tahoma,Arial,sans-serif}.page{max-width:900px;margin:24px auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px rgba(40,51,112,.18)}'
+   +'.head{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;text-align:center;padding:30px 20px}.head img{height:64px;background:#fff;border-radius:14px;padding:6px 14px}.head h1{margin:14px 0 4px;font-size:30px}.head p{margin:2px 0;font-weight:700}'
+   +'.body{padding:24px 28px 30px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}.stat{background:#EEF3F8;border:2px solid #D9E2EE;border-radius:16px;text-align:center;padding:14px}.stat b{display:block;font-size:26px;color:#0AA4AD}.stat span{font-weight:700;color:#4a5488;font-size:14px}'
+   +'table{width:100%;border-collapse:collapse}td{padding:12px 10px;border-bottom:1px solid #D9E2EE;font-weight:700}.bar{background:#D9E2EE;border-radius:999px;height:12px;overflow:hidden;min-width:160px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#0AA4AD,#283370)}'
+   +'.chip{display:inline-block;background:#EEF3F8;border:1.5px dashed #B9C8DE;border-radius:999px;padding:5px 14px;margin:3px;font-weight:700;color:#4a5488}.acts{text-align:center;margin:0 auto 26px}.acts button{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;border:0;border-radius:999px;padding:12px 30px;font:inherit;font-weight:700;cursor:pointer}'
+   +'@media print{body{background:#fff}.page{box-shadow:none;margin:0}.acts{display:none}}</style></head><body><div class="page">'
+   +'<div class="head"><img src="'+logo+'" alt="غرس" onerror="this.remove()"><h1>تقرير تقييم الخدمات المساندة</h1><p>برنامج غرس الطلابية</p><p>'+esc(P.value)+' — '+esc(R.value)+'</p></div><div class="body">'
+   +'<div class="stats"><div class="stat"><b>'+AR(rows.length)+' / '+AR(staff.length)+'</b><span>موظفًا تم تقييمهم</span></div>'
+   +'<div class="stat"><b>'+AR(Math.round(avg*10)/10)+'</b><span>متوسط الدرجات من 100</span></div>'
+   +'<div class="stat"><b>'+AR(rows[0].total)+'</b><span>أعلى درجة — '+esc(rows[0].staff)+'</span></div>'
+   +'<div class="stat"><b>'+AR(Math.round(rows.length/staff.length*100))+'٪</b><span>نسبة إنجاز التقييم</span></div></div>'
+   +'<h2>🏆 ترتيب الموظفين حسب الأعلى درجات</h2><table><tbody>'
+   +rows.map((e,i)=>'<tr><td>'+(medal[i]||AR(i+1))+'</td><td>'+esc(e.staff)+'</td><td><div class="bar"><i style="width:'+e.total+'%"></i></div></td><td>'+AR(e.total)+' / 100</td></tr>').join('')
+   +'</tbody></table>'
+   +(rest.length?'<h2>لم يُقيَّموا بعد</h2>'+rest.map(n=>'<span class="chip">'+esc(n)+'</span>').join(''):'')
+   +'</div></div><div class="acts"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div></body></html>';
+  const w=window.open('','_blank');
+  if(w){w.document.write(html);w.document.close()}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='تقرير-تقييم-الخدمات-المساندة.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}};
+ save.onclick=async()=>{msg.style.color='var(--red)';
+  if(!T.value){msg.textContent='اختر الموظف أولًا';return}
+  if(sels.some(x=>x.value==='')){msg.textContent='أدخل درجة كل البنود قبل الحفظ';return}
+  save.disabled=true;msg.style.color='var(--soft)';msg.textContent='جارٍ الحفظ...';
+  try{const r=await api('svc.save',{period:P.value,report:R.value,date:Dt.value||todayStr(),staff:T.value,scores:sels.map(x=>+x.value),evidences:evidences.map(v=>(v||'').trim()),notes:notes.value.trim()});
+   const ev=r.evaluation;const i=evals.findIndex(e=>e.period===ev.period&&(e.report||'التقييم الأول')===(ev.report||'التقييم الأول')&&e.staff===ev.staff);
+   if(i>=0)evals[i]=ev;else evals.push(ev);
+   load();msg.style.color='var(--sky)';msg.textContent='✓ تم حفظ تقييم '+ev.staff+' — المجموع '+AR(ev.total)+' من 100، وانعكس في جدول البيانات';
+   toast('تم حفظ التقييم ✓');
+  }catch(e){msg.style.color='var(--red)';msg.textContent=e.msg||'تعذّر الحفظ'}
+  save.disabled=false};
+}
+
 /* ================= التحضير اليومي ================= */
 const Att=(()=>{
  const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
