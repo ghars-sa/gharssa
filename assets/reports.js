@@ -45,23 +45,19 @@
   }
 
   function showHw(r) {
-    var kids = r.kids || [];
-    if (!kids.length || !kids.some(function (k) { return k.homework; })) {
+    var hw = r.hw || null;   /* الخادم v62: hw.parent يعيد {ok:true,hw:<أحدث واجب أو null>,subjects} */
+    if (!hw) {
       box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>لم يُنشر واجب ابنك بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
     var lib = window.GharsHw ? Promise.resolve() : new Promise(function (ok, no) {
       var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=3'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
     lib.then(function () {
-      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + kids.map(function (k, i) {
-        if (!k.homework) return '<div class="rp-kid"><div class="rp-bar"><h2>' + esc(k.name) + '</h2></div><p style="text-align:center;color:#4a5488">لم يُنشر واجبه بعد 🌱</p></div>';
-        return '<div class="rp-kid"><div class="rp-bar"><h2>' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-hw="' + i + '">⬇ تحميل صورة الواجب</button></div></div>' +
-          GharsHw.cardHTML(k.homework, DIR + 'img/') + '</div>';
-      }).join('');
+      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' +
+        '<div class="rp-kid"><div class="rp-bar"><h2>واجب اليوم 📚</h2><div class="rp-dl"><button class="btn y" type="button" id="rpHwDl">⬇ تحميل صورة الواجب</button></div></div>' +
+        GharsHw.cardHTML(hw, DIR + 'img/') + '</div>';
       box.querySelector('.rp-back').onclick = home;
-      [].forEach.call(box.querySelectorAll('[data-hw]'), function (b) {
-        b.onclick = function () { GharsHw.download(kids[+b.dataset.hw].homework, DIR + 'img/'); };
-      });
+      D.getElementById('rpHwDl').onclick = function () { GharsHw.download(hw, DIR + 'img/'); };
       window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
     }).catch(function () { form('تعذّر تحميل واجب اليوم الآن، حاول لاحقًا'); });
   }
@@ -70,14 +66,14 @@
     lastCode = v;
     return fetch(API, { method: 'POST', body: JSON.stringify({ a: mode === 'tq' ? 'rep.tq' : mode === 'hw' ? 'hw.parent' : 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
       if (r.ok) return mode === 'tq' ? showTq(r) : mode === 'hw' ? showHw(r) : show(r);
-      form(r.error === 'locked' ? 'محاولات كثيرة غير صحيحة، حاول بعد ربع ساعة' : r.error === 'nomatch' ? 'الرقم غير مطابق لأي طالب مسجّل، تأكد من الرقم' : 'تعذّر عرض التقرير الآن، حاول لاحقًا');
+      form(r.error === 'locked' ? 'محاولات كثيرة غير صحيحة، حاول بعد ربع ساعة' : r.error === 'nomatch' ? 'الرقم غير مطابق لأي طالب مسجّل، تأكد من الرقم' : r.error === 'badcode' ? 'اكتب آخر ٥ أرقام من الجوال المسجّل بالضبط' : 'تعذّر عرض التقرير الآن، حاول لاحقًا');
     }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'تعذّر التحديث، حاول مرة أخرى'; } else form('تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
   function form(err) {
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>' + (mode === 'tq' ? 'تقرير قياس المستوى' : 'تقرير الحضور والغياب') + '</h2>' +
+    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>' + (mode === 'tq' ? 'تقرير قياس المستوى' : mode === 'hw' ? 'واجب اليوم 📚' : 'تقرير الحضور والغياب') + '</h2>' +
       '<p>اكتب <b>آخر ٥ أرقام</b> من رقم الجوال المسجّل لابنك في برنامج غرس.</p>' +
       '<input class="rp-code" inputmode="numeric" maxlength="5" placeholder="•••••" aria-label="آخر ٥ أرقام من الجوال">' +
-      '<button class="btn y" type="submit" style="justify-content:center">عرض التقرير</button><div class="rp-err" role="alert">' + (typeof err === 'string' ? esc(err) : '') + '</div>' +
+      '<button class="btn y" type="submit" style="justify-content:center">' + (mode === 'hw' ? 'عرض الواجب' : 'عرض التقرير') + '</button><div class="rp-err" role="alert">' + (typeof err === 'string' ? esc(err) : '') + '</div>' +
       '<p style="font-size:14px">مثال: إذا كان الرقم 0551234567 فاكتب 34567</p></form>';
     box.querySelector('.rp-back').onclick = home;
     var f = box.querySelector('form'), inp = f.querySelector('input'); inp.focus();
