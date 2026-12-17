@@ -37,45 +37,39 @@
     box.innerHTML = '<div class="rp-grid">' +
       '<a class="rp-card" href="' + esc(API) + '" target="_blank" rel="noopener"><span class="rp-ic" style="background:#FDB515">' + ICON.letters + '</span><b>تقرير إتقان الحروف</b><span>متابعة الحروف التي أتقنها ابنك مع معلمه.</span></a>' +
       '<button class="rp-card" type="button" id="rpAtt"><span class="rp-ic" style="background:#0AA4AD">' + ICON.att + '</span><b>تقرير الحضور والغياب</b><span>نسبة حضور ابنك وأيام غيابه وتأخره وحضوره عن بعد منذ التحاقه بالبرنامج.</span></button>' +
-      '<button class="rp-card" type="button" id="rpHw"><span class="rp-ic" style="background:#DE4A52">' + ICON.hw + '</span><b>واجب اليوم</b><span>واجبات أبطالنا اليوم في القرآن ونور البيان والحساب وتحفة الأطفال.</span></button>' +
+      '<button class="rp-card" type="button" id="rpHw"><span class="rp-ic" style="background:#DE4A52">' + ICON.hw + '</span><b>واجب اليوم</b><span>واجب ابنك اليوم الذي أنزله معلمه، بآخر ٥ أرقام من الجوال المسجّل.</span></button>' +
       '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير قياس المستوى</b><span>مدى تمكّن ابنك من مهارات مستواه يومًا بيوم، وكيف نساعده معًا في المدرسة والبيت.</span></button></div>';
     D.getElementById('rpAtt').onclick = function () { mode = 'att'; form(); };
-    D.getElementById('rpHw').onclick = function () { showHw(); };
+    D.getElementById('rpHw').onclick = function () { mode = 'hw'; form(); };
     D.getElementById('rpTq').onclick = function () { mode = 'tq'; form(); };
   }
 
-  function showHw() {
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><p style="text-align:center">جارٍ تحميل واجب اليوم...</p>';
-    box.querySelector('.rp-back').onclick = home;
+  function showHw(r) {
+    var kids = r.kids || [];
+    if (!kids.length || !kids.some(function (k) { return k.homework; })) {
+      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>لم يُنشر واجب ابنك بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
+      box.querySelector('.rp-back').onclick = home; return;
+    }
     var lib = window.GharsHw ? Promise.resolve() : new Promise(function (ok, no) {
-      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=2'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
-    Promise.all([lib, fetch(API, { method: 'POST', body: JSON.stringify({ a: 'hw.public' }) }).then(function (r) { return r.json(); })])
-      .then(function (rs) {
-        var items = (rs[1] && rs[1].items) || [];
-        var stages = GharsHw.STAGES.map(function (s) { return s[0]; });
-        var latest = {};
-        items.forEach(function (it) { if (!latest[it.stage] || it.date > latest[it.stage].date) latest[it.stage] = it; });
-        var avail = stages.filter(function (st) { return latest[st]; });
-        if (!avail.length) { box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>لم يُنشر واجب اليوم بعد، عودوا لاحقًا يا أبطال 🌱</p></div>'; box.querySelector('.rp-back').onclick = home; return; }
-        box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' +
-          '<div style="text-align:center;margin-bottom:16px"><label style="font-weight:700">المرحلة <select id="rpHwStage" style="font:inherit;border:2px solid #D9E2EE;border-radius:12px;padding:8px 12px">' +
-          avail.map(function (st) { return '<option>' + esc(st) + '</option>'; }).join('') + '</select></label></div><div id="rpHwCard"></div>' +
-          '<div style="text-align:center;margin-top:16px"><button class="btn y" type="button" id="rpHwDl">⬇ تحميل صورة الواجب</button></div>';
-        box.querySelector('.rp-back').onclick = home;
-        var sel = D.getElementById('rpHwStage');
-        var draw = function () { D.getElementById('rpHwCard').innerHTML = GharsHw.cardHTML(latest[sel.value], DIR + 'img/'); };
-        sel.onchange = draw; draw();
-        D.getElementById('rpHwDl').onclick = function () { GharsHw.download(latest[sel.value], DIR + 'img/'); };
-      }).catch(function () {
-        box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>تعذّر تحميل واجب اليوم الآن، حاولوا لاحقًا.</p></div>';
-        box.querySelector('.rp-back').onclick = home;
+      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=3'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
+    lib.then(function () {
+      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + kids.map(function (k, i) {
+        if (!k.homework) return '<div class="rp-kid"><div class="rp-bar"><h2>' + esc(k.name) + '</h2></div><p style="text-align:center;color:#4a5488">لم يُنشر واجبه بعد 🌱</p></div>';
+        return '<div class="rp-kid"><div class="rp-bar"><h2>' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-hw="' + i + '">⬇ تحميل صورة الواجب</button></div></div>' +
+          GharsHw.cardHTML(k.homework, DIR + 'img/') + '</div>';
+      }).join('');
+      box.querySelector('.rp-back').onclick = home;
+      [].forEach.call(box.querySelectorAll('[data-hw]'), function (b) {
+        b.onclick = function () { GharsHw.download(kids[+b.dataset.hw].homework, DIR + 'img/'); };
       });
+      window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
+    }).catch(function () { form('تعذّر تحميل واجب اليوم الآن، حاول لاحقًا'); });
   }
   var lastCode = '', mode = 'att';
   function load(v, btn) {
     lastCode = v;
-    return fetch(API, { method: 'POST', body: JSON.stringify({ a: mode === 'tq' ? 'rep.tq' : 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
-      if (r.ok) return mode === 'tq' ? showTq(r) : show(r);
+    return fetch(API, { method: 'POST', body: JSON.stringify({ a: mode === 'tq' ? 'rep.tq' : mode === 'hw' ? 'hw.parent' : 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.ok) return mode === 'tq' ? showTq(r) : mode === 'hw' ? showHw(r) : show(r);
       form(r.error === 'locked' ? 'محاولات كثيرة غير صحيحة، حاول بعد ربع ساعة' : r.error === 'nomatch' ? 'الرقم غير مطابق لأي طالب مسجّل، تأكد من الرقم' : 'تعذّر عرض التقرير الآن، حاول لاحقًا');
     }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'تعذّر التحديث، حاول مرة أخرى'; } else form('تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
