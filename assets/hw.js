@@ -75,8 +75,10 @@ function dayLabel(date){if(!date)return'';var d=new Date(date+'T12:00:00');
   return DAYS[d.getDay()]+' '+s+' هـ'}catch(e){return DAYS[d.getDay()]+' '+date}}
 function css(){if(document.getElementById('hwCss'))return;var s=document.createElement('style');s.id='hwCss';
  s.textContent='.hwcard{max-width:640px;margin:0 auto;background:linear-gradient(180deg,#EEF3F8,#fff 30%);border:3px solid #D9E2EE;border-radius:32px;padding:22px 18px;color:#283370;font-family:Ruqiaround,Tahoma,sans-serif;position:relative;overflow:hidden}'
- +'.hwcard:after{content:"⭐";position:absolute;top:10px;inset-inline-end:16px;font-size:20px;opacity:.6}'
- +'.hwhead{text-align:center;margin-bottom:16px}.hwhead img{height:52px}.hwhead h2{margin:4px 0 0;font-size:34px}'
+ +'.hwcard:after{content:"⭐";position:absolute;top:10px;inset-inline-start:16px;font-size:20px;opacity:.6}'
+ +'.hwbrand{position:absolute;top:14px;left:16px;display:flex;align-items:center;gap:8px;direction:ltr}'
+ +'.hwbrand img{height:34px}.hwbrand span{font-size:15px;font-weight:700;color:#283370;white-space:nowrap}'
+ +'.hwhead{text-align:center;margin-bottom:16px;padding-top:30px}.hwhead h2{margin:4px 0 0;font-size:34px}'
  +'.hwhead .hwday{display:inline-block;background:#283370;color:#fff;border-radius:999px;padding:3px 18px;font-weight:700;margin-top:6px}'
  +'.hwhead .hwstage{display:inline-block;background:#FDB515;border-radius:999px;padding:3px 18px;font-weight:700;margin-top:6px;margin-inline-start:6px}'
  +'.hwsub{display:flex;gap:14px;background:#fff;border:2px solid #D9E2EE;border-radius:22px;padding:14px;margin-bottom:12px;align-items:flex-start}'
@@ -94,8 +96,8 @@ function cardHTML(d,logoBase){css();d=d||{};
   var sur=s[0]==='quran'?surahOf(d):null;
   var extra=sur?'<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — استمع يا بطل:</p><audio class="hwaudio" controls preload="none" src="'+esc(sur[1])+'"></audio>':'';
   return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div style="flex:1"><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc(d[s[0]]||'—')+'</p>'+extra+'</div></div>'}).join('');
- return '<div class="hwcard"><div class="hwhead">'+(logoBase?'<img src="'+logoBase+'ghars_h.png" alt="غرس" onerror="this.remove()">':'')
-  +'<h2>واجبات الأبطال 🏆</h2><div><span class="hwday">'+esc(dayLabel(d.date))+'</span><span class="hwstage">مرحلة '+esc(d.stage||'')+'</span></div></div>'
+ return '<div class="hwcard"><div class="hwbrand">'+(logoBase?'<img src="'+logoBase+'ghars_h.png" alt="غرس" onerror="this.remove()">':'')
+  +'<span>غرس GHARS</span></div><div class="hwhead"><h2>واجبات الأبطال 🏆</h2><div><span class="hwday">'+esc(dayLabel(d.date))+'</span><span class="hwstage">مرحلة '+esc(d.stage||'')+'</span></div></div>'
   +subs+'<div class="hwmic">🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</div>'
   +'<div class="hwfoot">🌱 غراس اليوم.. ثمار الغد'+(d.teacher?' — '+esc(d.teacher):'')+'</div></div>'}
 /* صورة قابلة للتنزيل 1080×1350 بهوية غرس */
@@ -111,10 +113,15 @@ async function download(d,logoBase){
  x.fillStyle='#EEF3F8';round(x,36,36,W-72,H-72,48);x.fill();
  x.textAlign='center';x.fillStyle='#283370';
  var logo=logoBase?await loadImg(logoBase+'ghars_h.png'):null;
- if(logo){var lw=260,lh=lw*logo.height/logo.width;x.drawImage(logo,(W-lw)/2,50,lw,lh)}
- x.font='700 76px Ruqiaround,Tahoma';x.fillText('واجبات الأبطال 🏆',W/2,logo?238:170);
+ /* الشعار أعلى اليسار بحجم أصغر، و«غرس GHARS» بجواره يمينه بحجم صغير */
+ var lw=150,lh=logo?lw*logo.height/logo.width:60;
+ if(logo)x.drawImage(logo,70,55,lw,lh);
+ x.textAlign='left';x.textBaseline='middle';x.font='700 32px Ruqiaround,Tahoma';x.fillStyle='#283370';
+ x.fillText('غرس GHARS',70+(logo?lw+16:0),55+lh/2);
+ x.textAlign='center';x.textBaseline='alphabetic';
+ x.font='700 76px Ruqiaround,Tahoma';x.fillText('واجبات الأبطال 🏆',W/2,218);
  x.font='700 40px Ruqiaround,Tahoma';x.fillStyle='#0AA4AD';
- x.fillText(dayLabel(d.date)+' — مرحلة '+(d.stage||''),W/2,logo?296:235);
+ x.fillText(dayLabel(d.date)+' — مرحلة '+(d.stage||''),W/2,282);
  var cov=await loadImg(cover(d.stage,logoBase))||await loadImg(cover(d.stage));
  var y=336;
  for(var i=0;i<SUBJECTS.length;i++){var s=SUBJECTS[i];
