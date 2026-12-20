@@ -104,12 +104,13 @@ var setProgress=function(box,frac){if(!box)return;frac=Math.max(0,Math.min(1,fra
  var bar=box.querySelector('.hwprog i');if(bar)bar.style.width=(frac*100)+'%';
  var knob=box.querySelector('.hwknob');if(knob)knob.style.left=(frac*100)+'%'};
 var playLabel=function(txt,icon){return '<span class="hwplayic">'+icon+'</span><span>'+txt+'</span>'};
-var stopRange=function(p){if(!p)return;p.audio.pause();p.btn.innerHTML=playLabel(p.btn.getAttribute('data-label').replace(/^▶\s*/,''),'▶');setProgress(p.box,0)};
+var stopRange=function(p){if(!p)return;p.gen=(p.gen||0)+1;p.audio.pause();p.btn.innerHTML=playLabel(p.btn.getAttribute('data-label').replace(/^▶\s*/,''),'▶');setProgress(p.box,0)};
 var playRange=function(btn,startAyah,startOffset){var num=+btn.getAttribute('data-num'),f=+btn.getAttribute('data-from'),t=+btn.getAttribute('data-to');
  if(rangePlayer&&rangePlayer.btn===btn&&startAyah==null){stopRange(rangePlayer);rangePlayer=null;return}
  if(rangePlayer){stopRange(rangePlayer);rangePlayer=null}
- var box=rangeBox(btn),cur=startAyah||f,audio=new Audio(ayahUrl(num,cur));
- var p={btn:btn,audio:audio,box:box,num:num,f:f,t:t,cur:cur,repeat:!!(box&&box.getAttribute('data-repeat')==='1')};
+ var box=rangeBox(btn),cur=startAyah||f,audio=new Audio();
+ audio.preload='auto';
+ var p={btn:btn,audio:audio,box:box,num:num,f:f,t:t,cur:cur,gen:0,repeat:!!(box&&box.getAttribute('data-repeat')==='1')};
  rangePlayer=p;
  var label=function(){btn.innerHTML=playLabel('إيقاف — الآية '+cur+' من '+t+(p.repeat?' 🔁':''),'⏸')};
  p.label=label;label();
@@ -118,12 +119,22 @@ var playRange=function(btn,startAyah,startOffset){var num=+btn.getAttribute('dat
  audio.onerror=function(){if(rangePlayer===p)rangePlayer=null;btn.innerHTML=playLabel(btn.getAttribute('data-label').replace(/^▶\s*/,''),'▶')};
  /* كل آية تبدأ من أولها: إزاحة السحب تُطبَّق مرة واحدة على آية البدء فقط،
     ولا تبقى مستمعة loadedmetadata لتزيح الآيات التالية من منتصفها */
- var playAyah=function(offset){label();
-  audio.onloadedmetadata=function(){audio.onloadedmetadata=null;
-   try{audio.currentTime=offset?offset*(audio.duration||0):0}catch(e){}
-   audio.play().catch(function(){})};
+ /* سحب/تشغيل نظيف: إيقاف مؤقت، تحميل آية الهدف، ضبط الموضع مرة واحدة بعد canplay ثم تشغيل.
+    رمز جيل يلغي أي حدث قديم من سحب سابق فلا تتراكم الإزاحات ولا تبدأ آية من نصفها */
+ var playAyah=function(offset){label();p.cur=cur;
+  var gen=++p.gen;audio.pause();
+  var done=false;
+  var apply=function(){audio.removeEventListener('canplay',apply);
+   audio.removeEventListener('loadedmetadata',apply);
+   if(done||gen!==p.gen)return;done=true;
+   try{audio.currentTime=offset?Math.min(offset,0.999)*(audio.duration||0):0}catch(e){}
+   var pr=audio.play();if(pr&&pr.catch)pr.catch(function(){})};
+  audio.addEventListener('canplay',apply);
+  audio.addEventListener('loadedmetadata',apply);
   audio.src=ayahUrl(num,cur);audio.load();
+  if(audio.readyState>=3)apply();
   if(cur<t){var nx=new Audio();nx.preload='auto';nx.src=ayahUrl(num,cur+1)}};
+ p.seek=function(target,offset){cur=target;playAyah(offset)};
  audio.onended=function(){cur++;p.cur=cur;
   if(cur>t){if(p.repeat){cur=f;p.cur=cur}else{rangePlayer=null;setProgress(box,1);btn.innerHTML=playLabel('إعادة استماع الآيات '+f+' - '+t,'↻');return}}
   playAyah(0)};
@@ -143,12 +154,13 @@ var fracOf=function(bar,ev){var r=bar.getBoundingClientRect();
 var seekToFrac=function(box,frac){var play=box.querySelector('.hwplay');if(!play)return;
  var f=+play.getAttribute('data-from'),t=+play.getAttribute('data-to'),n=t-f+1;
  var pos=frac*n,target=f+Math.min(n-1,Math.floor(pos)),offset=pos-Math.floor(pos);
- playRange(play,target,offset)};
+ if(rangePlayer&&rangePlayer.box===box&&rangePlayer.seek){rangePlayer.seek(target,offset)}
+ else playRange(play,target,offset)};
 var seekRange=function(bar,ev){var box=rangeBox(bar);if(box)seekToFrac(box,fracOf(bar,ev))};
 var dragRange=function(bar,ev){var box=rangeBox(bar);if(!box)return;
  ev.preventDefault();
  var wasPlaying=!!(rangePlayer&&rangePlayer.box===box);
- if(rangePlayer&&rangePlayer.box===box)rangePlayer.dragging=true;
+ if(rangePlayer&&rangePlayer.box===box){rangePlayer.dragging=true;rangePlayer.audio.pause()}
  var move=function(e){setProgress(box,fracOf(bar,e))};
  move(ev);
  try{bar.setPointerCapture(ev.pointerId)}catch(e){}
