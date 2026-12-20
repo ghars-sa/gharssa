@@ -91,18 +91,41 @@ var ayahUrl=function(num,ayah){var p=function(n){return ('00'+n).slice(-3)};
 /* تشغيل الآيات المحددة فقط: ملف صوت لكل آية يُشغَّل متسلسلًا، فيُقتطع المقطع عند حدود الآيات حرفيًا
    (تسجيل السورة التعليمي يكرر الآيات فلا تصلح حدوده الزمنية للاقتطاع الدقيق) */
 var rangePlayer=null;
+var rangeBox=function(el){while(el&&!(el.className&&(' '+el.className+' ').indexOf(' hwrange ')>=0))el=el.parentNode;return el};
+var setProgress=function(box,frac){if(!box)return;var bar=box.querySelector('.hwprog i');if(bar)bar.style.width=Math.max(0,Math.min(100,frac*100))+'%'};
+var stopRange=function(p){if(!p)return;p.audio.pause();p.btn.textContent=p.btn.getAttribute('data-label');setProgress(p.box,0)};
 var playRange=function(btn){var num=+btn.getAttribute('data-num'),f=+btn.getAttribute('data-from'),t=+btn.getAttribute('data-to');
- if(rangePlayer&&rangePlayer.btn===btn){rangePlayer.audio.pause();rangePlayer=null;btn.textContent=btn.getAttribute('data-label');return}
- if(rangePlayer){rangePlayer.audio.pause();rangePlayer.btn.textContent=rangePlayer.btn.getAttribute('data-label');rangePlayer=null}
- var cur=f,audio=new Audio(ayahUrl(num,cur));
- rangePlayer={btn:btn,audio:audio};
- btn.textContent='⏸ إيقاف — الآية '+cur+' من '+t;
+ if(rangePlayer&&rangePlayer.btn===btn){stopRange(rangePlayer);rangePlayer=null;return}
+ if(rangePlayer){stopRange(rangePlayer);rangePlayer=null}
+ var box=rangeBox(btn),cur=f,audio=new Audio(ayahUrl(num,cur));
+ var p={btn:btn,audio:audio,box:box,repeat:!!(box&&box.getAttribute('data-repeat')==='1')};
+ rangePlayer=p;
+ var label=function(){btn.textContent='⏸ إيقاف — الآية '+cur+' من '+t+(p.repeat?' 🔁':'')};
+ label();setProgress(box,0);
+ audio.ontimeupdate=function(){var d=audio.duration||0;setProgress(box,((cur-f)+(d?audio.currentTime/d:0))/(t-f+1))};
  audio.onended=function(){cur++;
-  if(cur>t){rangePlayer=null;btn.textContent='↻ إعادة استماع الآيات '+f+' - '+t;return}
-  btn.textContent='⏸ إيقاف — الآية '+cur+' من '+t;
-  audio.src=ayahUrl(num,cur);audio.play().catch(function(){})};
- audio.onerror=function(){rangePlayer=null;btn.textContent=btn.getAttribute('data-label')};
- audio.play().catch(function(){rangePlayer=null;btn.textContent=btn.getAttribute('data-label')})};
+  if(cur>t){if(p.repeat){cur=f}else{rangePlayer=null;setProgress(box,1);btn.textContent='↻ إعادة استماع الآيات '+f+' - '+t;return}}
+  label();audio.src=ayahUrl(num,cur);audio.play().catch(function(){})};
+ audio.onerror=function(){if(rangePlayer===p)rangePlayer=null;btn.textContent=btn.getAttribute('data-label')};
+ audio.play().catch(function(){if(rangePlayer===p)rangePlayer=null;btn.textContent=btn.getAttribute('data-label')})};
+/* زر التكرار: عند تفعيله يتكرر مقطع الآيات إلى ما لا نهاية حتى يوقفه المستخدم */
+var toggleRepeat=function(btn){var box=rangeBox(btn);if(!box)return;
+ var on=box.getAttribute('data-repeat')!=='1';
+ box.setAttribute('data-repeat',on?'1':'0');
+ btn.className='hwrepeat'+(on?' on':'');
+ btn.textContent=on?'🔁 التكرار مفعّل':'🔁 تكرار';
+ btn.setAttribute('aria-pressed',on?'true':'false');
+ if(rangePlayer&&rangePlayer.box===box){rangePlayer.repeat=on;
+  var b=rangePlayer.btn;if(b.textContent.indexOf('إيقاف')>=0)b.textContent=b.textContent.replace(/\s*🔁$/,'')+(on?' 🔁':'')}};
+/* النقر على شريط الاستماع ينقل لآية بحسب موضع النقر في النطاق */
+var seekRange=function(bar,ev){var box=rangeBox(bar);if(!box)return;
+ var play=box.querySelector('.hwplay');if(!play)return;
+ var r=bar.getBoundingClientRect(),frac=r.width?1-(ev.clientX-r.left)/r.width:0;
+ frac=Math.max(0,Math.min(0.999,frac));
+ var f=+play.getAttribute('data-from'),t=+play.getAttribute('data-to');
+ var target=f+Math.floor(frac*(t-f+1));
+ if(rangePlayer&&rangePlayer.btn===play){stopRange(rangePlayer);rangePlayer=null}
+ play.setAttribute('data-from',target);playRange(play);play.setAttribute('data-from',f)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function dayLabel(date){if(!date)return'';var d=new Date(date+'T12:00:00');
@@ -123,6 +146,11 @@ function css(){if(document.getElementById('hwCss'))return;var s=document.createE
  +'.hwaudio{width:100%;max-width:420px;margin-top:8px;height:40px}'
  +'.hwsurah{font-weight:700;color:#0AA4AD}'
  +'.hwplay{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;border:0;border-radius:999px;padding:10px 22px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;margin-top:8px}'
+ +'.hwrange{display:flex;flex-wrap:wrap;align-items:center;gap:8px}'
+ +'.hwrepeat{background:#fff;color:#283370;border:2px solid #D9E2EE;border-radius:999px;padding:8px 18px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;margin-top:8px}'
+ +'.hwrepeat.on{background:#FDB515;border-color:#FDB515;color:#283370}'
+ +'.hwprog{flex:1 1 100%;height:10px;background:#D9E2EE;border-radius:999px;overflow:hidden;cursor:pointer;margin-top:4px;direction:ltr}'
+ +'.hwprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0AA4AD,#283370);border-radius:999px;transition:width .25s linear}'
  +'.hwfoot{text-align:center;color:#4a5488;font-weight:700;margin-top:12px}';
  document.head.appendChild(s)}
 function cardHTML(d,logoBase){css();d=d||{};
@@ -134,7 +162,9 @@ function cardHTML(d,logoBase){css();d=d||{};
   if(sur&&rng&&!(rng.from===1&&rng.total&&rng.to>=rng.total)){
    var lbl='▶ استمع للآيات '+rng.from+' - '+rng.to+' فقط يا بطل';
    extra='<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — الآيات '+rng.from+' إلى '+rng.to+' فقط:</p>'
-    +'<button type="button" class="hwplay" data-num="'+surahNum(sur)+'" data-from="'+rng.from+'" data-to="'+rng.to+'" data-label="'+lbl+'" onclick="GharsHw.playRange(this)">'+lbl+'</button>'}
+    +'<div class="hwrange" data-repeat="0"><button type="button" class="hwplay" data-num="'+surahNum(sur)+'" data-from="'+rng.from+'" data-to="'+rng.to+'" data-label="'+lbl+'" onclick="GharsHw.playRange(this)">'+lbl+'</button>'
+    +'<button type="button" class="hwrepeat" aria-pressed="false" onclick="GharsHw.toggleRepeat(this)">🔁 تكرار</button>'
+    +'<div class="hwprog" title="شريط الاستماع" onclick="GharsHw.seekRange(this,event)"><i></i></div></div>'}
   else if(sur)extra='<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — استمع يا بطل:</p><audio class="hwaudio" controls preload="none" src="'+esc(sur[1])+'"></audio>';
   return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div style="flex:1"><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc(d[s[0]]||'—')+'</p>'+extra+'</div></div>'}).join('');
  return '<div class="hwcard"><div class="hwbrand"><img src="'+LOGO+'" alt="غراس Gheras"></div><div class="hwbrand2"><img src="'+LOGO2+'" alt="غرس Ghars"></div><div class="hwhead"><h2>واجبات الأبطال 🏆</h2><div><span class="hwday">'+esc(dayLabel(d.date))+'</span><span class="hwstage">مرحلة '+esc(d.stage||'')+'</span></div></div>'
@@ -183,5 +213,5 @@ async function download(d,logoBase){
  var a=document.createElement('a');a.download='واجب-اليوم-'+(d.date||'')+'-'+(d.stage||'')+'.png';
  a.href=c.toDataURL('image/png');a.click()}
 function round(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
-window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,ayahCount:ayahCount,ayahRange:ayahRange,ayahUrl:ayahUrl,playRange:playRange,cover:cover,cardHTML:cardHTML,download:download,dayLabel:dayLabel};
+window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,ayahCount:ayahCount,ayahRange:ayahRange,ayahUrl:ayahUrl,playRange:playRange,toggleRepeat:toggleRepeat,seekRange:seekRange,cover:cover,cardHTML:cardHTML,download:download,dayLabel:dayLabel};
 })();
