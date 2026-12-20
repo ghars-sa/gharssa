@@ -71,7 +71,8 @@ var surahAudio=function(name){var x=findSurah(name);return x?x[1]:''};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function dayLabel(date){if(!date)return'';var d=new Date(date+'T12:00:00');
- try{return DAYS[d.getDay()]+' '+d.toLocaleDateString('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'})+'هـ'}catch(e){return DAYS[d.getDay()]+' '+date}}
+ try{var s=d.toLocaleDateString('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).replace(/\s*(هـ\s*)+$/,'');
+  return DAYS[d.getDay()]+' '+s+' هـ'}catch(e){return DAYS[d.getDay()]+' '+date}}
 function css(){if(document.getElementById('hwCss'))return;var s=document.createElement('style');s.id='hwCss';
  s.textContent='.hwcard{max-width:640px;margin:0 auto;background:linear-gradient(180deg,#EEF3F8,#fff 30%);border:3px solid #D9E2EE;border-radius:32px;padding:22px 18px;color:#283370;font-family:Ruqiaround,Tahoma,sans-serif;position:relative;overflow:hidden}'
  +'.hwcard:after{content:"⭐";position:absolute;top:10px;inset-inline-end:16px;font-size:20px;opacity:.6}'
