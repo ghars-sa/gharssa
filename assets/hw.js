@@ -57,14 +57,23 @@ var SUBJECTS=[
    drive.google.com/thumbnail الذي يعيد التوجيه بلا CORS فيفشل في Canvas */
 var cover=function(stage){var s=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
  return 'https://lh3.googleusercontent.com/d/'+s[1]+'=w400'};
-var surahAudio=function(name){var x=SURAHS.filter(function(y){return y[0]===name})[0];return x?x[1]:''};
+var normAr=function(s){return String(s==null?'':s).replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+ .replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()};
+var findSurah=function(text){var t=' '+normAr(text)+' ';if(t.trim().length<2)return null;
+ var best=null;SURAHS.forEach(function(y){var n=normAr(y[0]);
+  if(t.indexOf(' سوره '+n+' ')>=0||t.indexOf(' سوره '+n+'-')>=0||t.indexOf(' سوره '+n+':')>=0){if(!best||n.length>normAr(best[0]).length)best=y}});
+ if(best)return best;
+ SURAHS.forEach(function(y){var n=normAr(y[0]);
+  if(t.indexOf(' '+n+' ')>=0||t.indexOf(' '+n+'-')>=0){if(!best||n.length>normAr(best[0]).length)best=y}});
+ return best};
+var surahOf=function(d){d=d||{};return findSurah(d.surah)||findSurah(d.quran)};
+var surahAudio=function(name){var x=findSurah(name);return x?x[1]:''};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function dayLabel(date){if(!date)return'';var d=new Date(date+'T12:00:00');
  try{return DAYS[d.getDay()]+' '+d.toLocaleDateString('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'})+'هـ'}catch(e){return DAYS[d.getDay()]+' '+date}}
 function css(){if(document.getElementById('hwCss'))return;var s=document.createElement('style');s.id='hwCss';
  s.textContent='.hwcard{max-width:640px;margin:0 auto;background:linear-gradient(180deg,#EEF3F8,#fff 30%);border:3px solid #D9E2EE;border-radius:32px;padding:22px 18px;color:#283370;font-family:Ruqiaround,Tahoma,sans-serif;position:relative;overflow:hidden}'
- +'.hwcard:before{content:"🌱";position:absolute;top:8px;inset-inline-start:14px;font-size:26px;opacity:.5}'
  +'.hwcard:after{content:"⭐";position:absolute;top:10px;inset-inline-end:16px;font-size:20px;opacity:.6}'
  +'.hwhead{text-align:center;margin-bottom:16px}.hwhead img{height:52px}.hwhead h2{margin:4px 0 0;font-size:34px}'
  +'.hwhead .hwday{display:inline-block;background:#283370;color:#fff;border-radius:999px;padding:3px 18px;font-weight:700;margin-top:6px}'
@@ -81,7 +90,8 @@ function css(){if(document.getElementById('hwCss'))return;var s=document.createE
 function cardHTML(d,logoBase){css();d=d||{};
  var subs=SUBJECTS.map(function(s){
   var ic=s[0]==='noor'?'<img src="'+cover(d.stage,logoBase)+'" alt="غلاف كتاب نور البيان — '+esc(d.stage||'')+'" onerror="this.outerHTML=\'📘\'">':s[2];
-  var extra=(s[0]==='quran'&&d.surah)?'<p class="hwsurah">🎧 سورة '+esc(d.surah)+' — استمع يا بطل:</p><audio class="hwaudio" controls preload="none" src="'+esc(surahAudio(d.surah))+'"></audio>':'';
+  var sur=s[0]==='quran'?surahOf(d):null;
+  var extra=sur?'<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — استمع يا بطل:</p><audio class="hwaudio" controls preload="none" src="'+esc(sur[1])+'"></audio>':'';
   return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div style="flex:1"><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc(d[s[0]]||'—')+'</p>'+extra+'</div></div>'}).join('');
  return '<div class="hwcard"><div class="hwhead">'+(logoBase?'<img src="'+logoBase+'ghars_h.png" alt="غرس" onerror="this.remove()">':'')
   +'<h2>واجبات الأبطال 🏆</h2><div><span class="hwday">'+esc(dayLabel(d.date))+'</span><span class="hwstage">مرحلة '+esc(d.stage||'')+'</span></div></div>'
