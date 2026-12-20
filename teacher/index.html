@@ -204,7 +204,7 @@ details.tqdd[open] summary::after{content:" ▴"}
 <main class="wrap" id="app"></main>
 <div class="toast" id="toast"></div>
 <script src="../assets/report.js"></script>
-<script src="../assets/hw.js?v=22"></script>
+<script src="../assets/hw.js?v=23"></script>
 <script>
 const LIVE='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
 const qp=new URLSearchParams(location.search);const API_URL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&qp.get('api')?qp.get('api'):LIVE;
@@ -905,7 +905,7 @@ async function openHw(host){
  const data=()=>({date:D.value||today(),stage:S.value,teacher:ME?ME.name:'',
   quran:host.querySelector('#hw_quran').value.trim(),surah:host.querySelector('#hwSurah').value,ayahFrom:host.querySelector('#hwAyahFrom').value,ayahTo:host.querySelector('#hwAyahTo').value,noor:host.querySelector('#hw_noor').value.trim(),noorPages:host.querySelector('#hwNoorPage').value.trim(),showBook:host.querySelector('#hwShowBook').checked?1:0,
   math:host.querySelector('#hw_math').value.trim(),tuhfa:host.querySelector('#hw_tuhfa').value.trim(),tuhfaFrom:host.querySelector('#hwTuhfaFrom').value,tuhfaTo:host.querySelector('#hwTuhfaTo').value,showMic:host.querySelector('#hwShowMic').checked?1:0});
- const prev=()=>{host.querySelector('#hwPrev').innerHTML='<h3 style="text-align:center">معاينة صورة الواجب</h3>'+GharsHw.cardHTML(data(),'../assets/img/')};
+ const prev=()=>{host.querySelector('#hwPrev').innerHTML='<h3 style="text-align:center">معاينة صورة الواجب</h3>'+GharsHw.cardHTML(data(),'../assets/img/');host.querySelectorAll('.hwbook:not([data-done])').forEach(GharsHw.renderBookPages)};
  const load=()=>{C.src=GharsHw.cover(S.value,'../assets/img/');
   const ex=saved.find(x=>x.date===D.value&&x.stage===S.value);
   GharsHw.SUBJECTS.forEach(s=>host.querySelector('#hw_'+s[0]).value=ex?ex[s[0]]||'':'');host.querySelector('#hwSurah').value=ex?ex.surah||'':'';host.querySelector('#hwAyahFrom').value=ex?ex.ayahFrom||'':'';host.querySelector('#hwAyahTo').value=ex?ex.ayahTo||'':'';host.querySelector('#hwNoorPage').value=ex?ex.noorPages||ex.noorPage||'':'';host.querySelector('#hwShowBook').checked=ex?!(ex.showBook===0||ex.showBook==='0'||ex.showBook===false):true;host.querySelector('#hwTuhfaFrom').value=ex?ex.tuhfaFrom||'':'';host.querySelector('#hwTuhfaTo').value=ex?ex.tuhfaTo||'':'';host.querySelector('#hwShowMic').checked=ex?!(ex.showMic===0||ex.showMic==='0'||ex.showMic===false):true;ayahMax();prev()};
@@ -919,6 +919,8 @@ async function openHw(host){
  ['#hwAyahFrom','#hwAyahTo','#hwNoorPage','#hwTuhfaFrom','#hwTuhfaTo'].forEach(id=>host.querySelector(id).oninput=prev);
  host.querySelector('#hwShowMic').onchange=prev;host.querySelector('#hwShowBook').onchange=prev;
  host.querySelector('#hwSend').onclick=async e=>{const d=data();
+  if(d.tuhfaFrom&&d.tuhfaTo&&!/\d+\s*(?:-|–|إلى)\s*\d+/.test(d.tuhfa))d.tuhfa=(d.tuhfa?d.tuhfa+' — ':'')+'الأبيات '+d.tuhfaFrom+' إلى '+d.tuhfaTo;
+  if(d.noorPages&&!/صفحة|صفحات/.test(d.noor))d.noor=(d.noor?d.noor+' — ':'')+'صفحة '+d.noorPages;
   if(!d.quran&&!d.surah&&!d.noor&&!d.noorPages&&!d.math&&!d.tuhfa&&!d.tuhfaFrom){toast('اكتب واجب مادة واحدة على الأقل',1);return}
   e.target.disabled=true;
   try{const r=await api('hw.save',d);saved=r.items||saved;toast('تم إرسال واجب اليوم ✓ يظهر الآن في تقارير الموقع')}

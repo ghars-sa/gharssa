@@ -51,11 +51,12 @@
       box.querySelector('.rp-back').onclick = home; return;
     }
     var lib = new Promise(function (ok, no) {
-      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=22'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
+      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=23'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
     lib.then(function () {
       box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' +
         '<div class="rp-kid"><div class="rp-bar"><h2>واجب اليوم 📚</h2><div class="rp-dl"><button class="btn y" type="button" id="rpHwDl">⬇ تحميل صورة الواجب</button></div></div>' +
         GharsHw.cardHTML(hw, DIR + 'img/') + '</div>';
+      box.querySelectorAll('.hwbook:not([data-done])').forEach(GharsHw.renderBookPages);
       box.querySelector('.rp-back').onclick = home;
       D.getElementById('rpHwDl').onclick = function () { GharsHw.download(hw, DIR + 'img/'); };
       window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
