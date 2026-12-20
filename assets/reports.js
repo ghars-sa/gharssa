@@ -50,8 +50,8 @@
       box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>لم يُنشر واجب ابنك بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
-    var lib = window.GharsHw ? Promise.resolve() : new Promise(function (ok, no) {
-      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=19'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
+    var lib = new Promise(function (ok, no) {
+      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=20'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
     lib.then(function () {
       box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' +
         '<div class="rp-kid"><div class="rp-bar"><h2>واجب اليوم 📚</h2><div class="rp-dl"><button class="btn y" type="button" id="rpHwDl">⬇ تحميل صورة الواجب</button></div></div>' +
