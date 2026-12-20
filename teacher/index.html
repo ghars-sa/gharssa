@@ -183,6 +183,9 @@ td.sc{font-weight:700;white-space:nowrap;padding:0 10px}
 .tqmaster button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 .tqmaster button.ok[aria-pressed=true]{background:var(--sky);border-color:var(--sky)}
 details.tqdd{border:2px solid var(--line);border-radius:14px;background:#F4F9FB}
+.tqf.miss details.tqdd{border-color:var(--red);box-shadow:0 0 0 3px rgba(222,74,82,.25)}
+.tqf.miss summary{color:var(--red)}
+.tqmiss{color:var(--red);font-weight:800;margin:8px 0}
 details.tqdd summary{cursor:pointer;padding:14px 16px;font-weight:800;font-size:19px;color:var(--navy);list-style:none}
 details.tqdd summary::-webkit-details-marker{display:none}
 details.tqdd summary::after{content:" ▾";color:var(--sky)}
@@ -798,7 +801,7 @@ const Tq=(()=>{
      <div class="tqres"></div>
     </div>
     <label class="tqnotes">ملاحظات<textarea data-f="notes" rows="2" maxlength="500">${esc(s.notes)}</textarea></label>
-    <div class="tqacts"><button class="btn g" data-clr>مسح بيانات الطالب</button>${j<draft.length-1?'<button class="btn" data-nx>الطالب التالي ←</button>':''}</div>
+    <p class="tqmiss" data-missmsg hidden></p><div class="tqacts"><button class="btn g" data-clr>مسح بيانات الطالب</button>${j<draft.length-1?'<button class="btn" data-nx>الطالب التالي ←</button>':''}</div>
    </div>`;
    const body=row.querySelector('.tqbody'),nb=row.querySelector('.tqname');
    const paintRes=()=>{const r=res(s),box=row.querySelector('.tqres');
@@ -807,7 +810,7 @@ const Tq=(()=>{
    const bindMulti=box=>{const f=box.dataset.m,oth=box.querySelector('.tqother');
     const sync=()=>{const sel=[...box.querySelectorAll('.tqop')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent);oth.hidden=sel.indexOf(OTH)<0;s[f]=pack({sel,other:oth.hidden?'':oth.value});
     if(f==='remedyS'||f==='remedyH'){const a=parse(s.remedyS).sel.map(x=>'المدرسة: '+x),b=parse(s.remedyH).sel.map(x=>'البيت: '+x);s.remedy=a.concat(b).join('\n')}
-    const sm=box.querySelector('.tqsum');if(sm)sm.textContent=sel.length?' — اخترت '+AR(sel.length):'';
+    const sm=box.querySelector('.tqsum');if(sm)sm.textContent=sel.length?' — اخترت '+AR(sel.length):'';if(sel.length)box.classList.remove('miss');
     paintRes();cnt()};
     box.querySelectorAll('.tqop').forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');sync();if(b.textContent===OTH&&!oth.hidden)oth.focus()});
     oth.oninput=sync};
@@ -834,7 +837,18 @@ const Tq=(()=>{
     row.querySelector('[data-weakbox]').hidden=ok;row.querySelector('[data-scorebox]').hidden=!ok;
     if(ok){paintRes();cnt();sc.focus()}
     else{s.pre='';s.post='';sc.value='';paintRes();cnt()}});
-   const nx=row.querySelector('[data-nx]');if(nx)nx.onclick=()=>{toggle(false);const n=KD.children[j+1];n.querySelector('.tqname').click();n.scrollIntoView({behavior:'smooth',block:'start'})};
+   const nx=row.querySelector('[data-nx]');if(nx)nx.onclick=()=>{
+    const nonMaster=row.querySelector('[data-master="0"]').getAttribute('aria-pressed')==='true';
+    if(nonMaster){const secs=[['weak','نقطة الضعف'],['cause','السبب'],['remedyS','الحل المقترح — المدرسة'],['remedyH','الحل المقترح — البيت']];
+     const missing=secs.filter(([f])=>!parse(s[f]).sel.length);
+     secs.forEach(([f])=>{const b=row.querySelector('[data-m="'+f+'"]');if(b)b.classList.toggle('miss',missing.some(m=>m[0]===f))});
+     const msg=row.querySelector('[data-missmsg]');
+     if(missing.length){msg.hidden=false;msg.textContent='⚠ اختر واحدًا على الأقل من كل قسم قبل الانتقال للطالب التالي — ينقص: '+missing.map(m=>m[1]).join('، ');
+      toast('اختر واحدًا على الأقل من: '+missing.map(m=>m[1]).join('، '),1);
+      const first=row.querySelector('[data-m="'+missing[0][0]+'"]');const det=first&&first.querySelector('details');if(det)det.open=true;
+      if(first)first.scrollIntoView({behavior:'smooth',block:'center'});return}
+     msg.hidden=true}
+    toggle(false);const n=KD.children[j+1];n.querySelector('.tqname').click();n.scrollIntoView({behavior:'smooth',block:'start'})};
    paintRes();KD.appendChild(row)});
   {const k=draft.findIndex(s=>!filled(s));if(innerWidth>860||k===0)KD.children[k<0?0:k].querySelector('.tqname').click()}
   const cnt=()=>{const n=draft.filter(filled).length,ch=snap()!==base;H.querySelector('#cnt').textContent=`تم تقييم ${AR(n)} من ${AR(draft.length)}${ch?' · تعديلات غير مرسلة':''}`;H.querySelector('#sv').textContent=c.students.some(s=>s.rec)?'إرسال التعديلات':'إرسال'};
