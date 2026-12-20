@@ -110,12 +110,12 @@ async function download(d,logoBase){
  x.fillStyle='#EEF3F8';round(x,36,36,W-72,H-72,48);x.fill();
  x.textAlign='center';x.fillStyle='#283370';
  var logo=logoBase?await loadImg(logoBase+'ghars_h.png'):null;
- if(logo){var lw=300,lh=lw*logo.height/logo.width;x.drawImage(logo,(W-lw)/2,58,lw,lh)}
- x.font='700 76px Ruqiaround,Tahoma';x.fillText('واجبات الأبطال 🏆',W/2,logo?270:170);
+ if(logo){var lw=260,lh=lw*logo.height/logo.width;x.drawImage(logo,(W-lw)/2,50,lw,lh)}
+ x.font='700 76px Ruqiaround,Tahoma';x.fillText('واجبات الأبطال 🏆',W/2,logo?238:170);
  x.font='700 40px Ruqiaround,Tahoma';x.fillStyle='#0AA4AD';
- x.fillText(dayLabel(d.date)+' — مرحلة '+(d.stage||''),W/2,logo?330:235);
+ x.fillText(dayLabel(d.date)+' — مرحلة '+(d.stage||''),W/2,logo?296:235);
  var cov=await loadImg(cover(d.stage,logoBase))||await loadImg(cover(d.stage));
- var y=logo?370:280;
+ var y=336;
  for(var i=0;i<SUBJECTS.length;i++){var s=SUBJECTS[i];
   x.fillStyle='#fff';round(x,80,y,W-160,178,30);x.fill();
   x.strokeStyle=s[3];x.lineWidth=5;round(x,80,y,W-160,178,30);x.stroke();
@@ -126,12 +126,13 @@ async function download(d,logoBase){
   x.fillStyle='#333d75';x.font='500 38px Ruqiaround,Tahoma';
   var txt=d[s[0]]||'—';/* الاستماع للسورة خاص بالموقع فقط: لا يظهر في الصورة المنزلة */
   wrap(x,txt,W-430).forEach(function(ln,j){x.fillText(ln,W-300,y+118+j*46)});
-  x.textAlign='center';y+=198}
- x.fillStyle=g;round(x,80,y,W-160,104,30);x.fill();
+  x.textAlign='center';y+=190}
+ /* التذييل مربوط بأسفل شريط التسجيل بفجوة ثابتة، لا بأسفل الصورة، حتى لا يتداخلا */
+ x.fillStyle=g;round(x,80,y,W-160,100,30);x.fill();
  x.fillStyle='#fff';x.font='700 42px Ruqiaround,Tahoma';
- x.fillText('🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة',W/2,y+66);
+ x.fillText('🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة',W/2,y+64);
  x.fillStyle='#4a5488';x.font='700 36px Ruqiaround,Tahoma';
- x.fillText('🌱 غراس اليوم.. ثمار الغد',W/2,H-72);
+ x.fillText('🌱 غراس اليوم.. ثمار الغد',W/2,y+156);
  var a=document.createElement('a');a.download='واجب-اليوم-'+(d.date||'')+'-'+(d.stage||'')+'.png';
  a.href=c.toDataURL('image/png');a.click()}
 function round(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
