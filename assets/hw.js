@@ -106,13 +106,20 @@ var playRange=function(btn,startAyah,startOffset){var num=+btn.getAttribute('dat
  var label=function(){btn.innerHTML=playLabel('إيقاف — الآية '+cur+' من '+t+(p.repeat?' 🔁':''),'⏸')};
  p.label=label;label();
  setProgress(box,((cur-f)+(startOffset||0))/(t-f+1));
- if(startOffset){audio.addEventListener('loadedmetadata',function(){try{audio.currentTime=startOffset*(audio.duration||0)}catch(e){}})}
  audio.ontimeupdate=function(){if(p.dragging)return;var d=audio.duration||0;setProgress(box,((cur-f)+(d?audio.currentTime/d:0))/(t-f+1))};
+ audio.onerror=function(){if(rangePlayer===p)rangePlayer=null;btn.innerHTML=playLabel(btn.getAttribute('data-label').replace(/^▶\s*/,''),'▶')};
+ /* كل آية تبدأ من أولها: إزاحة السحب تُطبَّق مرة واحدة على آية البدء فقط،
+    ولا تبقى مستمعة loadedmetadata لتزيح الآيات التالية من منتصفها */
+ var playAyah=function(offset){label();
+  audio.onloadedmetadata=function(){audio.onloadedmetadata=null;
+   try{audio.currentTime=offset?offset*(audio.duration||0):0}catch(e){}
+   audio.play().catch(function(){})};
+  audio.src=ayahUrl(num,cur);audio.load();
+  if(cur<t){var nx=new Audio();nx.preload='auto';nx.src=ayahUrl(num,cur+1)}};
  audio.onended=function(){cur++;p.cur=cur;
   if(cur>t){if(p.repeat){cur=f;p.cur=cur}else{rangePlayer=null;setProgress(box,1);btn.innerHTML=playLabel('إعادة استماع الآيات '+f+' - '+t,'↻');return}}
-  label();audio.src=ayahUrl(num,cur);audio.play().catch(function(){})};
- audio.onerror=function(){if(rangePlayer===p)rangePlayer=null;btn.innerHTML=playLabel(btn.getAttribute('data-label').replace(/^▶\s*/,''),'▶')};
- audio.play().catch(function(){if(rangePlayer===p)rangePlayer=null;btn.innerHTML=playLabel(btn.getAttribute('data-label').replace(/^▶\s*/,''),'▶')})};
+  playAyah(0)};
+ playAyah(startOffset||0)};
 /* زر التكرار: عند تفعيله يتكرر مقطع الآيات إلى ما لا نهاية حتى يوقفه المستخدم */
 var toggleRepeat=function(btn){var box=rangeBox(btn);if(!box)return;
  var on=box.getAttribute('data-repeat')!=='1';
