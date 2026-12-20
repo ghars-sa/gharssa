@@ -67,18 +67,22 @@ var noorPageOf=function(d){return noorPagesOf(d)[0]||0};
    رقم المعلم هو الرقم المطبوع أسفل الصفحة، ويُفتح الملف على page+offset. */
 var PAGE_OFFSET={'الحروف':0,'الحركات':0,'المدود':0,'التنوينات':0,'السكون':0,'الشدات':0,'خاتمة التلاوة':0,'تمكين التلاوة':0};
 var filePage=function(stage,printed){return printed+(PAGE_OFFSET[stage]||0)};
-var bookUrl=function(stage,page){var s=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];return 'https://drive.google.com/file/d/'+s[1]+'/view'+(page?'#page='+filePage(stage,page):'')};
+var stageOf=function(stage){var t=String(stage||'').replace(/[\u064B-\u0652\u0640]/g,'');var m=STAGES.filter(function(x){return t.indexOf(x[0].replace(/^ال/,''))>=0||t.indexOf(x[0])>=0})[0];return m?m[0]:(STAGES[0][0])};
+var bookUrl=function(stage,page){stage=stageOf(stage);var s=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];var u='https://drive.google.com/uc?export=download&id='+s[1];return 'https://drive.google.com/viewerng/viewer?url='+encodeURIComponent(u)+(page?'#page='+filePage(stage,page):'')};
 var tuhfaRange=function(d){var a=numOf(d.tuhfaFrom),b=numOf(d.tuhfaTo);
  if(!a||!b){var t=String(d.tuhfa||'').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)});var m=t.match(/(\d+)\s*(?:-|–|إلى|الى)\s*(\d+)/);
   if(m){a=+m[1];b=+m[2]}
   else{var ORD={'الأول':1,'الاول':1,'الأولى':1,'الثاني':2,'الثانية':2,'الثالث':3,'الثالثة':3,'الرابع':4,'الخامس':5,'السادس':6,'السابع':7,'الثامن':8,'التاسع':9,'العاشر':10};
    var ords=[];Object.keys(ORD).forEach(function(k){var i=t.indexOf(k);if(i>=0)ords.push([i,ORD[k]])});
    ords.sort(function(x,y){return x[0]-y[0]});
-   if(/الأولين|الاولين|أول بيتين|اول بيتين/.test(t)){a=1;b=2}
+   if(/(بيتين|بيتان)/.test(t)&&/(أول|اول)/.test(t)){a=1;b=2}
    else if(ords.length>=2){a=ords[0][1];b=ords[1][1]}
    else if(ords.length===1){a=b=ords[0][1]}
    else{var wn=t.match(/(?:أول|اول)\s*(\d+)\s*(?:أبيات|ابيات|بيت)/);if(wn){a=1;b=+wn[1]}
     else{var one=t.match(/(?:بيت|البيت)\s*(\d+)/);if(one)a=b=+one[1]}}}}
+ if(!a||!b){var nums=(t.match(/\d+/g)||[]).map(Number).filter(function(n){return n>=1&&n<=61});
+   if(nums.length>=2){a=nums[0];b=nums[1]}else if(nums.length===1&&/بيت|ابيات|أبيات/.test(t)){a=b=nums[0]}
+   else if(/بيتين|بيتان/.test(t)&&/اول|أول/.test(t)){a=1;b=2}}
  if(!a&&!b)return null;if(!a)a=b;if(!b)b=a;if(a>b){var x=a;a=b;b=x}a=Math.max(1,Math.min(61,a));b=Math.max(1,Math.min(61,b));return{from:a,to:b}};
 var SUBJECTS=[
  ['quran','القرآن الكريم','📖','#283370'],
@@ -87,7 +91,7 @@ var SUBJECTS=[
  ['tuhfa','تحفة الأطفال','🌿','#DE4A52']];
 /* غلاف كتاب المرحلة: رابط lh3 المباشر (Access-Control-Allow-Origin: *) بدل
    drive.google.com/thumbnail الذي يعيد التوجيه بلا CORS فيفشل في Canvas */
-var cover=function(stage){var s=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
+var cover=function(stage){stage=stageOf(stage);var s=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
  return 'https://lh3.googleusercontent.com/d/'+s[1]+'=w400'};
 var normAr=function(s){return String(s==null?'':s).replace(/[\u064B-\u0652\u0670\u0640]/g,'')
  .replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()};
@@ -254,16 +258,16 @@ function loadPdfLib(){if(pdfLib)return pdfLib;pdfLib=new Promise(function(res,re
  sc.onerror=rej;document.head.appendChild(sc)});return pdfLib}
 /* يعرض الصفحات المحددة فقط (بالرقم المطبوع أسفلها) كصور، لا الكتاب كاملًا */
 function renderBookPages(box){if(!box||box.dataset.done)return;box.dataset.done='1';
- var stage=box.dataset.stage,pages=box.dataset.pages.split(',').map(Number);
+ var stage=stageOf(box.dataset.stage),pages=box.dataset.pages.split(',').map(Number);
  var st=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
  box.innerHTML='<p class="hwsurah">📖 جارٍ تحميل صفحة الكتاب...</p>';
- loadPdfLib().then(function(lib){return lib.getDocument({url:'https://drive.google.com/uc?export=download&id='+st[1]}).promise})
+ loadPdfLib().then(function(lib){return lib.getDocument({url:'https://drive.google.com/uc?export=download&id='+st[1],disableRange:true,disableStream:true}).promise})
  .then(function(pdf){box.innerHTML='';var chain=Promise.resolve();
   pages.forEach(function(pg){chain=chain.then(function(){var fp=filePage(stage,pg);
    if(fp<1||fp>pdf.numPages)return;
    return pdf.getPage(fp).then(function(page){var vp=page.getViewport({scale:1.6});
     var cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.className='hwpageimg';
-    cv.title='صفحة '+pg+' من كتاب نور البيان — '+stage;box.appendChild(cv);
+    cv.title='صفحة '+pg+' من كتاب نور البيان — '+stage;var lk=document.createElement('a');lk.href=bookUrl(stage,pg);lk.target='_blank';lk.rel='noopener';lk.appendChild(cv);box.appendChild(lk);
     var cap=document.createElement('p');cap.className='hwpagecap';cap.textContent='📖 صفحة '+pg;box.appendChild(cap);
     return page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise})})});
   return chain})
