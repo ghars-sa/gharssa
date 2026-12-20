@@ -800,7 +800,7 @@ const Tq=(()=>{
      <label><span>الدرجة</span><select data-score>${opts(Array.from({length:31},(_,k)=>String(100-k)),s.pre)}</select></label>
      <div class="tqres"></div>
     </div>
-    <label class="tqnotes">ملاحظات<textarea data-f="notes" rows="2" maxlength="500">${esc(s.notes)}</textarea></label>
+    <label class="tqnotes">ملاحظات (اختيارية)<textarea data-f="notes" rows="2" maxlength="500" placeholder="اختياري — اتركها فارغة إن لم توجد ملاحظات">${esc(s.notes)}</textarea></label>
     <p class="tqmiss" data-missmsg hidden></p><div class="tqacts"><button class="btn g" data-clr>مسح بيانات الطالب</button>${j<draft.length-1?'<button class="btn" data-nx>الطالب التالي ←</button>':''}</div>
    </div>`;
    const body=row.querySelector('.tqbody'),nb=row.querySelector('.tqname');
