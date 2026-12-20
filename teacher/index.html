@@ -204,7 +204,7 @@ details.tqdd[open] summary::after{content:" ▴"}
 <main class="wrap" id="app"></main>
 <div class="toast" id="toast"></div>
 <script src="../assets/report.js"></script>
-<script src="../assets/hw.js?v=13"></script>
+<script src="../assets/hw.js?v=14"></script>
 <script>
 const LIVE='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
 const qp=new URLSearchParams(location.search);const API_URL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&qp.get('api')?qp.get('api'):LIVE;
@@ -895,7 +895,7 @@ async function openHw(host){
   <img id="hwCover" alt="غلاف كتاب المرحلة" style="height:64px;border-radius:10px;border:2px solid var(--line)">
  </div>
  ${GharsHw.SUBJECTS.map(s=>`<label style="display:block;margin-bottom:10px"><b>${s[2]||'📘'} ${s[1]}</b>${s[0]==='quran'?`<select id="hwSurah" style="display:block;width:100%;margin:6px 0;border:2px solid var(--line);border-radius:12px;padding:8px;background:#fff"><option value="">🎧 اختر سورة من جزء عم ليستمع لها الطفل (اختياري)</option>${GharsHw.SURAHS.map(x=>`<option value="${x[0]}">سورة ${x[0]}</option>`).join('')}</select><span style="display:flex;gap:8px;align-items:center;margin:0 0 6px;flex-wrap:wrap"><label>من آية <input type="number" id="hwAyahFrom" min="1" style="width:80px;border:2px solid var(--line);border-radius:12px;padding:8px"></label><label>إلى آية <input type="number" id="hwAyahTo" min="1" style="width:80px;border:2px solid var(--line);border-radius:12px;padding:8px"></label><small>ليستمع الطفل للآيات المحددة فقط (اتركهما فارغين للسورة كاملة)</small></span>`:''}<textarea id="hw_${s[0]}" rows="2" placeholder="اكتب واجب ${s[1]}..." style="width:100%;border:2px solid var(--line);border-radius:14px;padding:10px;background:#F7FAFD"></textarea></label>`).join('')}
- <p style="background:var(--mist);border-radius:14px;padding:10px;text-align:center;font-weight:700">🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</p>
+ <label style="display:flex;gap:10px;align-items:center;background:var(--mist);border-radius:14px;padding:12px;font-weight:700;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="hwShowMic" checked style="width:22px;height:22px;flex:none"> إظهار عبارة: يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</label>
  <div style="display:flex;gap:10px;flex-wrap:wrap">
   <button class="btn" id="hwSend" type="button">إرسال 📤</button>
   <button class="btn g" id="hwDl" type="button" style="font-size:17px;padding:10px 22px">⬇ تحميل صورة الواجب</button>
@@ -904,11 +904,11 @@ async function openHw(host){
  try{S.value=localStorage.getItem('ghars_hw_stage')||S.value}catch(e){}
  const data=()=>({date:D.value||today(),stage:S.value,teacher:ME?ME.name:'',
   quran:host.querySelector('#hw_quran').value.trim(),surah:host.querySelector('#hwSurah').value,ayahFrom:host.querySelector('#hwAyahFrom').value,ayahTo:host.querySelector('#hwAyahTo').value,noor:host.querySelector('#hw_noor').value.trim(),
-  math:host.querySelector('#hw_math').value.trim(),tuhfa:host.querySelector('#hw_tuhfa').value.trim()});
+  math:host.querySelector('#hw_math').value.trim(),tuhfa:host.querySelector('#hw_tuhfa').value.trim(),showMic:host.querySelector('#hwShowMic').checked?1:0});
  const prev=()=>{host.querySelector('#hwPrev').innerHTML='<h3 style="text-align:center">معاينة صورة الواجب</h3>'+GharsHw.cardHTML(data(),'../assets/img/')};
  const load=()=>{C.src=GharsHw.cover(S.value,'../assets/img/');
   const ex=saved.find(x=>x.date===D.value&&x.stage===S.value);
-  GharsHw.SUBJECTS.forEach(s=>host.querySelector('#hw_'+s[0]).value=ex?ex[s[0]]||'':'');host.querySelector('#hwSurah').value=ex?ex.surah||'':'';host.querySelector('#hwAyahFrom').value=ex?ex.ayahFrom||'':'';host.querySelector('#hwAyahTo').value=ex?ex.ayahTo||'':'';ayahMax();prev()};
+  GharsHw.SUBJECTS.forEach(s=>host.querySelector('#hw_'+s[0]).value=ex?ex[s[0]]||'':'');host.querySelector('#hwSurah').value=ex?ex.surah||'':'';host.querySelector('#hwAyahFrom').value=ex?ex.ayahFrom||'':'';host.querySelector('#hwAyahTo').value=ex?ex.ayahTo||'':'';host.querySelector('#hwShowMic').checked=ex?!(ex.showMic===0||ex.showMic==='0'||ex.showMic===false):true;ayahMax();prev()};
  D.value=today();
  D.onchange=load;S.onchange=()=>{try{localStorage.setItem('ghars_hw_stage',S.value)}catch(e){}load()};
  host.querySelector('#hwToday').onclick=()=>{D.value=today();load()};
@@ -917,6 +917,7 @@ async function openHw(host){
  host.querySelectorAll('textarea').forEach(t=>t.oninput=prev);
  host.querySelector('#hwSurah').onchange=()=>{ayahMax();prev()};
  ['#hwAyahFrom','#hwAyahTo'].forEach(id=>host.querySelector(id).oninput=prev);
+ host.querySelector('#hwShowMic').onchange=prev;
  host.querySelector('#hwSend').onclick=async e=>{const d=data();
   if(!d.quran&&!d.surah&&!d.noor&&!d.math&&!d.tuhfa){toast('اكتب واجب مادة واحدة على الأقل',1);return}
   e.target.disabled=true;

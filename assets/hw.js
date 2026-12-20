@@ -168,7 +168,7 @@ function cardHTML(d,logoBase){css();d=d||{};
   else if(sur)extra='<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — استمع يا بطل:</p><audio class="hwaudio" controls preload="none" src="'+esc(sur[1])+'"></audio>';
   return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div style="flex:1"><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc(d[s[0]]||'—')+'</p>'+extra+'</div></div>'}).join('');
  return '<div class="hwcard"><div class="hwbrand"><img src="'+LOGO+'" alt="غراس Gheras"></div><div class="hwbrand2"><img src="'+LOGO2+'" alt="غرس Ghars"></div><div class="hwhead"><h2>واجبات الأبطال 🏆</h2><div><span class="hwday">'+esc(dayLabel(d.date))+'</span><span class="hwstage">مرحلة '+esc(d.stage||'')+'</span></div></div>'
-  +subs+'<div class="hwmic">🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</div>'
+  +subs+(d.showMic===0||d.showMic==='0'||d.showMic===false?'':'<div class="hwmic">🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</div>')
   +'<div class="hwfoot">🌱 غراس اليوم.. ثمار الغد'+(d.teacher?' — '+esc(d.teacher):'')+'</div></div>'}
 /* صورة قابلة للتنزيل 1080×1350 بهوية غرس */
 function loadImg(src){return new Promise(function(res){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
@@ -205,11 +205,12 @@ async function download(d,logoBase){
   wrap(x,txt,W-430).forEach(function(ln,j){x.fillText(ln,W-300,y+118+j*46)});
   x.textAlign='center';y+=190}
  /* التذييل مربوط بأسفل شريط التسجيل بفجوة ثابتة، لا بأسفل الصورة، حتى لا يتداخلا */
- x.fillStyle=g;round(x,80,y,W-160,100,30);x.fill();
- x.fillStyle='#fff';x.font='700 42px Ruqiaround,Tahoma';
- x.fillText('🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة',W/2,y+64);
+ var showMic=!(d.showMic===0||d.showMic==='0'||d.showMic===false);
+ if(showMic){x.fillStyle=g;round(x,80,y,W-160,100,30);x.fill();
+  x.fillStyle='#fff';x.font='700 42px Ruqiaround,Tahoma';
+  x.fillText('🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة',W/2,y+64)}
  x.fillStyle='#4a5488';x.font='700 36px Ruqiaround,Tahoma';
- x.fillText('🌱 غراس اليوم.. ثمار الغد',W/2,y+156);
+ x.fillText('🌱 غراس اليوم.. ثمار الغد',W/2,showMic?y+156:y+56);
  var a=document.createElement('a');a.download='واجب-اليوم-'+(d.date||'')+'-'+(d.stage||'')+'.png';
  a.href=c.toDataURL('image/png');a.click()}
 function round(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
