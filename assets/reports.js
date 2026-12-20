@@ -66,7 +66,8 @@
     lastCode = v;
     return fetch(API, { method: 'POST', body: JSON.stringify({ a: mode === 'tq' ? 'rep.tq' : mode === 'hw' ? 'hw.parent' : 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
       if (r.ok) return mode === 'tq' ? showTq(r) : mode === 'hw' ? showHw(r) : show(r);
-      form(r.error === 'locked' ? 'محاولات كثيرة غير صحيحة، حاول بعد ربع ساعة' : r.error === 'nomatch' ? 'الرقم غير مطابق لأي طالب مسجّل، تأكد من الرقم' : r.error === 'badcode' ? 'اكتب آخر ٥ أرقام من الجوال المسجّل بالضبط' : 'تعذّر عرض التقرير الآن، حاول لاحقًا');
+      var ec = String(r.error || '').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40);
+      form(r.error === 'locked' ? 'محاولات كثيرة غير صحيحة، حاول بعد ربع ساعة' : r.error === 'nomatch' ? 'الرقم غير مطابق لأي طالب مسجّل، تأكد من الرقم' : r.error === 'badcode' ? 'اكتب آخر ٥ أرقام من الجوال المسجّل بالضبط' : 'تعذّر عرض ' + (mode === 'hw' ? 'واجب اليوم' : 'التقرير') + ' الآن من الخادم، حاول لاحقًا' + (ec ? ' (رمز الخطأ: ' + ec + ')' : ''));
     }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'تعذّر التحديث، حاول مرة أخرى'; } else form('تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
   function form(err) {
