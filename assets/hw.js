@@ -70,6 +70,37 @@ var findSurah=function(text){var t=' '+normAr(text)+' ';if(t.trim().length<2)ret
  return best};
 var surahOf=function(d){d=d||{};return findSurah(d.surah)||findSurah(d.quran)};
 var surahAudio=function(name){var x=findSurah(name);return x?x[1]:''};
+/* عدد آيات السور الـ38 (الفاتحة + جزء عم) برقم السورة */
+var AYAH_COUNT={1:7,78:40,79:46,80:42,81:29,82:19,83:36,84:25,85:22,86:17,87:19,88:26,89:30,90:20,91:15,92:21,93:11,94:8,95:8,96:19,97:5,98:8,99:8,100:11,101:11,102:8,103:3,104:9,105:5,106:4,107:7,108:3,109:6,110:3,111:5,112:4,113:5,114:6};
+var surahNum=function(sur){var m=sur&&String(sur[1]).match(/_(\d{3})\.mp3/);return m?parseInt(m[1],10):0};
+var ayahCount=function(name){var x=findSurah(name);return x?(AYAH_COUNT[surahNum(x)]||0):0};
+var arDigits=function(t){return String(t==null?'':t).replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)})};
+/* نطاق الآيات: من حقلي المعلم ayahFrom/ayahTo، أو مستنتج من نص الواجب («سورة الهمزة 1 - 5» / «من 1 إلى 5») */
+var ayahRange=function(d,sur){d=d||{};var total=sur?(AYAH_COUNT[surahNum(sur)]||0):0;
+ var f=parseInt(arDigits(d.ayahFrom),10),t=parseInt(arDigits(d.ayahTo),10);
+ if(!(f>0)||!(t>0)){var m=arDigits(d.quran).match(/(\d{1,3})\s*(?:-|–|—|إلى|الى)\s*(\d{1,3})/);
+  if(m){f=parseInt(m[1],10);t=parseInt(m[2],10)}}
+ if(!(f>0)||!(t>0))return null;
+ if(f>t){var tmp=f;f=t;t=tmp}
+ if(total){f=Math.min(f,total);t=Math.min(t,total)}
+ return {from:f,to:t,total:total}};
+var ayahUrl=function(num,ayah){var p=function(n){return ('00'+n).slice(-3)};
+ return 'https://everyayah.com/data/Alafasy_128kbps/'+p(num)+p(ayah)+'.mp3'};
+/* تشغيل الآيات المحددة فقط: ملف صوت لكل آية يُشغَّل متسلسلًا، فيُقتطع المقطع عند حدود الآيات حرفيًا
+   (تسجيل السورة التعليمي يكرر الآيات فلا تصلح حدوده الزمنية للاقتطاع الدقيق) */
+var rangePlayer=null;
+var playRange=function(btn){var num=+btn.getAttribute('data-num'),f=+btn.getAttribute('data-from'),t=+btn.getAttribute('data-to');
+ if(rangePlayer&&rangePlayer.btn===btn){rangePlayer.audio.pause();rangePlayer=null;btn.textContent=btn.getAttribute('data-label');return}
+ if(rangePlayer){rangePlayer.audio.pause();rangePlayer.btn.textContent=rangePlayer.btn.getAttribute('data-label');rangePlayer=null}
+ var cur=f,audio=new Audio(ayahUrl(num,cur));
+ rangePlayer={btn:btn,audio:audio};
+ btn.textContent='⏸ إيقاف — الآية '+cur+' من '+t;
+ audio.onended=function(){cur++;
+  if(cur>t){rangePlayer=null;btn.textContent='↻ إعادة استماع الآيات '+f+' - '+t;return}
+  btn.textContent='⏸ إيقاف — الآية '+cur+' من '+t;
+  audio.src=ayahUrl(num,cur);audio.play().catch(function(){})};
+ audio.onerror=function(){rangePlayer=null;btn.textContent=btn.getAttribute('data-label')};
+ audio.play().catch(function(){rangePlayer=null;btn.textContent=btn.getAttribute('data-label')})};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function dayLabel(date){if(!date)return'';var d=new Date(date+'T12:00:00');
@@ -90,13 +121,20 @@ function css(){if(document.getElementById('hwCss'))return;var s=document.createE
  +'.hwmic{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;border-radius:22px;padding:16px;text-align:center;font-size:20px;font-weight:700;margin-top:4px}'
  +'.hwaudio{width:100%;max-width:420px;margin-top:8px;height:40px}'
  +'.hwsurah{font-weight:700;color:#0AA4AD}'
+ +'.hwplay{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;border:0;border-radius:999px;padding:10px 22px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;margin-top:8px}'
  +'.hwfoot{text-align:center;color:#4a5488;font-weight:700;margin-top:12px}';
  document.head.appendChild(s)}
 function cardHTML(d,logoBase){css();d=d||{};
  var subs=SUBJECTS.map(function(s){
   var ic=s[0]==='noor'?'<img src="'+cover(d.stage,logoBase)+'" alt="غلاف كتاب نور البيان — '+esc(d.stage||'')+'" onerror="this.outerHTML=\'📘\'">':s[2];
   var sur=s[0]==='quran'?surahOf(d):null;
-  var extra=sur?'<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — استمع يا بطل:</p><audio class="hwaudio" controls preload="none" src="'+esc(sur[1])+'"></audio>':'';
+  var rng=sur?ayahRange(d,sur):null;
+  var extra='';
+  if(sur&&rng&&!(rng.from===1&&rng.total&&rng.to>=rng.total)){
+   var lbl='▶ استمع للآيات '+rng.from+' - '+rng.to+' فقط يا بطل';
+   extra='<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — الآيات '+rng.from+' إلى '+rng.to+' فقط:</p>'
+    +'<button type="button" class="hwplay" data-num="'+surahNum(sur)+'" data-from="'+rng.from+'" data-to="'+rng.to+'" data-label="'+lbl+'" onclick="GharsHw.playRange(this)">'+lbl+'</button>'}
+  else if(sur)extra='<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — استمع يا بطل:</p><audio class="hwaudio" controls preload="none" src="'+esc(sur[1])+'"></audio>';
   return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div style="flex:1"><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc(d[s[0]]||'—')+'</p>'+extra+'</div></div>'}).join('');
  return '<div class="hwcard"><div class="hwbrand"><img src="'+LOGO+'" alt="غراس Gheras"></div><div class="hwhead"><h2>واجبات الأبطال 🏆</h2><div><span class="hwday">'+esc(dayLabel(d.date))+'</span><span class="hwstage">مرحلة '+esc(d.stage||'')+'</span></div></div>'
   +subs+'<div class="hwmic">🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</div>'
@@ -142,5 +180,5 @@ async function download(d,logoBase){
  var a=document.createElement('a');a.download='واجب-اليوم-'+(d.date||'')+'-'+(d.stage||'')+'.png';
  a.href=c.toDataURL('image/png');a.click()}
 function round(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
-window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,cover:cover,cardHTML:cardHTML,download:download,dayLabel:dayLabel};
+window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,ayahCount:ayahCount,ayahRange:ayahRange,ayahUrl:ayahUrl,playRange:playRange,cover:cover,cardHTML:cardHTML,download:download,dayLabel:dayLabel};
 })();
