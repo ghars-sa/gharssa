@@ -118,6 +118,25 @@ var ayahRange=function(d,sur){d=d||{};var total=sur?(AYAH_COUNT[surahNum(sur)]||
  if(f>t){var tmp=f;f=t;t=tmp}
  if(total){f=Math.min(f,total);t=Math.min(t,total)}
  return {from:f,to:t,total:total}};
+/* نص واجب القرآن في الصورة والمعاينة: اختيار القائمة (السورة والآيات) ينعكس حتى لو لم يكتب المعلم شيئًا،
+   وإن كتب نصًا مختلفًا يظهر مع الاختيار، وإن كان مكررًا للاختيار يظهر إدخال القائمة فقط دون تكرار */
+var quranText=function(d){d=d||{};var txt=String(d.quran||'').trim();
+ var sur=findSurah(d.surah);if(!sur)return txt;
+ var f=parseInt(arDigits(d.ayahFrom),10),t=parseInt(arDigits(d.ayahTo),10);
+ if(f>0&&t>0&&f>t){var tmp=f;f=t;t=tmp}
+ var label='سورة '+sur[0];
+ if(f>0&&t>0)label+=f===t?' — الآية '+f:' — الآيات '+f+' إلى '+t;
+ else if(f>0)label+=' — من الآية '+f;
+ else if(t>0)label+=' — إلى الآية '+t;
+ if(!txt)return label;
+ var nt=normAr(arDigits(txt)),name=normAr(sur[0]);
+ if(nt.indexOf(name)>=0){
+  var rest=nt.split(name).join(' ').replace(/سوره|الايات|ايات|الايه|ايه|من|الى|الي|حتى|فقط/g,' ')
+   .replace(/\d+/g,' ').replace(/[^\u0600-\u06FFa-zA-Z]/g,' ').replace(/\s+/g,' ').trim();
+  var nums=(arDigits(txt).match(/\d+/g)||[]).map(Number);
+  var rangeOk=!(f>0&&t>0)||nums.indexOf(f)>=0&&nums.indexOf(t)>=0;
+  if(!rest&&rangeOk)return label}
+ return label+'\n'+txt};
 var ayahUrl=function(num,ayah){var p=function(n){return ('00'+n).slice(-3)};
  return 'https://everyayah.com/data/Alafasy_128kbps/'+p(num)+p(ayah)+'.mp3'};
 /* تشغيل الآيات المحددة فقط: ملف صوت لكل آية يُشغَّل متسلسلًا، فيُقتطع المقطع عند حدود الآيات حرفيًا
@@ -307,7 +326,7 @@ function cardHTML(d,logoBase){css();d=d||{};
   var extra='';
   if(sur&&rng&&!(rng.from===1&&rng.total&&rng.to>=rng.total)){
    var lbl='استمع للآيات '+rng.from+' - '+rng.to+' فقط يا بطل ⭐';
-   extra='<p class="hwsurah">🎧 سورة '+esc(sur[0])+' — الآيات '+rng.from+' إلى '+rng.to+' فقط:</p>'
+   extra='<p class="hwsurah">🎧 استمع للآيات المحددة فقط يا بطل:</p>'
     +'<div class="hwrange" data-repeat="0" data-repeat-ayah="0" data-ayah-count="3"><button type="button" class="hwplay" data-num="'+surahNum(sur)+'" data-from="'+rng.from+'" data-to="'+rng.to+'" data-label="'+lbl+'" onclick="GharsHw.playRange(this)"><span class="hwplayic">▶</span><span>'+lbl+'</span></button>'
     +'<button type="button" class="hwrepeat" aria-pressed="false" onclick="GharsHw.toggleRepeat(this)">🔁 تكرار المقطع</button>'
     +'<button type="button" class="hwrepeat hwrepeatayah" aria-pressed="false" onclick="GharsHw.toggleRepeatAyah(this)">🔂 تكرار الآية</button>'
@@ -318,15 +337,18 @@ function cardHTML(d,logoBase){css();d=d||{};
    if(pgs.length&&showBook){extra='<div class="hwbook" data-stage="'+esc(d.stage||'')+'" data-pages="'+pgs.join(',')+'"></div>';
     setTimeout(function(){document.querySelectorAll('.hwbook:not([data-done])').forEach(renderBookPages)},50)}}
   if(s[0]==='tuhfa'){var tr=tuhfaRange(d);if(tr)extra='<div class="hwverses"><p class="hwsurah">🌿 الأبيات '+tr.from+' إلى '+tr.to+' — اقرأها يا بطل:</p>'+TUHFA.slice(tr.from-1,tr.to).map(function(v,i){return '<div class="hwverse"><span class="hwvnum">'+(tr.from+i)+'</span><p>'+esc(v)+'</p></div>'}).join('')+'</div>'}
-  return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div style="flex:1"><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc(d[s[0]]||'—')+'</p>'+extra+'</div></div>'}).join('');
+  return '<div class="hwsub"><div class="hwic" style="box-shadow:inset 0 0 0 3px '+s[3]+'">'+ic+'</div><div style="flex:1"><h3 style="color:'+s[3]+'">'+s[1]+'</h3><p>'+esc((s[0]==='quran'?quranText(d):d[s[0]])||'—')+'</p>'+extra+'</div></div>'}).join('');
  return '<div class="hwcard"><div class="hwbrand"><img src="'+LOGO+'" alt="غراس Gheras"></div><div class="hwbrand2"><img src="'+LOGO2+'" alt="غرس Ghars"></div><div class="hwhead"><h2>واجبات الأبطال 🏆</h2><div><span class="hwday">'+esc(dayLabel(d.date))+'</span><span class="hwstage">مرحلة '+esc(d.stage||'')+'</span></div></div>'
   +subs+(d.showMic===0||d.showMic==='0'||d.showMic===false?'':'<div class="hwmic">🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</div>')
   +'<div class="hwfoot">🌱 غراس اليوم.. ثمار الغد'+(d.teacher?' — '+esc(d.teacher):'')+'</div></div>'}
 /* صورة قابلة للتنزيل 1080×1350 بهوية غرس */
 function loadImg(src){return new Promise(function(res){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
-function wrap(x,text,maxW){var words=String(text||'—').split(/\s+/),lines=[],cur='';
- words.forEach(function(w){var t=cur?cur+' '+w:w;if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});
- if(cur)lines.push(cur);return lines.slice(0,4)}
+function wrap(x,text,maxW){var lines=[];
+ String(text||'—').split('\n').forEach(function(seg){var cur='';
+  seg.split(/\s+/).filter(Boolean).forEach(function(w){var t=cur?cur+' '+w:w;
+   if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});
+  if(cur)lines.push(cur)});
+ return lines.slice(0,4)}
 async function download(d,logoBase){
  try{await document.fonts.load('700 60px Ruqiaround')}catch(e){}
  var W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
@@ -353,7 +375,7 @@ async function download(d,logoBase){
   x.textAlign='right';x.fillStyle=s[3];x.font='700 48px Ruqiaround,Tahoma';
   x.fillText(s[1],W-300,y+62);
   x.fillStyle='#333d75';x.font='500 38px Ruqiaround,Tahoma';
-  var txt=d[s[0]]||'—';/* الاستماع للسورة خاص بالموقع فقط: لا يظهر في الصورة المنزلة */
+  var txt=(s[0]==='quran'?quranText(d):d[s[0]])||'—';/* اختيار السورة والآيات ينعكس في الصورة، دون مشغّل الاستماع الخاص بالموقع */
   wrap(x,txt,W-430).forEach(function(ln,j){x.fillText(ln,W-300,y+118+j*46)});
   x.textAlign='center';y+=190}
  /* التذييل مربوط بأسفل شريط التسجيل بفجوة ثابتة، لا بأسفل الصورة، حتى لا يتداخلا */
@@ -366,5 +388,5 @@ async function download(d,logoBase){
  var a=document.createElement('a');a.download='واجب-اليوم-'+(d.date||'')+'-'+(d.stage||'')+'.png';
  a.href=c.toDataURL('image/png');a.click()}
 function round(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
-window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,ayahCount:ayahCount,ayahRange:ayahRange,ayahUrl:ayahUrl,playRange:playRange,toggleRepeat:toggleRepeat,toggleRepeatAyah:toggleRepeatAyah,setAyahCount:setAyahCount,seekRange:seekRange,dragRange:dragRange,cover:cover,bookUrl:bookUrl,PAGE_OFFSET:PAGE_OFFSET,filePage:filePage,TUHFA:TUHFA,tuhfaRange:tuhfaRange,noorPageOf:noorPageOf,noorPagesOf:noorPagesOf,renderBookPages:renderBookPages,cardHTML:cardHTML,download:download,dayLabel:dayLabel};
+window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,ayahCount:ayahCount,ayahRange:ayahRange,ayahUrl:ayahUrl,playRange:playRange,toggleRepeat:toggleRepeat,toggleRepeatAyah:toggleRepeatAyah,setAyahCount:setAyahCount,seekRange:seekRange,dragRange:dragRange,cover:cover,bookUrl:bookUrl,PAGE_OFFSET:PAGE_OFFSET,filePage:filePage,TUHFA:TUHFA,tuhfaRange:tuhfaRange,noorPageOf:noorPageOf,noorPagesOf:noorPagesOf,renderBookPages:renderBookPages,cardHTML:cardHTML,download:download,quranText:quranText,dayLabel:dayLabel};
 })();
