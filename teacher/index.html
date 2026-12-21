@@ -67,6 +67,26 @@ td.sc{font-weight:700;white-space:nowrap;padding:0 10px}
 .enav button:disabled{opacity:.4}
 .saved{font-size:13px;color:var(--soft);font-weight:700;min-height:20px;margin-top:6px}
 .viewsw{background:none;border:0;color:var(--sky);font-weight:700;text-decoration:underline;padding:0}
+
+/* ===== واجب اليوم: بطاقات مواد ملوّنة ===== */
+.hwtop{display:flex;gap:12px;flex-wrap:wrap;align-items:end;background:var(--mist);border:2px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.hwtop label{display:grid;gap:4px;font-weight:700}
+.hwtop input[type=date],.hwtop select{border:2px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;font-size:17px}
+.hwtop img{height:64px;border-radius:10px;border:2px solid var(--line);margin-inline-start:auto}
+.hwsec{border:2px solid;border-radius:20px;padding:14px 16px 16px;margin-bottom:14px}
+.hwsec>h3{margin:0 0 10px;font-size:21px;display:flex;align-items:center;gap:8px}
+.hwsec>h3 .ic{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;color:#fff;font-size:20px;flex:none}
+.hwsec .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:10px}
+.hwsec .fld{display:grid;gap:4px;font-weight:700}
+.hwsec input[type=number],.hwsec input[type=text],.hwsec select{border:2px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;font-size:17px}
+.hwsec input[type=number]{width:92px;text-align:center}
+.hwsec select{width:100%}
+.hwsec .hint{color:var(--soft);font-size:14px;font-weight:700}
+.hwsec textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:11px;background:#fff;font-size:17px;resize:vertical}
+.hwsec textarea:focus,.hwsec input:focus,.hwsec select:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 3px rgba(10,164,173,.18)}
+.hwchk{display:flex;gap:9px;align-items:center;font-weight:700;cursor:pointer;background:#fff;border:2px dashed var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.hwchk input{width:24px;height:24px;flex:none;accent-color:var(--sky)}
+.hwacts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-160%);background:var(--navy);color:#fff;padding:10px 22px;border-radius:999px;font-weight:700;z-index:40;transition:transform .3s}.toast.on{transform:translateX(-50%)}.toast.err{background:var(--red)}
 
 /* ===== التحضير ===== */
@@ -887,16 +907,24 @@ async function openHw(host){
  let saved=[];
  try{const r=await api('hw.get');saved=r.items||[]}catch(e){/* الخادم لم يُحدَّث بعد: الاستمارة تعمل للمعاينة والتنزيل */}
  host.innerHTML=`<div class="card"><h2 style="margin:0 0 4px">واجب اليوم 📚</h2>
- <p class="legend">حدّد اليوم والمرحلة، واكتب واجب كل مادة، ثم اضغط «إرسال» ليظهر في تقارير الموقع، وحمّل صورة الواجب لإرسالها على المجموعة.</p>
- <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-  <label>اليوم <input type="date" id="hwDate" style="border:2px solid var(--line);border-radius:12px;padding:8px"></label>
+ <p class="legend">اكتب واجب كل مادة في بطاقتها، ثم اضغط «إرسال» ليظهر لولي الأمر، وحمّل صورة الواجب للمجموعة.</p>
+ <div class="hwtop">
+  <label>📅 اليوم <input type="date" id="hwDate"></label>
   <button class="btn g" id="hwToday" type="button">اليوم</button>
-  <label>المرحلة <select id="hwStage">${GharsHw.STAGES.map(s=>`<option>${s[0]}</option>`).join('')}</select></label>
-  <img id="hwCover" alt="غلاف كتاب المرحلة" style="height:64px;border-radius:10px;border:2px solid var(--line)">
+  <label>🎒 المرحلة <select id="hwStage">${GharsHw.STAGES.map(s=>`<option>${s[0]}</option>`).join('')}</select></label>
+  <img id="hwCover" alt="غلاف كتاب المرحلة">
  </div>
- ${GharsHw.SUBJECTS.map(s=>`<label style="display:block;margin-bottom:10px"><b>${s[2]||'📘'} ${s[1]}</b>${s[0]==='quran'?`<select id="hwSurah" style="display:block;width:100%;margin:6px 0;border:2px solid var(--line);border-radius:12px;padding:8px;background:#fff"><option value="">🎧 اختر سورة من جزء عم ليستمع لها الطفل (اختياري)</option>${GharsHw.SURAHS.map(x=>`<option value="${x[0]}">سورة ${x[0]}</option>`).join('')}</select><span style="display:flex;gap:8px;align-items:center;margin:0 0 6px;flex-wrap:wrap"><label>من آية <input type="number" id="hwAyahFrom" min="1" style="width:80px;border:2px solid var(--line);border-radius:12px;padding:8px"></label><label>إلى آية <input type="number" id="hwAyahTo" min="1" style="width:80px;border:2px solid var(--line);border-radius:12px;padding:8px"></label><small>ليستمع الطفل للآيات المحددة فقط (اتركهما فارغين للسورة كاملة)</small></span>`:''}${s[0]==='noor'?`<span style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><label>📖 رقم الصفحة المطبوع أسفل الصفحة <input type="text" id="hwNoorPage" placeholder="مثال: 11-13 أو 11، 14" style="width:90px;border:2px solid var(--line);border-radius:12px;padding:8px"></label><small>اكتب أرقام الصفحات المطبوعة أسفلها (أكثر من صفحة ممكن)، وتظهر الصفحات المحددة فقط لولي الأمر</small></span><label style="display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer;margin:6px 0"><input type="checkbox" id="hwShowBook" checked style="width:22px;height:22px"> عرض صفحات الكتاب لولي الأمر في الموقع</label>`:''}${s[0]==='tuhfa'?`<span style="display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><label>من بيت <input type="number" id="hwTuhfaFrom" min="1" max="61" style="width:80px;border:2px solid var(--line);border-radius:12px;padding:8px"></label><label>إلى بيت <input type="number" id="hwTuhfaTo" min="1" max="61" style="width:80px;border:2px solid var(--line);border-radius:12px;padding:8px"></label><small>تظهر الأبيات المحددة (١–٦١) لولي الأمر في الموقع</small></span>`:''}<textarea id="hw_${s[0]}" rows="2" placeholder="اكتب واجب ${s[1]}..." style="width:100%;border:2px solid var(--line);border-radius:14px;padding:10px;background:#F7FAFD"></textarea></label>`).join('')}
- <label style="display:flex;gap:10px;align-items:center;background:var(--mist);border-radius:14px;padding:12px;font-weight:700;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="hwShowMic" checked style="width:22px;height:22px;flex:none"> إظهار عبارة: يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</label>
- <div style="display:flex;gap:10px;flex-wrap:wrap">
+ ${GharsHw.SUBJECTS.map(s=>`<section class="hwsec" style="border-color:${s[3]};background:${s[3]}12">
+  <h3 style="color:${s[3]==='#FDB515'?'#9A6B00':s[3]}"><span class="ic" style="background:${s[3]}">${s[2]||'📘'}</span>${s[1]}</h3>
+  ${s[0]==='quran'?`<div class="fld" style="margin-bottom:10px"><label for="hwSurah">🎧 سورة الاستماع من جزء عم (اختياري)</label><select id="hwSurah"><option value="">بدون سورة استماع</option>${GharsHw.SURAHS.map(x=>`<option value="${x[0]}">سورة ${x[0]}</option>`).join('')}</select></div>
+  <div class="row"><label class="fld">من آية <input type="number" id="hwAyahFrom" min="1" placeholder="١"></label><label class="fld">إلى آية <input type="number" id="hwAyahTo" min="1" placeholder="٥"></label><span class="hint">اتركهما فارغين لاستماع السورة كاملة</span></div>`:''}
+  ${s[0]==='noor'?`<div class="row"><label class="fld">📖 صفحة الكتاب <input type="text" id="hwNoorPage" placeholder="مثال: 11-13" style="width:150px"></label><span class="hint">رقم الصفحة المطبوع أسفلها، ويمكن أكثر من صفحة: 11، 14</span></div>
+  <label class="hwchk"><input type="checkbox" id="hwShowBook" checked> عرض صفحات الكتاب لولي الأمر في الموقع</label>`:''}
+  ${s[0]==='tuhfa'?`<div class="row"><label class="fld">من بيت <input type="number" id="hwTuhfaFrom" min="1" max="61" placeholder="١"></label><label class="fld">إلى بيت <input type="number" id="hwTuhfaTo" min="1" max="61" placeholder="٢"></label><span class="hint">تظهر الأبيات المحددة (١–٦١) لولي الأمر</span></div>`:''}
+  <label class="fld">✏️ الواجب<textarea id="hw_${s[0]}" rows="2" placeholder="اكتب واجب ${s[1]}..."></textarea></label>
+ </section>`).join('')}
+ <label class="hwchk" style="background:var(--mist)"><input type="checkbox" id="hwShowMic" checked> 🎙️ إظهار عبارة: يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة</label>
+ <div class="hwacts">
   <button class="btn" id="hwSend" type="button">إرسال 📤</button>
   <button class="btn g" id="hwDl" type="button" style="font-size:17px;padding:10px 22px">⬇ تحميل صورة الواجب</button>
   <button class="btn g" id="hwDel" type="button" hidden style="font-size:17px;padding:10px 22px;color:var(--red);border-color:var(--red)">🗑 مسح الواجب</button>
