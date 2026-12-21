@@ -12,7 +12,7 @@ var STAGES=[
  ['السكون','1505PP9NRckbObDbgYdy9e7L79oiRN0s-','#283370','sukun'],
  ['الشدات','1vHxBhgXIpjNDnla7znHxthHWT1U0LxRe','#283370','shaddat'],
  ['خاتمة التلاوة','1qRcCa_UV4hmMW2Ta1WyOtgSCAwdZG2EH','#0AA4AD','khatima'],
- ['تمكين التلاوة','16ye9NhJH03Ml3oMRQ9U6ZnXPbYMeVlqR','#DE4A52']];
+ ['تمكين التلاوة','16ye9NhJH03Ml3oMRQ9U6ZnXPbYMeVlqR','#DE4A52','tamkin']];
 var SURAHS=[
  ['الفاتحة','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_001.mp3'],
  ['الناس','https://d1.islamhouse.com/data/ar/ih_sounds/chain/Quran_Teacher/Quran_Teacher_Khalifah_Altunijy/Quran_Teacher_Khalifah_Altunijy_114.mp3'],
@@ -270,54 +270,25 @@ function css(){if(document.getElementById('hwCss'))return;var s=document.createE
 +'.hwverse p{font-size:19px;line-height:2;text-align:center;flex:1}'
 +'.hwfoot{text-align:center;color:#4a5488;font-weight:700;margin-top:12px}';
  document.head.appendChild(s)}
-var pdfLib=null;
-function loadPdfLib(){if(pdfLib)return pdfLib;
- var cdns=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',
-  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/',
-  'https://unpkg.com/pdfjs-dist@3.11.174/build/'];
- pdfLib=new Promise(function(res,rej){var i=0;
-  (function next(){if(window.pdfjsLib){res(window.pdfjsLib);return}
-   if(i>=cdns.length){rej(new Error('pdf.js load failed'));return}
-   var base=cdns[i++],sc=document.createElement('script');sc.src=base+'pdf.min.js';
-   sc.onload=function(){fetch(base+'pdf.worker.min.js').then(function(r){return r.text()}).then(function(t){window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}))}).catch(function(){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js'}catch(e){}}).then(function(){res(window.pdfjsLib)})};
-   sc.onerror=next;document.head.appendChild(sc)})()});
- pdfLib.catch(function(){pdfLib=null});return pdfLib}
-/* جلب الكتاب بأنفسنا (بلا كوكيز) وتمريره بياناتٍ إلى pdf.js: جلب pdf.js الداخلي
-   للرابط كان يفشل في متصفح ولي الأمر رغم أن الرابط يرد 200 وCORS *.
-   نتحقق من ترويسة %PDF حتى لا تمر صفحة HTML (403/تأكيد) كأنها كتاب. */
-/* فتح الكتاب بنطاقات Range: الكتب ٦–٣١MB وجلبها كاملة كان يفشل/يطول في متصفح
-   ولي الأمر. نجلب فقط أجزاء الصفحة المطلوبة (Range مسموح CORS من Drive). */
-function bookUrlDl(id){return 'https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t'}
-function openBook(lib,id){
- return fetch(bookUrlDl(id),{method:'HEAD',mode:'cors',credentials:'omit',cache:'no-store'})
- .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);
-  var len=parseInt(r.headers.get('content-length')||'0',10);
-  if(!len)throw new Error('no length');
-  class T extends lib.PDFDataRangeTransport{constructor(){super(len,null)}
-   requestDataRange(begin,end){
-   fetch(bookUrlDl(id),{mode:'cors',credentials:'omit',headers:{Range:'bytes='+begin+'-'+(end-1)}})
-   .then(function(rr){if(rr.status!==206&&rr.status!==200)throw new Error('HTTP '+rr.status);return rr.arrayBuffer()})
-   .then(function(buf){this.onDataRange(begin,new Uint8Array(buf))}.bind(this))
-   .catch(function(e){if(window.console)console.warn('GharsHw range:',e&&e.message)})}
-   abort(){}}
-  return lib.getDocument({range:new T(),length:len,disableAutoFetch:true,disableStream:true,rangeChunkSize:262144}).promise})}
-/* يعرض الصفحات المحددة فقط (بالرقم المطبوع أسفلها) كصور، لا الكتاب كاملًا */
+/* صفحات نور البيان صورًا على نفس نطاق الموقع (assets/noor/<stage>/<page>.b64):
+   جلب Drive من متصفح ولي الأمر يفشل CORS (Failed to fetch) رغم نجاحه خارجيًا،
+   فلا اعتماد على Drive ولا pdf.js في المتصفح. */
+function noorBase(){var sc=document.querySelector('script[src*="assets/hw.js"]');
+ return sc?sc.src.replace(/hw\.js.*$/,'noor/'):'assets/noor/'}
 function renderBookPages(box,retry){if(!box||box.dataset.done)return;box.dataset.done='1';
  var stage=stageOf(box.dataset.stage),pages=box.dataset.pages.split(',').map(Number);
  var st=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
  box.innerHTML='<p class="hwsurah">📖 جارٍ تحميل صفحة الكتاب...</p>';
- loadPdfLib().then(function(lib){return openBook(lib,st[1])})
- .then(function(pdf){box.innerHTML='';var chain=Promise.resolve();
-  pages.forEach(function(pg){chain=chain.then(function(){var fp=filePage(stage,pg);
-   if(fp<1||fp>pdf.numPages)return;
-   return pdf.getPage(fp).then(function(page){var base=page.getViewport({scale:1});
-    var vp=page.getViewport({scale:Math.min(1.6,1400/base.width)});
-    var cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.className='hwpageimg';
-    cv.title='صفحة '+pg+' من كتاب نور البيان — '+stage;box.appendChild(cv);
-    var cap=document.createElement('p');cap.className='hwpagecap';cap.textContent='📖 صفحة '+pg;box.appendChild(cap);
-    return page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise})})});
-  return chain})
- .catch(function(e){if(window.console)console.warn('GharsHw book page:',e&&e.message);
+ var chain=Promise.resolve(),any=false;
+ pages.forEach(function(pg){chain=chain.then(function(){
+  return fetch(noorBase()+st[3]+'/'+filePage(stage,pg)+'.b64')
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})
+  .then(function(t){if(!any){box.innerHTML='';any=true}
+   var img=document.createElement('img');img.className='hwpageimg';
+   img.alt='صفحة '+pg+' من كتاب نور البيان — '+stage;img.title=img.alt;
+   img.src='data:image/webp;base64,'+t.trim();box.appendChild(img);
+   var cap=document.createElement('p');cap.className='hwpagecap';cap.textContent='📖 صفحة '+pg;box.appendChild(cap)})})});
+ chain.catch(function(e){if(window.console)console.warn('GharsHw book page:',e&&e.message);
   delete box.dataset.done;
   if(!retry){setTimeout(function(){renderBookPages(box,1)},1500);return}
   box.innerHTML='<p class="hwsurah">📖 تعذّر تحميل صفحة الكتاب الآن.</p><button type="button" class="hwpage" onclick="GharsHw.renderBookPages(this.parentNode)">إعادة تحميل الصفحة المحددة</button>'})}
