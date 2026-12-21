@@ -899,6 +899,7 @@ async function openHw(host){
  <div style="display:flex;gap:10px;flex-wrap:wrap">
   <button class="btn" id="hwSend" type="button">إرسال 📤</button>
   <button class="btn g" id="hwDl" type="button" style="font-size:17px;padding:10px 22px">⬇ تحميل صورة الواجب</button>
+  <button class="btn g" id="hwDel" type="button" hidden style="font-size:17px;padding:10px 22px;color:var(--red);border-color:var(--red)">🗑 مسح الواجب</button>
  </div><div id="hwPrev" style="margin-top:18px"></div></div>`;
  const D=host.querySelector('#hwDate'),S=host.querySelector('#hwStage'),C=host.querySelector('#hwCover');
  try{S.value=localStorage.getItem('ghars_hw_stage')||S.value}catch(e){}
@@ -908,7 +909,7 @@ async function openHw(host){
  const prev=()=>{host.querySelector('#hwPrev').innerHTML='<h3 style="text-align:center">معاينة صورة الواجب</h3>'+GharsHw.cardHTML(data(),'../assets/img/');host.querySelectorAll('.hwbook:not([data-done])').forEach(GharsHw.renderBookPages)};
  const load=()=>{C.src=GharsHw.cover(S.value,'../assets/img/');
   const ex=saved.find(x=>x.date===D.value&&x.stage===S.value);
-  GharsHw.SUBJECTS.forEach(s=>host.querySelector('#hw_'+s[0]).value=ex?ex[s[0]]||'':'');host.querySelector('#hwSurah').value=ex?ex.surah||'':'';host.querySelector('#hwAyahFrom').value=ex?ex.ayahFrom||'':'';host.querySelector('#hwAyahTo').value=ex?ex.ayahTo||'':'';host.querySelector('#hwNoorPage').value=ex?ex.noorPages||ex.noorPage||'':'';host.querySelector('#hwShowBook').checked=ex?!(ex.showBook===0||ex.showBook==='0'||ex.showBook===false):true;host.querySelector('#hwTuhfaFrom').value=ex?ex.tuhfaFrom||'':'';host.querySelector('#hwTuhfaTo').value=ex?ex.tuhfaTo||'':'';host.querySelector('#hwShowMic').checked=ex?!(ex.showMic===0||ex.showMic==='0'||ex.showMic===false):true;ayahMax();prev()};
+  GharsHw.SUBJECTS.forEach(s=>host.querySelector('#hw_'+s[0]).value=ex?ex[s[0]]||'':'');host.querySelector('#hwSurah').value=ex?ex.surah||'':'';host.querySelector('#hwAyahFrom').value=ex?ex.ayahFrom||'':'';host.querySelector('#hwAyahTo').value=ex?ex.ayahTo||'':'';host.querySelector('#hwNoorPage').value=ex?ex.noorPages||ex.noorPage||'':'';host.querySelector('#hwShowBook').checked=ex?!(ex.showBook===0||ex.showBook==='0'||ex.showBook===false):true;host.querySelector('#hwTuhfaFrom').value=ex?ex.tuhfaFrom||'':'';host.querySelector('#hwTuhfaTo').value=ex?ex.tuhfaTo||'':'';host.querySelector('#hwShowMic').checked=ex?!(ex.showMic===0||ex.showMic==='0'||ex.showMic===false):true;const del=host.querySelector('#hwDel');del.hidden=!ex;delete del.dataset.sure;del.textContent='🗑 مسح الواجب';ayahMax();prev()};
  D.value=today();
  D.onchange=load;S.onchange=()=>{try{localStorage.setItem('ghars_hw_stage',S.value)}catch(e){}load()};
  host.querySelector('#hwToday').onclick=()=>{D.value=today();load()};
@@ -923,8 +924,17 @@ async function openHw(host){
   if(d.noorPages&&!/صفحة|صفحات/.test(d.noor))d.noor=(d.noor?d.noor+' — ':'')+'صفحة '+d.noorPages;
   if(!d.quran&&!d.surah&&!d.noor&&!d.noorPages&&!d.math&&!d.tuhfa&&!d.tuhfaFrom){toast('اكتب واجب مادة واحدة على الأقل',1);return}
   e.target.disabled=true;
-  try{const r=await api('hw.save',d);saved=r.items||saved;toast('تم إرسال واجب اليوم ✓ يظهر الآن في تقارير الموقع')}
+  try{const r=await api('hw.save',d);saved=r.items||saved;host.querySelector('#hwDel').hidden=false;toast('تم إرسال واجب اليوم ✓ يظهر الآن في تقارير الموقع')}
   catch(err){toast(err.msg,1)}e.target.disabled=false};
+ host.querySelector('#hwDel').onclick=async e=>{const b=e.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='⚠ تأكيد مسح الواجب؟ سيختفي من بطاقة ولي الأمر';b.style.background='var(--red)';b.style.color='#fff';
+   setTimeout(()=>{if(b.isConnected&&b.dataset.sure){delete b.dataset.sure;b.textContent='🗑 مسح الواجب';b.style.background='';b.style.color='var(--red)'}},6000);return}
+  delete b.dataset.sure;b.disabled=true;b.textContent='جارٍ المسح...';
+  try{const r=await api('hw.delete',{date:D.value||today(),stage:S.value});
+   saved=r.items||saved.filter(x=>!(x.date===(D.value||today())&&x.stage===S.value));
+   toast('✓ مُسح الواجب ولن يظهر لولي الأمر');load()}
+  catch(err){toast(err.msg,1);b.textContent='🗑 مسح الواجب';b.style.background='';b.style.color='var(--red)'}
+  b.disabled=false};
  host.querySelector('#hwDl').onclick=()=>GharsHw.download(data(),'../assets/img/');
  load();
 }
