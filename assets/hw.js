@@ -264,6 +264,16 @@ function css(){if(document.getElementById('hwCss'))return;var s=document.createE
  +'.hwpage{display:inline-block;background:#0AA4AD;color:#fff;border-radius:999px;padding:8px 18px;font-weight:700;text-decoration:none;margin-top:8px}'
 +'.hwpageimg{width:100%;height:auto;border:3px solid #0AA4AD;border-radius:18px;margin-top:10px;background:#fff}'
 +'.hwpagecap{text-align:center;font-weight:700;color:#0AA4AD;margin:4px 0 8px}'
++'.hwpageimg{cursor:zoom-in}'
++'.hwpagedl{display:block;margin:0 auto 10px;background:#0AA4AD;color:#fff;border:0;border-radius:999px;padding:9px 22px;font:inherit;font-weight:700;cursor:pointer}'
++'.hwviewer{position:fixed;inset:0;z-index:99999;background:rgba(10,16,40,.96);display:flex;flex-direction:column;align-items:center}'
++'.hwviewerbar{width:100%;display:flex;gap:10px;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;flex-wrap:wrap}'
++'.hwviewerbar span{color:#fff;font-weight:700;font-size:18px}'
++'.hwviewerbar button{background:#FDB515;color:#283370;border:0;border-radius:999px;padding:10px 22px;font:inherit;font-weight:800;cursor:pointer}'
++'.hwviewerbar .hwvclose{background:#DE4A52;color:#fff}'
++'.hwviewerscroll{flex:1;width:100%;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:0 10px 16px;box-sizing:border-box}'
++'.hwviewerimg{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;background:#fff;border-radius:10px}'
++'.hwviewerimg.hwzoom{max-width:none;max-height:none;width:200%;cursor:zoom-out}'
 +'.hwverses{background:linear-gradient(180deg,#FFF7DE,#fff);border:2px dashed #FDB515;border-radius:18px;padding:12px 14px;margin-top:10px}'
 +'.hwverse{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #E8D9A8}'
 +'.hwverse:last-child{border-bottom:0}.hwvnum{flex:none;width:30px;height:30px;border-radius:50%;background:#DE4A52;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}'
@@ -275,6 +285,25 @@ function css(){if(document.getElementById('hwCss'))return;var s=document.createE
    فلا اعتماد على Drive ولا pdf.js في المتصفح. */
 function noorBase(){var sc=document.querySelector('script[src*="assets/hw.js"]');
  return sc?sc.src.replace(/hw\.js.*$/,'noor/'):'assets/noor/'}
+function downloadPage(src,pg,stage){var a=document.createElement('a');a.href=src;a.download='نور-البيان-'+(stage||'')+'-صفحة-'+pg+'.webp';document.body.appendChild(a);a.click();a.remove()}
+function openPageViewer(src,pg,stage){closePageViewer();
+ var ov=document.createElement('div');ov.className='hwviewer';ov.id='hwviewer';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','صفحة '+pg+' من كتاب نور البيان');
+ ov.innerHTML='<div class="hwviewerbar"><span>📖 نور البيان — صفحة '+pg+'</span>'
+  +'<button type="button" class="hwvdl">⬇ تحميل الصفحة</button>'
+  +'<button type="button" class="hwvzoom">🔍 تكبير</button>'
+  +'<button type="button" class="hwvclose">✕ إغلاق</button></div>'
+  +'<div class="hwviewerscroll"><img class="hwviewerimg" alt="صفحة '+pg+' من كتاب نور البيان"></div>';
+ var img=ov.querySelector('.hwviewerimg');img.src=src;
+ function toggleZoom(){img.classList.toggle('hwzoom');ov.querySelector('.hwvzoom').textContent=img.classList.contains('hwzoom')?'🔍 تصغير':'🔍 تكبير'}
+ img.onclick=toggleZoom;ov.querySelector('.hwvzoom').onclick=toggleZoom;
+ ov.querySelector('.hwvdl').onclick=function(){downloadPage(src,pg,stage)};
+ ov.querySelector('.hwvclose').onclick=closePageViewer;
+ ov.onclick=function(e){if(e.target===ov||e.target.className==='hwviewerscroll')closePageViewer()};
+ document.body.appendChild(ov);document.body.style.overflow='hidden';
+ if(ov.requestFullscreen)ov.requestFullscreen().catch(function(){});
+ document.addEventListener('keydown',hwViewerKeys)}
+function hwViewerKeys(e){if(e.key==='Escape')closePageViewer()}
+function closePageViewer(){var ov=document.getElementById('hwviewer');if(ov)ov.remove();document.body.style.overflow='';document.removeEventListener('keydown',hwViewerKeys);if(document.fullscreenElement)document.exitFullscreen().catch(function(){})}
 function renderBookPages(box,retry){if(!box||box.dataset.done)return;box.dataset.done='1';
  var stage=stageOf(box.dataset.stage),pages=box.dataset.pages.split(',').map(Number);
  var st=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
@@ -286,8 +315,11 @@ function renderBookPages(box,retry){if(!box||box.dataset.done)return;box.dataset
   .then(function(t){if(!any){box.innerHTML='';any=true}
    var img=document.createElement('img');img.className='hwpageimg';
    img.alt='صفحة '+pg+' من كتاب نور البيان — '+stage;img.title=img.alt;
-   img.src='data:image/webp;base64,'+t.trim();box.appendChild(img);
-   var cap=document.createElement('p');cap.className='hwpagecap';cap.textContent='📖 صفحة '+pg;box.appendChild(cap)})})});
+   img.src='data:image/webp;base64,'+t.trim();
+   img.onclick=function(){openPageViewer(img.src,pg,stage)};box.appendChild(img);
+   var cap=document.createElement('p');cap.className='hwpagecap';cap.textContent='📖 صفحة '+pg+' — اضغط على الصورة لتكبيرها 🔍';box.appendChild(cap);
+   var dl=document.createElement('button');dl.type='button';dl.className='hwpagedl';dl.textContent='⬇ تحميل صفحة '+pg;
+   dl.onclick=function(){downloadPage(img.src,pg,stage)};box.appendChild(dl)})})});
  chain.catch(function(e){if(window.console)console.warn('GharsHw book page:',e&&e.message);
   delete box.dataset.done;
   if(!retry){setTimeout(function(){renderBookPages(box,1)},1500);return}
@@ -362,5 +394,5 @@ async function download(d,logoBase){
  var a=document.createElement('a');a.download='واجب-اليوم-'+(d.date||'')+'-'+(d.stage||'')+'.png';
  a.href=c.toDataURL('image/png');a.click()}
 function round(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
-window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,ayahCount:ayahCount,ayahRange:ayahRange,ayahUrl:ayahUrl,playRange:playRange,toggleRepeat:toggleRepeat,toggleRepeatAyah:toggleRepeatAyah,setAyahCount:setAyahCount,seekRange:seekRange,dragRange:dragRange,cover:cover,bookUrl:bookUrl,PAGE_OFFSET:PAGE_OFFSET,filePage:filePage,TUHFA:TUHFA,tuhfaRange:tuhfaRange,noorPageOf:noorPageOf,noorPagesOf:noorPagesOf,renderBookPages:renderBookPages,cardHTML:cardHTML,download:download,quranText:quranText,dayLabel:dayLabel};
+window.GharsHw={STAGES:STAGES,SUBJECTS:SUBJECTS,SURAHS:SURAHS,surahAudio:surahAudio,ayahCount:ayahCount,ayahRange:ayahRange,ayahUrl:ayahUrl,playRange:playRange,toggleRepeat:toggleRepeat,toggleRepeatAyah:toggleRepeatAyah,setAyahCount:setAyahCount,seekRange:seekRange,dragRange:dragRange,cover:cover,bookUrl:bookUrl,PAGE_OFFSET:PAGE_OFFSET,filePage:filePage,TUHFA:TUHFA,tuhfaRange:tuhfaRange,noorPageOf:noorPageOf,noorPagesOf:noorPagesOf,renderBookPages:renderBookPages,openPageViewer:openPageViewer,closePageViewer:closePageViewer,downloadPage:downloadPage,cardHTML:cardHTML,download:download,quranText:quranText,dayLabel:dayLabel};
 })();
