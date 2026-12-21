@@ -279,31 +279,34 @@ function loadPdfLib(){if(pdfLib)return pdfLib;
   (function next(){if(window.pdfjsLib){res(window.pdfjsLib);return}
    if(i>=cdns.length){rej(new Error('pdf.js load failed'));return}
    var base=cdns[i++],sc=document.createElement('script');sc.src=base+'pdf.min.js';
-   sc.onload=function(){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js'}catch(e){}res(window.pdfjsLib)};
+   sc.onload=function(){fetch(base+'pdf.worker.min.js').then(function(r){return r.text()}).then(function(t){window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}))}).catch(function(){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js'}catch(e){}}).then(function(){res(window.pdfjsLib)})};
    sc.onerror=next;document.head.appendChild(sc)})()});
  pdfLib.catch(function(){pdfLib=null});return pdfLib}
 /* جلب الكتاب بأنفسنا (بلا كوكيز) وتمريره بياناتٍ إلى pdf.js: جلب pdf.js الداخلي
    للرابط كان يفشل في متصفح ولي الأمر رغم أن الرابط يرد 200 وCORS *.
    نتحقق من ترويسة %PDF حتى لا تمر صفحة HTML (403/تأكيد) كأنها كتاب. */
-var bookCache={};
-function fetchBook(id){if(bookCache[id])return bookCache[id];
- var urls=['https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t',
-  'https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t&authuser=0'];
- var attempt=function(u){return fetch(u,{mode:'cors',credentials:'omit',cache:'no-store'}).then(function(r){
-   if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(function(buf){
-   var h=new Uint8Array(buf.slice(0,5));
-   if(!(h[0]===37&&h[1]===80&&h[2]===68&&h[3]===70))throw new Error('not pdf');
-   return buf})};
- var chain=Promise.reject(new Error('start'));
- urls.concat(urls).forEach(function(u){chain=chain.catch(function(){return attempt(u)})});
- bookCache[id]=chain;chain.catch(function(){delete bookCache[id]});return chain}
+/* فتح الكتاب بنطاقات Range: الكتب ٦–٣١MB وجلبها كاملة كان يفشل/يطول في متصفح
+   ولي الأمر. نجلب فقط أجزاء الصفحة المطلوبة (Range مسموح CORS من Drive). */
+function bookUrlDl(id){return 'https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t'}
+function openBook(lib,id){
+ return fetch(bookUrlDl(id),{method:'HEAD',mode:'cors',credentials:'omit',cache:'no-store'})
+ .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);
+  var len=parseInt(r.headers.get('content-length')||'0',10);
+  if(!len)throw new Error('no length');
+  class T extends lib.PDFDataRangeTransport{constructor(){super(len,null)}
+   requestDataRange(begin,end){
+   fetch(bookUrlDl(id),{mode:'cors',credentials:'omit',headers:{Range:'bytes='+begin+'-'+(end-1)}})
+   .then(function(rr){if(rr.status!==206&&rr.status!==200)throw new Error('HTTP '+rr.status);return rr.arrayBuffer()})
+   .then(function(buf){this.onDataRange(begin,new Uint8Array(buf))}.bind(this))
+   .catch(function(e){if(window.console)console.warn('GharsHw range:',e&&e.message)})}
+   abort(){}}
+  return lib.getDocument({range:new T(),length:len,disableAutoFetch:true,disableStream:true,rangeChunkSize:262144}).promise})}
 /* يعرض الصفحات المحددة فقط (بالرقم المطبوع أسفلها) كصور، لا الكتاب كاملًا */
 function renderBookPages(box,retry){if(!box||box.dataset.done)return;box.dataset.done='1';
  var stage=stageOf(box.dataset.stage),pages=box.dataset.pages.split(',').map(Number);
  var st=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
  box.innerHTML='<p class="hwsurah">📖 جارٍ تحميل صفحة الكتاب...</p>';
- Promise.all([loadPdfLib(),fetchBook(st[1])])
- .then(function(r){return r[0].getDocument({data:new Uint8Array(r[1])}).promise})
+ loadPdfLib().then(function(lib){return openBook(lib,st[1])})
  .then(function(pdf){box.innerHTML='';var chain=Promise.resolve();
   pages.forEach(function(pg){chain=chain.then(function(){var fp=filePage(stage,pg);
    if(fp<1||fp>pdf.numPages)return;
