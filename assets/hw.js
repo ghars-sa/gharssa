@@ -252,26 +252,53 @@ function css(){if(document.getElementById('hwCss'))return;var s=document.createE
 +'.hwfoot{text-align:center;color:#4a5488;font-weight:700;margin-top:12px}';
  document.head.appendChild(s)}
 var pdfLib=null;
-function loadPdfLib(){if(pdfLib)return pdfLib;pdfLib=new Promise(function(res,rej){
- var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
- sc.onload=function(){window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(window.pdfjsLib)};
- sc.onerror=rej;document.head.appendChild(sc)});return pdfLib}
+function loadPdfLib(){if(pdfLib)return pdfLib;
+ var cdns=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/',
+  'https://unpkg.com/pdfjs-dist@3.11.174/build/'];
+ pdfLib=new Promise(function(res,rej){var i=0;
+  (function next(){if(window.pdfjsLib){res(window.pdfjsLib);return}
+   if(i>=cdns.length){rej(new Error('pdf.js load failed'));return}
+   var base=cdns[i++],sc=document.createElement('script');sc.src=base+'pdf.min.js';
+   sc.onload=function(){try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js'}catch(e){}res(window.pdfjsLib)};
+   sc.onerror=next;document.head.appendChild(sc)})()});
+ pdfLib.catch(function(){pdfLib=null});return pdfLib}
+/* جلب الكتاب بأنفسنا (بلا كوكيز) وتمريره بياناتٍ إلى pdf.js: جلب pdf.js الداخلي
+   للرابط كان يفشل في متصفح ولي الأمر رغم أن الرابط يرد 200 وCORS *.
+   نتحقق من ترويسة %PDF حتى لا تمر صفحة HTML (403/تأكيد) كأنها كتاب. */
+var bookCache={};
+function fetchBook(id){if(bookCache[id])return bookCache[id];
+ var urls=['https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t',
+  'https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t&authuser=0'];
+ var attempt=function(u){return fetch(u,{mode:'cors',credentials:'omit',cache:'no-store'}).then(function(r){
+   if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(function(buf){
+   var h=new Uint8Array(buf.slice(0,5));
+   if(!(h[0]===37&&h[1]===80&&h[2]===68&&h[3]===70))throw new Error('not pdf');
+   return buf})};
+ var chain=Promise.reject(new Error('start'));
+ urls.concat(urls).forEach(function(u){chain=chain.catch(function(){return attempt(u)})});
+ bookCache[id]=chain;chain.catch(function(){delete bookCache[id]});return chain}
 /* يعرض الصفحات المحددة فقط (بالرقم المطبوع أسفلها) كصور، لا الكتاب كاملًا */
-function renderBookPages(box){if(!box||box.dataset.done)return;box.dataset.done='1';
+function renderBookPages(box,retry){if(!box||box.dataset.done)return;box.dataset.done='1';
  var stage=stageOf(box.dataset.stage),pages=box.dataset.pages.split(',').map(Number);
  var st=STAGES.filter(function(x){return x[0]===stage})[0]||STAGES[0];
  box.innerHTML='<p class="hwsurah">📖 جارٍ تحميل صفحة الكتاب...</p>';
- loadPdfLib().then(function(lib){return lib.getDocument({url:'https://drive.usercontent.google.com/download?id='+st[1]+'&export=download&confirm=t',disableRange:true,disableStream:true}).promise})
+ Promise.all([loadPdfLib(),fetchBook(st[1])])
+ .then(function(r){return r[0].getDocument({data:new Uint8Array(r[1])}).promise})
  .then(function(pdf){box.innerHTML='';var chain=Promise.resolve();
   pages.forEach(function(pg){chain=chain.then(function(){var fp=filePage(stage,pg);
    if(fp<1||fp>pdf.numPages)return;
-   return pdf.getPage(fp).then(function(page){var vp=page.getViewport({scale:1.6});
+   return pdf.getPage(fp).then(function(page){var base=page.getViewport({scale:1});
+    var vp=page.getViewport({scale:Math.min(1.6,1400/base.width)});
     var cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.className='hwpageimg';
     cv.title='صفحة '+pg+' من كتاب نور البيان — '+stage;box.appendChild(cv);
     var cap=document.createElement('p');cap.className='hwpagecap';cap.textContent='📖 صفحة '+pg;box.appendChild(cap);
     return page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise})})});
   return chain})
- .catch(function(){delete box.dataset.done;box.innerHTML='<p class="hwsurah">📖 تعذّر تحميل صفحة الكتاب الآن.</p><button type="button" class="hwpage" onclick="GharsHw.renderBookPages(this.parentNode)">إعادة تحميل الصفحة المحددة</button>'})}
+ .catch(function(e){if(window.console)console.warn('GharsHw book page:',e&&e.message);
+  delete box.dataset.done;
+  if(!retry){setTimeout(function(){renderBookPages(box,1)},1500);return}
+  box.innerHTML='<p class="hwsurah">📖 تعذّر تحميل صفحة الكتاب الآن.</p><button type="button" class="hwpage" onclick="GharsHw.renderBookPages(this.parentNode)">إعادة تحميل الصفحة المحددة</button>'})}
 function cardHTML(d,logoBase){css();d=d||{};
  var subs=SUBJECTS.map(function(s){
   var ic=s[0]==='noor'?'<img src="'+cover(d.stage,logoBase)+'" alt="غلاف كتاب نور البيان — '+esc(d.stage||'')+'" onerror="this.outerHTML=\'📘\'">':s[2];
