@@ -3008,5 +3008,224 @@ placeCertVars();
 window.GharsFontBar={sync:sync,bar:bar};
 })();
 </script>
+<script>
+/* ===== حفظ كبير الحجم: IndexedDB + ضغط الصور المضمّنة + اعتماد خادمي موثّق =====
+   السبب الجذري لرسالة «مساحة الجهاز ممتلئة»: localStorage حدّه ~5MB، وكان التصميم
+   بصوره المضمّنة يُنسخ فيه ثلاث مرات (قوالبي + الأساس + المعتمد) إضافة للحفظ التلقائي.
+   الآن: الحفظ في IndexedDB (حصة كبيرة)، الصور المضمّنة تُضغط قبل الحفظ/الخادم،
+   والحفظ العلوي في وضع الشهادة يعتمد خادميًا ويتحقق بالقراءة الراجعة. */
+(function(){
+'use strict';
+var DB='ghars-designer-store',cacheDesigns=null,ready=null,autosaveReady=false;
+function idb(){return new Promise(function(res,rej){
+ var r=indexedDB.open(DB,1);
+ r.onupgradeneeded=function(){r.result.createObjectStore('kv')};
+ r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};});}
+function kv(op,key,val){return idb().then(function(db){return new Promise(function(res,rej){
+ var tx=db.transaction('kv',op==='get'?'readonly':'readwrite'),st=tx.objectStore('kv');
+ var rq=op==='get'?st.get(key):op==='del'?st.delete(key):st.put(val,key);
+ rq.onsuccess=function(){res(rq.result)};rq.onerror=function(){rej(rq.error)};
+ tx.oncomplete=function(){db.close()};});});}
+function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+/* ترحيل النسخ الكبيرة من localStorage إلى IndexedDB ثم تحرير الحصة (بعد التحقق من الكتابة) */
+function migrate(){
+ var jobs=[];
+ [['designs','ghars_designs'],['base','ghars_base_design'],['assets','ghars_design_assets'],
+  ['approved','ghars_approved_tpls'],['pages','ghars_designer_pages']].forEach(function(p){
+  var v=lsGet(p[1]);if(v==null)return;
+  jobs.push(kv('get',p[0]).then(function(cur){
+   if(cur==null)return kv('put',p[0],v).then(function(){return kv('get',p[0])})
+    .then(function(back){if(back!=null)lsDel(p[1])});
+  }).catch(function(){}));});
+ return Promise.all(jobs).then(function(){return kv('get','designs')}).then(function(d){
+  cacheDesigns=d&&typeof d==='object'?d:(lsGet('ghars_designs')||{});
+  if(typeof savedList==='function')window.savedList=function(){return cacheDesigns||{}};
+  try{refreshSaved()}catch(e){}
+  return kv('get','assets');
+ }).then(function(a){
+  if(Array.isArray(a)&&a.length&&typeof assets!=='undefined'&&!assets.length){
+   try{assets=a;renderAssets()}catch(e){}}
+ }).catch(function(){cacheDesigns=lsGet('ghars_designs')||{}});
+}
+ready=migrate();
+/* ---- ضغط الصور المضمّنة (data URL) داخل صفحات التصميم ---- */
+var imgCache={};
+function compressDataUrl(src){
+ if(!/^data:image\//.test(src)||src.length<260000)return Promise.resolve(src);
+ var key=src.length+':'+src.slice(0,80)+':'+src.slice(-80);
+ if(imgCache[key])return imgCache[key];
+ imgCache[key]=new Promise(function(res){
+  var im=new Image();
+  im.onload=function(){try{
+   var max=1600,sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+   var c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(im.naturalWidth*sc));
+   c.height=Math.max(1,Math.round(im.naturalHeight*sc));
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   var out=c.toDataURL('image/webp',0.82);
+   if(!/^data:image\/webp/.test(out)||out.length>=src.length)out=c.toDataURL('image/jpeg',0.82);
+   res(out.length<src.length?out:src);
+  }catch(e){res(src)}};
+  im.onerror=function(){res(src)};im.src=src;});
+ return imgCache[key];
+}
+function walk(o,jobs){
+ if(!o||typeof o!=='object')return;
+ ['src','_origSrc'].forEach(function(f){
+  if(typeof o[f]==='string'&&o[f].indexOf('data:image/')===0&&o[f].length>=260000)
+   jobs.push(compressDataUrl(o[f]).then(function(v){o[f]=v}));});
+ if(o._origSrc&&o.src&&o._origSrc===o.src)delete o._origSrc;
+ Object.keys(o).forEach(function(k){if(k!=='src'&&k!=='_origSrc')walk(o[k],jobs)});
+}
+function optimizePages(srcPages){
+ var out=srcPages.map(function(p){return typeof p==='string'?JSON.parse(p):JSON.parse(JSON.stringify(p))});
+ var jobs=[];out.forEach(function(p){walk(p,jobs)});
+ return Promise.all(jobs).then(function(){return out.map(function(p){return JSON.stringify(p)})});
+}
+function currentDesign(name){
+ try{savePage()}catch(e){}
+ return optimizePages(pages.slice()).then(function(pgs){
+  return{name:name,at:new Date().toLocaleDateString('ar-SA'),pages:pgs,pageIdx:pageIdx};});
+}
+function storeLocal(name,design){
+ return ready.then(function(){
+  cacheDesigns=cacheDesigns||{};cacheDesigns[name]=design.pages[design.pageIdx]||design.pages[0];
+  return Promise.all([
+   kv('put','designs',cacheDesigns),
+   kv('put','base',{name:name,snap:cacheDesigns[name]}),
+   kv('put','autosave2',{pages:design.pages,pageIdx:design.pageIdx,name:name,at:Date.now()}),
+   kv('put','approvedCert',design)
+  ]).then(function(){
+   /* تحرير حصة localStorage من النسخ الكبيرة بعد نجاح IndexedDB */
+   ['ghars_designs','ghars_base_design','ghars_designer_pages','ghars_approved_tpls','ghars_design_assets']
+    .forEach(lsDel);
+   try{localStorage.setItem('ghars_base_design_name',name)}catch(e){}
+   try{refreshSaved();var s=document.querySelector('#savedDesigns');if(s)s.value=name}catch(e){}
+  });});
+}
+function approveServer(name,design){
+ return api('tpl.save',{type:'cert',id:'cert',kind:'cert',name:name,design:design})
+ .then(function(){return api('tpl.get',{type:'cert',id:'cert'})})
+ .then(function(r){
+  var d=r.template&&r.template.design;
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){d=null}}
+  if(!d||!d.pages||d.pages.length!==design.pages.length)
+   throw new Error('لم يرجع القالب المعتمد من الخادم كما حُفظ');
+  var a=JSON.stringify(d.pages),b=JSON.stringify(design.pages);
+  if(a!==b)throw new Error('نسخة الخادم مختلفة عن التصميم المحفوظ');
+  return r;});
+}
+function isCertContext(){
+ return document.body.classList.contains('cert-mode')
+  ||new URLSearchParams(location.search).get('tpl')==='cert'
+  ||(document.querySelector('#tpl')||{}).value==='cert';
+}
+var saving=false;
+function saveAndMaybeApprove(name,forceCert){
+ if(saving)return Promise.resolve();saving=true;
+ toast('جارٍ حفظ «'+name+'» (ضغط الصور وحفظ في مساحة كبيرة)...');
+ return currentDesign(name).then(function(design){
+  return storeLocal(name,design).then(function(){return design});
+ }).then(function(design){
+  if(!(forceCert||isCertContext())){
+   toast('حُفظ القالب «'+name+'» ✓ في مساحة الجهاز الكبيرة — تجده في قائمة قوالبي المحفوظة');
+   return;}
+  toast('حُفظ محليًا ✓ جارٍ اعتماده قالب شهادة في الخادم والتحقق...');
+  return approveServer(name,design).then(function(){
+   toast('اعتُمد «'+name+'» قالب شهادة في الخادم ✅ وتحققت من رجوعه — يظهر الآن في عينة الكنترول وشهادة ولي الأمر');
+  });
+ }).catch(function(e){
+  toast('تعذّر إكمال الحفظ/الاعتماد: '+(e&&e.message||e)+' — تصميمك الحالي لم يُفقد، جرّب مرة أخرى',1);
+ }).then(function(){saving=false});
+}
+/* الحفظ العلوي: لم يعد يصطدم بحصة localStorage، وفي الشهادة يعتمد خادميًا */
+var saveBtn=document.querySelector('#saveDesign');
+if(saveBtn)saveBtn.onclick=function(){
+ var name=document.querySelector('#designName').value.trim();
+ if(!name){name=prompt('اسم القالب','شهادة التفوق');if(!name)return;
+  document.querySelector('#designName').value=name;}
+ saveAndMaybeApprove(name,false);};
+/* زر حفظ واعتماد الشهادة: نفس المسار الموثّق */
+var certBtn=document.querySelector('#certSaveApprove');
+if(certBtn)certBtn.onclick=function(){
+ var inp=document.querySelector('#certTplName');
+ var name=(inp&&inp.value.trim())||document.querySelector('#designName').value.trim()||'شهادة التفوق';
+ document.querySelector('#designName').value=name;
+ saveAndMaybeApprove(name,true);};
+/* فتح قالب محفوظ من IndexedDB */
+var sel=document.querySelector('#savedDesigns');
+if(sel)sel.onchange=function(){
+ var n=sel.value;if(!n)return;
+ ready.then(function(){
+  var snap=cacheDesigns&&cacheDesigns[n];
+  if(snap){restore(snap);document.querySelector('#designName').value=n;resetHistory();
+   toast('فُتح القالب «'+n+'»');}});};
+/* حذف مشروع وحافظة الصور: من IndexedDB لا localStorage */
+if(typeof renderProjects==='function'){
+ var _origRenderProjects=renderProjects;
+ window.renderProjects=function(){_origRenderProjects();
+  document.querySelectorAll('#projList .layer').forEach(function(row){
+   var nm=row.querySelector('.nm').textContent;
+   var del=row.querySelectorAll('button')[1];
+   if(del)del.onclick=function(){if(!confirm('حذف مشروع «'+nm+'»؟'))return;
+    if(cacheDesigns)delete cacheDesigns[nm];
+    kv('put','designs',cacheDesigns||{}).then(function(){refreshSaved();renderProjects()});};});};
+}
+if(typeof saveAssets==='function')window.saveAssets=function(){
+ kv('put','assets',assets).catch(function(){toast('تعذّر حفظ حافظة الصور في مساحة الجهاز الكبيرة',1)});};
+/* حفظ تلقائي في IndexedDB (لا localStorage) بعد استقرار الاسترداد */
+setTimeout(function(){autosaveReady=true;
+ setInterval(function(){if(!autosaveReady||saving)return;
+  try{savePage();
+   kv('put','autosave2',{pages:pages.slice(),pageIdx:pageIdx,
+    name:document.querySelector('#designName').value.trim(),at:Date.now()}).catch(function(){});
+  }catch(e){}},3000);
+},3500);
+addEventListener('beforeunload',function(){
+ try{savePage();
+  kv('put','autosave2',{pages:pages.slice(),pageIdx:pageIdx,
+   name:document.querySelector('#designName').value.trim(),at:Date.now()}).catch(function(){});
+ }catch(e){}});
+/* استرداد تصميم بيان المعدّل إن كان أحدث من قالب الخادم (لا يرجع للقالب السابق) */
+function oldAutosave(){return new Promise(function(res){
+ try{var r=indexedDB.open('ghars-designer',1);
+  r.onsuccess=function(){try{
+   var rq=r.result.transaction('projects','readonly').objectStore('projects').get('autosave');
+   rq.onsuccess=function(){res(rq.result||null)};rq.onerror=function(){res(null)};
+  }catch(e){res(null)}};
+  r.onerror=function(){res(null)};
+ }catch(e){res(null)}});}
+function looksCert(pgs){var s=(pgs||[]).join(' ');
+ return s.indexOf('شهادة')>-1||s.indexOf('<<اسم الطالب>>')>-1||s.indexOf('<<الاسم>>')>-1;}
+setTimeout(function(){
+ if(new URLSearchParams(location.search).get('tpl')!=='cert')return;
+ Promise.all([ready,kv('get','autosave2').catch(function(){return null}),oldAutosave()])
+ .then(function(rs){
+  var cands=[rs[1],rs[2]].filter(function(x){return x&&x.pages&&x.pages.length&&looksCert(x.pages)});
+  if(!cands.length)return;
+  cands.sort(function(a,b){return(b.at||0)-(a.at||0)});
+  var auto=cands[0];
+  return api('tpl.get',{type:'cert',id:'cert'}).then(function(r){
+   var d=r.template&&r.template.design;
+   if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){d=null}}
+   var upd=Date.parse((r.template&&(r.template.updated||r.template.at))||'')||0;
+   if(d&&JSON.stringify(d.pages)===JSON.stringify(auto.pages))return;
+   if((auto.at||0)<=upd)return; /* الخادم أحدث: لا استرداد */
+   pages=auto.pages.slice();pageIdx=Math.min(auto.pageIdx||0,pages.length-1);
+   restore(pages[pageIdx]);resetHistory();pageLabel();positionBars();
+   if(auto.name)document.querySelector('#designName').value=auto.name;
+   toast('استُرد تصميمك المعدّل غير المحفوظ ✅ اضغط «حفظ القالب» أو «حفظ واعتماد» لاعتماده في الخادم');
+  }).catch(function(){
+   pages=auto.pages.slice();pageIdx=Math.min(auto.pageIdx||0,pages.length-1);
+   restore(pages[pageIdx]);resetHistory();pageLabel();positionBars();
+   if(auto.name)document.querySelector('#designName').value=auto.name;
+   toast('استُرد تصميمك المعدّل غير المحفوظ ✅ اضغط «حفظ القالب» لاعتماده');
+  });
+ }).catch(function(){});
+},1700);
+window.GharsDesignerStore={ready:ready,save:saveAndMaybeApprove,optimize:optimizePages,kv:kv};
+})();
+</script>
 </body>
 </html>

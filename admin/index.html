@@ -777,7 +777,7 @@ boot();
 var certTpl=null,certKids=[];
 function parseDesign(d){if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return null}}return d&&d.pages?d:null}
 function loadFabric(){return window.fabric?Promise.resolve():new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
-async function fetchTpl(){try{var r=await api('tpl.get',{type:'cert',id:'cert'});certTpl=parseDesign(r.template&&r.template.design);return r.template}catch(e){certTpl=null;return null}}
+async function fetchTpl(){try{var r=await api('tpl.get',{type:'cert',id:'cert'});certTpl=parseDesign(r.template&&r.template.design);var st=document.querySelector('#certTplState');if(st&&certTpl)st.innerHTML='✅ قالب الشهادة المعتمد: «'+esc(r.template.name||'شهادة')+'»'+(r.template.updated?' — آخر اعتماد: '+esc(r.template.updated):'')+' — يُجلب من الخادم لحظة المعاينة/التنزيل فلا يظهر قالب سابق.';return r.template}catch(e){certTpl=null;return null}}
 async function renderCert(kid,vals){
  if(!certTpl)throw new Error('لا يوجد قالب شهادة معتمد بعد — اعتمده من محرر التصميم');
  await loadFabric();try{await document.fonts.ready}catch(e){}
@@ -837,12 +837,12 @@ VIEWS.certs=async function(P){
  function selected(){return Array.prototype.map.call(box.querySelectorAll('.certKid:checked'),function(c){return certKids[+c.value]})}
  function vals(kid){return{'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':kid.level||kid.teacher||'','السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'اسم المعلم':kid.teacher||'','الدرجة':'','الفترة':'','رقم التقرير':'','التاريخ':new Date().toLocaleDateString('ar-SA')}}
  P.querySelector('#certPreview').onclick=async function(){
-  var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
+  await fetchTpl();var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
   try{var urls=await renderCert(sel[0],vals(sel[0]));
    P.querySelector('#certPrev').innerHTML=urls.map(function(u){return '<img src="'+u+'" style="max-width:100%;border:2px solid #D9E2EE;border-radius:14px;margin-bottom:10px">'}).join('')}
   catch(e){toast(e.message,1)}};
  P.querySelector('#certDownload').onclick=async function(){
-  var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
+  await fetchTpl();var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
   var year=P.querySelector('#certYear').value.trim(),sem=P.querySelector('#certSem').value;
   for(var i=0;i<sel.length;i++){
    try{var urls=await renderCert(sel[i],vals(sel[i]));
