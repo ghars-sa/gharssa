@@ -787,7 +787,7 @@ async function renderCert(kid,vals){
   var json=JSON.parse(JSON.stringify(d.json));
   var walk=function(o){if(!o||typeof o!=='object')return;
    if(typeof o.text==='string'){var t=o.text;
-    Object.keys(vals).forEach(function(k){t=t.split('<<'+k+'>>').join(vals[k])});
+    t=t.replace(/<<\s*([^<>]+?)\s*>>/g,function(m,k){k=k.trim();var v=vals[k]!==undefined?vals[k]:vals[k.replace(/_/g,' ')];return v!==undefined?v:m});
     var nm=String(o._name||'');
     if(nm==='اسم الطالب'||nm==='اسم الطفل'||nm==='الاسم')t=kid.name;
     o.text=t}
@@ -811,7 +811,7 @@ VIEWS.certs=async function(P){
  +'<div class="row"><input id="certDrive" dir="ltr" placeholder="https://drive.google.com/drive/folders/..." style="flex:1;min-width:260px"><button class="btn" id="certDriveSave">حفظ إعدادات الشهادات</button></div>'
  +'<h3 class="sub">الأطفال</h3><div class="row"><input id="certSearch" placeholder="ابحث باسم الطفل..." style="flex:1;min-width:200px"><button class="btn g" id="certAll">تحديد الكل</button></div>'
  +'<div id="certKids" style="max-height:320px;overflow:auto;border:2px solid #D9E2EE;border-radius:14px;padding:10px;margin-top:10px">جارٍ تحميل الأطفال...</div>'
- +'<div class="row" style="margin-top:14px"><button class="btn g" id="certPreview">👁 معاينة أول محدد</button><button class="btn y" id="certDownload">⬇ تنزيل شهادات المحددين</button><a class="btn" href="designer.html?tpl=cert" target="_blank" rel="noopener">فتح قالب الشهادة في المحرر</a></div>'
+ +'<div class="row" style="margin-top:14px"><button class="btn g" id="certPreview">👁 معاينة أول محدد</button><button class="btn y" id="certDownload">⬇ تنزيل شهادات المحددين</button><a class="btn" href="designer.html?tpl=cert" target="_blank" rel="noopener">فتح قالب الشهادة في المحرر</a><a class="btn y" href="designer.html?tpl=cert&new=1" target="_blank" rel="noopener">＋ إنشاء قالب شهادة جديد</a></div>'
  +'<div id="certPrev" style="margin-top:14px"></div>';
  var st=P.querySelector('#certTplState');
  var tpl=await fetchTpl();
@@ -835,7 +835,7 @@ VIEWS.certs=async function(P){
  P.querySelector('#certSearch').oninput=drawKids;
  P.querySelector('#certAll').onclick=function(){box.querySelectorAll('.certKid').forEach(function(c){c.checked=true})};
  function selected(){return Array.prototype.map.call(box.querySelectorAll('.certKid:checked'),function(c){return certKids[+c.value]})}
- function vals(kid){return{'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':kid.level||kid.teacher||'','السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'التاريخ':new Date().toLocaleDateString('ar-SA')}}
+ function vals(kid){return{'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':kid.level||kid.teacher||'','السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'اسم المعلم':kid.teacher||'','الدرجة':'','الفترة':'','رقم التقرير':'','التاريخ':new Date().toLocaleDateString('ar-SA')}}
  P.querySelector('#certPreview').onclick=async function(){
   var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
   try{var urls=await renderCert(sel[0],vals(sel[0]));

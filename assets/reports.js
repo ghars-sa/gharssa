@@ -101,7 +101,7 @@
     });
   }
   function renderCert(design, k, year, sem, reason) {
-    var vals = { 'الاسم': k.name, 'اسم الطفل': k.name, 'اسم الطالب': k.name, 'المعلم': k.teacher || '', 'المرحلة': k.level || k.stage || k.teacher || '', 'السنة': year, 'الفصل': sem, 'الفصل الدراسي': sem, 'السبب': reason, 'العنوان': reason, 'التاريخ': new Date().toLocaleDateString('ar-SA') };
+    var vals = { 'الاسم': k.name, 'اسم الطفل': k.name, 'اسم الطالب': k.name, 'المعلم': k.teacher || '', 'المرحلة': k.level || k.stage || k.teacher || '', 'السنة': year, 'الفصل': sem, 'الفصل الدراسي': sem, 'السبب': reason, 'العنوان': reason, 'اسم المعلم': k.teacher || '', 'الدرجة': '', 'الفترة': '', 'رقم التقرير': '', 'التاريخ': new Date().toLocaleDateString('ar-SA') };
     var urls = [], chain = Promise.resolve();
     design.pages.forEach(function (snap) {
       chain = chain.then(function () {
@@ -109,7 +109,7 @@
         var json = JSON.parse(JSON.stringify(d.json));
         (function walk(o) { if (!o || typeof o !== 'object') return;
           if (typeof o.text === 'string') { var t = o.text;
-            Object.keys(vals).forEach(function (key) { t = t.split('<<' + key + '>>').join(vals[key]); });
+            t = t.replace(/<<\s*([^<>]+?)\s*>>/g, function (m, key) { key = key.trim(); var v = vals[key] !== undefined ? vals[key] : vals[key.replace(/_/g, ' ')]; return v !== undefined ? v : m; });
             var nm = String(o._name || ''); if (nm === 'اسم الطالب' || nm === 'اسم الطفل' || nm === 'الاسم') t = k.name;
             o.text = t; }
           (o.objects || []).forEach(walk); })(json);

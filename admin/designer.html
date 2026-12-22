@@ -671,7 +671,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- التاريخ والزووم ---------- */
 let history=[],hIndex=-1,restoring=false;
-function snapshot(){return JSON.stringify({w:DW,h:DH,json:canvas.toJSON(['_name','_comment','_link','_origSrc','_origFill','_anim'])})}
+function snapshot(){return JSON.stringify({w:DW,h:DH,json:canvas.toJSON(['_name','_var','_comment','_link','_origSrc','_origFill','_anim'])})}
 function pushHistory(){if(restoring)return;
  history=history.slice(0,hIndex+1);history.push(snapshot());
  if(history.length>60)history.shift();
@@ -2593,7 +2593,7 @@ refreshServer().then(function(m){if(!m)return;var a=approved();
   srv('tpl.save',{type:k,id:k,kind:k,name:a[k].name||'تصميمي',design:a[k]}).then(function(r){
    serverMeta[k]={type:k,name:(r.template&&r.template.name)||r.name||a[k].name,at:(r.template&&r.template.updated)||r.at||a[k].at};
    toast('رُفع قالبك المعتمد سابقًا إلى الخادم ✅ صار يسري على كل الأجهزة')}).catch(function(){})}})});
-if(q)setTimeout(function(){openApproved(q)},1200);
+if(q&&!new URLSearchParams(location.search).get('new'))setTimeout(function(){openApproved(q)},1200);
 window.GharsApprovedTemplates={list:approved,open:openApproved};
 /* دليل الشهادات داخل تبويب دمج البيانات */
 var pane=document.querySelector('[data-pane="merge"]');
@@ -2613,6 +2613,287 @@ if(pane&&!pane.querySelector('#certGuide')){
   if(!openApproved('cert')){certTemplate();document.querySelector('#tpl').value='cert'}
   toast('قالب الشهادة جاهز — عدّل النصوص والمتغيرات ثم حمّل البيانات أسفل')};
 }
+})();
+</script>
+<script>
+/* ===== وضع تصميم الشهادات داخل المحرر الحالي ===== */
+(function(){
+var VARS=[
+ ['👦 الطالب',[['اسم الطالب','اسم الطالب','بيانات الطلاب'],['الدرجة','الدرجة / الإتقان','تقارير المستوى']]],
+ ['🌿 المرحلة والفصل',[['المرحلة','المرحلة','بيانات الطلاب'],['الفصل الدراسي','الفصل الدراسي','إعدادات الشهادات']]],
+ ['👨‍🏫 المعلم',[['اسم المعلم','اسم المعلم','بيانات الطلاب']]],
+ ['🎓 الشهادة',[['السبب','سبب / عنوان الشهادة','إعدادات الشهادات'],['السنة','السنة الدراسية','إعدادات الشهادات'],['التاريخ','التاريخ','تلقائي'],['الفترة','الفترة','تقارير التقييم'],['رقم التقرير','رقم التقرير','تقارير التقييم']]]
+];
+var SRC={};VARS.forEach(function(c){c[1].forEach(function(v){SRC[v[0]]=v[2]})});
+var mode=false,kids=[],settings={},overlay=null,timer=null;
+var style=document.createElement('style');
+style.textContent='.certvar{display:flex;align-items:center;gap:8px;width:100%;text-align:right;border:2px dashed #0AA4AD;background:rgba(10,164,173,.10);border-radius:12px;padding:9px 11px;margin-bottom:7px;font-weight:800;cursor:grab;color:inherit}'
++'.certvar small{margin-inline-start:auto;font-weight:600;opacity:.65;font-size:11px}'
++'.certvar:hover{background:rgba(253,181,21,.22);border-color:#FDB515}'
++'body.cert-mode .top{background:linear-gradient(135deg,#7a4d00,#B97E04)!important}'
++'#certModeBtn.on{background:#FDB515;border-color:#FDB515;color:#283370}'
++'.cert-chip{position:absolute;border:2.5px dashed #F5A600;background:rgba(253,181,21,.16);border-radius:10px;pointer-events:none;z-index:30}'
++'.cert-chip span{position:absolute;top:-24px;inset-inline-start:-2px;background:#F5A600;color:#283370;font-size:12px;font-weight:800;border-radius:7px;padding:1px 8px;white-space:nowrap}';
+document.head.appendChild(style);
+/* زر الوضع في الشريط العلوي */
+var btn=document.createElement('button');btn.className='tbtn';btn.id='certModeBtn';
+btn.textContent='🎓 وضع الشهادات';btn.title='تصميم قالب شهادة بالمتغيرات داخل هذا المحرر';
+var tplSel=document.querySelector('#tpl');
+if(tplSel&&tplSel.parentNode)tplSel.parentNode.insertBefore(btn,tplSel.nextSibling);
+/* لوحة المتغيرات والبيانات */
+var pane=document.createElement('section');pane.dataset.pane='certvars';pane.hidden=true;
+pane.innerHTML='<h3 class="sub">🎓 وضع تصميم الشهادات</h3>'
++'<p class="help">أنت تصمّم قالب الشهادة داخل المحرر نفسه. اسحب أي متغير وأفلته على الشهادة، أو حدّد نصًا ثم اضغط المتغير فيُدرج داخله، أو اضغطه دون تحديد فيُضاف عنصرًا مستقلًا تنسّقه كأي نص. الإطارات الصفراء المتقطعة للتحرير فقط ولا تظهر في الشهادة النهائية.</p>'
++'<h3 class="sub">مقاس الشهادة واتجاهها</h3><div class="grid2">'
++'<button class="abtn" data-certsize="1754x1240">A4 عرضي</button>'
++'<button class="abtn" data-certsize="1240x1754">A4 طولي</button>'
++'<button class="abtn" data-certsize="1920x1080">شاشة عرضية</button>'
++'<button class="abtn" data-certsize="1080x1350">طولي</button></div>'
++'<button class="abtn wide" id="certSwap" style="margin-top:8px">⇄ قلب الاتجاه</button>'
++'<h3 class="sub">المتغيرات والبيانات</h3>'
++'<input id="certVarSearch" type="text" placeholder="ابحث عن متغير..." style="width:100%;border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:inherit;color:inherit">'
++'<div id="certVarList"></div>'
++'<h3 class="sub">معاينة ببيانات طالب حقيقي</h3>'
++'<button class="abtn wide" id="certLoadKids">👶 تحميل أطفال الموقع</button>'
++'<input id="certKidSearch" type="text" placeholder="ابحث باسم الطالب..." style="width:100%;border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:inherit;color:inherit">'
++'<select id="certKidSel" size="5" style="width:100%;border:2px solid var(--line);border-radius:10px;padding:6px;background:inherit;color:inherit"></select>'
++'<button class="abtn wide primary" id="certPreviewBtn" style="margin-top:8px">👁 معاينة الشهادة الآن</button>'
++'<h3 class="sub">حفظ قالب الشهادة</h3>'
++'<label class="f">اسم القالب<input id="certTplName" type="text" placeholder="مثال: شهادة التفوق"></label>'
++'<button class="abtn wide primary" id="certSaveApprove">✅ حفظ واعتماد كقالب شهادة</button>'
++'<p class="help">الاعتماد يُحفظ في الخادم، فيحصل ولي الأمر على شهادة ابنه بهذا التصميم تلقائيًا من صفحة التقارير، وينعكس في قسم الشهادات بالكنترول.</p>'
++'<button class="abtn wide" id="certExit">↩ الخروج لوضع التصميم العادي</button>';
+var tools=document.querySelector('.panel.tools');if(tools)tools.appendChild(pane);
+function renderVars(q){
+ var box=pane.querySelector('#certVarList');box.innerHTML='';
+ VARS.forEach(function(cat){
+  var items=cat[1].filter(function(v){return !q||v[0].indexOf(q)>-1||v[1].indexOf(q)>-1});
+  if(!items.length)return;
+  var h=document.createElement('h3');h.className='sub';h.textContent=cat[0];box.appendChild(h);
+  items.forEach(function(v){
+   var b=document.createElement('button');b.className='certvar';b.draggable=true;
+   b.innerHTML='&lt;&lt;'+v[1]+'&gt;&gt;<small>'+v[2]+'</small>';
+   b.title='اسحبني إلى الشهادة أو اضغطني للإدراج';
+   b.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',v[0]);e.dataTransfer.effectAllowed='copy'});
+   b.onclick=function(){insertVar(v[0])};
+   box.appendChild(b);
+  });
+ });
+ if(!box.children.length)box.innerHTML='<p class="help">لا متغير مطابق لبحثك.</p>';
+}
+renderVars('');
+pane.querySelector('#certVarSearch').oninput=function(){renderVars(this.value.trim())};
+function standalone(key,x,y){
+ var o=txt('<<'+key+'>>',x==null?DW/2-350:x,y==null?DH/2-40:y,54,NAVY,{width:700});
+ o._var=key;add(o,'متغير: '+key);return o;
+}
+function insertVar(key){
+ var o=active();
+ if(o&&(o.type==='textbox'||o.type==='text')){
+  var token='<<'+key+'>>';
+  if(o.isEditing&&typeof o.selectionStart==='number'){
+   var s=o.selectionStart;o.text=o.text.slice(0,s)+token+o.text.slice(o.selectionEnd||s);
+   o.selectionStart=o.selectionEnd=s+token.length;
+  }else o.text=(o.text?o.text+' ':'')+token;
+  canvas.requestRenderAll();pushHistory();syncProps();updateVarBox();drawOverlay();
+  toast('أُدرج متغير «'+key+'» داخل النص المحدد ✓');
+ }else{standalone(key);toast('أُضيف متغير «'+key+'» عنصرًا مستقلًا — حرّكه ونسّقه كأي نص ✓')}
+}
+/* سحب وإفلات على مساحة التصميم */
+var stage=document.querySelector('#stage');
+if(stage){
+ stage.addEventListener('dragover',function(e){if(mode)e.preventDefault()});
+ stage.addEventListener('drop',function(e){
+  if(!mode)return;e.preventDefault();
+  var key=e.dataTransfer.getData('text/plain');if(!key)return;
+  var el=canvas.upperCanvasEl||canvas.getElement(),r=el.getBoundingClientRect();
+  var x=(e.clientX-r.left)/zoom-350,y=(e.clientY-r.top)/zoom-40;
+  standalone(key,Math.max(0,Math.min(DW-700,x)),Math.max(0,Math.min(DH-90,y)));
+  toast('أُضيف متغير «'+key+'» في موضع الإفلات ✓');
+ });
+}
+pane.querySelectorAll('[data-certsize]').forEach(function(b){
+ b.onclick=function(){var p=b.dataset.certsize.split('x').map(Number);resizeDesign(p[0],p[1]);fitZoom()};
+});
+pane.querySelector('#certSwap').onclick=function(){resizeDesign(DH,DW);fitZoom()};
+/* التمييز البصري أثناء التحرير فقط: طبقة فوق اللوحة لا تدخل التصميم ولا التصدير */
+function varsIn(o){
+ if(!o||typeof o.text!=='string')return[];
+ var out=[],m,re=/<<\s*([^<>]+?)\s*>>/g;
+ while((m=re.exec(o.text)))out.push(m[1].trim().replace(/_/g,' '));
+ return out;
+}
+function drawOverlay(){
+ if(!overlay)return;
+ overlay.innerHTML='';
+ if(!mode)return;
+ canvas.getObjects().forEach(function(o){
+  var vs=varsIn(o);if(!vs.length)return;
+  var b=o.getBoundingRect(true);
+  var d=document.createElement('div');d.className='cert-chip';
+  d.style.cssText='left:'+(b.left*zoom-4)+'px;top:'+(b.top*zoom-4)+'px;width:'+(b.width*zoom+8)+'px;height:'+(b.height*zoom+8)+'px';
+  d.innerHTML='<span>🎓 '+vs.join('، ')+'</span>';
+  overlay.appendChild(d);
+ });
+}
+function ensureOverlay(){
+ if(overlay)return;
+ var wrap=document.querySelector('.canvas-wrap');if(!wrap)return;
+ overlay=document.createElement('div');
+ overlay.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:30;overflow:visible';
+ wrap.appendChild(overlay);
+}
+/* خصائص المتغير عند تحديد عنصر فيه متغيرات */
+var varBox=document.createElement('div');varBox.id='certVarBox';varBox.hidden=true;
+varBox.style.cssText='border:2px dashed #F5A600;background:rgba(253,181,21,.12);border-radius:14px;padding:12px;margin:12px 0';
+var props=document.querySelector('#props');
+if(props&&props.parentNode)props.parentNode.insertBefore(varBox,props.nextSibling);
+function updateVarBox(){
+ if(!mode){varBox.hidden=true;return}
+ var o=active(),vs=varsIn(o);
+ if(!vs.length){varBox.hidden=true;return}
+ varBox.hidden=false;varBox.innerHTML='<b>🎓 متغيرات هذا العنصر</b>';
+ vs.forEach(function(key){
+  var row=document.createElement('div');row.style.cssText='margin-top:10px';
+  row.innerHTML='<div style="font-weight:800">&lt;&lt;'+key+'&gt;&gt;</div>'
+   +'<div class="help" style="margin:2px 0 6px">المصدر: '+(SRC[key]||'بيانات الموقع')+' — يُستبدل بقيمة الطالب عند إصدار الشهادة، ولا يظهر الإطار الأصفر في النهائية.</div>';
+  var sel=document.createElement('select');
+  sel.style.cssText='width:100%;border:2px solid var(--line);border-radius:10px;padding:7px;background:inherit;color:inherit;margin-bottom:6px';
+  VARS.forEach(function(c){c[1].forEach(function(v){
+   var op=document.createElement('option');op.value=v[0];op.textContent='استبدال بـ <<'+v[1]+'>>';
+   if(v[0]===key)op.selected=true;sel.appendChild(op)})});
+  var rb=document.createElement('button');rb.className='abtn';rb.textContent='استبدال المتغير';
+  rb.onclick=function(){
+   o.text=o.text.replace(new RegExp('<<\\s*'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*>>'), '<<'+sel.value+'>>');
+   if(o._var===key)o._var=sel.value;
+   canvas.requestRenderAll();pushHistory();syncProps();updateVarBox();drawOverlay();
+   toast('استُبدل المتغير بـ«'+sel.value+'» ✓')};
+  var db=document.createElement('button');db.className='abtn danger';db.textContent='حذف المتغير';db.style.marginInlineStart='6px';
+  db.onclick=function(){
+   if(o._var===key&&o.text.trim()==='<<'+key+'>>'){canvas.remove(o);canvas.discardActiveObject()}
+   else o.text=o.text.replace(new RegExp('\\s*<<\\s*'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*>>'),'');
+   canvas.requestRenderAll();pushHistory();syncProps();updateVarBox();drawOverlay();
+   toast('حُذف متغير «'+key+'»')};
+  row.append(sel,rb,db);varBox.appendChild(row);
+ });
+}
+canvas.on('selection:created',function(){updateVarBox();drawOverlay()});
+canvas.on('selection:updated',function(){updateVarBox();drawOverlay()});
+canvas.on('selection:cleared',function(){updateVarBox();drawOverlay()});
+canvas.on('object:modified',function(){updateVarBox();drawOverlay()});
+canvas.on('after:render',function(){if(mode)drawOverlay()});
+/* معاينة طالب حقيقي */
+function kidVals(k){
+ return {'الاسم':k.name,'اسم الطفل':k.name,'اسم الطالب':k.name,'اسم_الطالب':k.name,
+ 'المعلم':k.teacher||'','اسم المعلم':k.teacher||'','اسم_المعلم':k.teacher||'',
+ 'المرحلة':k.level||k.stage||k.teacher||'','الدرجة':k.grade||'',
+ 'السنة':settings.year||'','الفصل':settings.semester||'','الفصل الدراسي':settings.semester||'',
+ 'السبب':settings.reason||'','العنوان':settings.reason||'',
+ 'التاريخ':new Date().toLocaleDateString('ar-SA'),'الفترة':'','رقم التقرير':''};
+}
+function fill(s,vals){
+ return String(s).replace(/<<\s*([^<>]+?)\s*>>/g,function(m,k){
+  k=k.trim();var v=vals[k]!==undefined?vals[k]:vals[k.replace(/_/g,' ')];
+  return v!==undefined?v:m});
+}
+function renderKids(q){
+ var sel=pane.querySelector('#certKidSel');sel.innerHTML='';
+ kids.filter(function(k){return !q||k.name.indexOf(q)>-1}).slice(0,300).forEach(function(k){
+  var op=document.createElement('option');op.value=kids.indexOf(k);
+  op.textContent=k.name+(k.level?' — '+k.level:'')+(k.teacher?' — '+k.teacher:'');
+  sel.appendChild(op)});
+ if(sel.options.length)sel.selectedIndex=0;
+}
+pane.querySelector('#certKidSearch').oninput=function(){renderKids(this.value.trim())};
+pane.querySelector('#certLoadKids').onclick=async function(){
+ try{
+  toast('جارٍ تحميل أطفال الموقع...');
+  var d=await api('students.get');
+  kids=(d.students||[]).map(function(s){return{name:s.name,teacher:s.teacher||'',level:s.level||s.stage||''}});
+  try{var cs=await api('cert.settings.get');settings=cs.settings||{}}catch(e){}
+  renderKids('');toast('حُمّل '+kids.length+' طالبًا — اختر واحدًا للمعاينة ✓');
+ }catch(e){toast(e.message)};
+};
+pane.querySelector('#certPreviewBtn').onclick=async function(){
+ var sel=pane.querySelector('#certKidSel');
+ if(!kids.length||!sel.value){toast('حمّل أطفال الموقع واختر طالبًا أولًا');return}
+ var k=kids[+sel.value],vals=kidVals(k);
+ var data=JSON.parse(JSON.stringify(canvas.toJSON(['_name','_var'])));
+ (function walk(o){if(!o||typeof o!=='object')return;
+  if(typeof o.text==='string')o.text=fill(o.text,vals);
+  (o.objects||[]).forEach(walk)})(data);
+ var el=document.createElement('canvas');
+ var sc=new fabric.StaticCanvas(el,{width:DW,height:DH});
+ await new Promise(function(res){sc.loadFromJSON(data,res)});
+ sc.renderAll();
+ var url=sc.toDataURL({format:'png',multiplier:1});sc.dispose();
+ var ov=document.createElement('div');
+ ov.style.cssText='position:fixed;inset:0;background:rgba(10,16,48,.72);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;direction:rtl';
+ ov.innerHTML='<div style="color:#fff;font-weight:800;font-size:19px">👁 معاينة شهادة '+k.name+' ببياناته الحقيقية</div>'
+  +'<img src="'+url+'" style="max-width:94vw;max-height:78vh;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.5)">'
+  +'<button style="padding:11px 30px;border:0;border-radius:12px;background:#FDB515;color:#283370;font-weight:800;cursor:pointer">إغلاق المعاينة</button>';
+ ov.querySelector('button').onclick=function(){ov.remove()};
+ ov.addEventListener('click',function(e){if(e.target===ov)ov.remove()});
+ document.body.appendChild(ov);
+};
+/* حفظ باسم + اعتماد خادمي */
+pane.querySelector('#certSaveApprove').onclick=async function(){
+ var name=pane.querySelector('#certTplName').value.trim()
+  ||document.querySelector('#designName').value.trim()||'شهادة التفوق';
+ document.querySelector('#designName').value=name;
+ try{savePage()}catch(e){}
+ var design={name:name,at:new Date().toLocaleDateString('ar-SA'),pages:pages.slice(),pageIdx:pageIdx};
+ try{
+  var all=savedList();all[name]=snapshot();
+  localStorage.setItem('ghars_designs',JSON.stringify(all));
+  localStorage.setItem('ghars_base_design',JSON.stringify({name:name,snap:all[name]}));
+  var a=JSON.parse(localStorage.getItem('ghars_approved_tpls')||'{}');a.cert=design;
+  localStorage.setItem('ghars_approved_tpls',JSON.stringify(a));
+  refreshSaved();
+ }catch(e){}
+ toast('جارٍ اعتماد «'+name+'» قالب شهادة في الخادم...');
+ try{
+  await api('tpl.save',{type:'cert',id:'cert',kind:'cert',name:name,design:design});
+  toast('اعتُمد «'+name+'» قالب شهادة في الخادم ✅ ولي الأمر يحصل على شهادة ابنه بهذا التصميم');
+ }catch(e){toast('حُفظ محليًا — تعذّر الاعتماد في الخادم: '+e.message)};
+};
+/* الدخول والخروج */
+function enter(){
+ if(mode)return;mode=true;
+ document.body.classList.add('cert-mode');btn.classList.add('on');
+ btn.textContent='🎓 وضع الشهادات: يعمل';
+ ensureOverlay();showPane('certvars');
+ var nm=document.querySelector('#designName').value.trim();
+ if(nm&&nm!=='تصميمي')pane.querySelector('#certTplName').value=nm;
+ timer=setInterval(drawOverlay,600);drawOverlay();updateVarBox();
+ toast('وضع تصميم الشهادات 🎓 اسحب المتغيرات من قائمة «المتغيرات والبيانات»');
+}
+function exit(){
+ if(!mode)return;mode=false;
+ document.body.classList.remove('cert-mode');btn.classList.remove('on');
+ btn.textContent='🎓 وضع الشهادات';
+ clearInterval(timer);if(overlay)overlay.innerHTML='';
+ varBox.hidden=true;showPane('elementspane');
+ toast('رجعت لوضع التصميم العادي');
+}
+btn.onclick=function(){mode?exit():enter()};
+pane.querySelector('#certExit').onclick=exit;
+if(tplSel)tplSel.addEventListener('change',function(){
+ if(tplSel.value==='cert')setTimeout(enter,80);else if(mode)exit();
+});
+var q=new URLSearchParams(location.search);
+if(q.get('tpl')==='cert'||q.get('mode')==='cert'){
+ setTimeout(function(){
+  enter();
+  if(q.get('new')==='1'){
+   certTemplate();
+   document.querySelector('#designName').value='شهادة جديدة';
+   pane.querySelector('#certTplName').value='شهادة جديدة';
+   showPane('certvars');drawOverlay();
+  }
+ },1400);
+}
+window.GharsCertMode={enter:enter,exit:exit,isOn:function(){return mode},vars:VARS,insert:insertVar};
 })();
 </script>
 </body>
