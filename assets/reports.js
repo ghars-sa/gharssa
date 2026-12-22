@@ -31,6 +31,7 @@
     letters: '<svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="M8 8h6M8 12h4"/></svg>',
     att: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2 2 4-4"/></svg>',
     hw: '<svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="m9 10 2 2 4-4"/></svg>',
+    cert: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="m8.5 13-2 8 5.5-3 5.5 3-2-8"/></svg>',
     tq: '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7.5 15.5l3.5-4 3 2.5 5-6"/><path d="M15.5 8h3.5v3.5"/></svg>'
   };
   function home() {
@@ -38,10 +39,12 @@
       '<a class="rp-card" href="' + esc(API) + '" target="_blank" rel="noopener"><span class="rp-ic" style="background:#FDB515">' + ICON.letters + '</span><b>تقرير إتقان الحروف</b><span>متابعة الحروف التي أتقنها ابنك مع معلمه.</span></a>' +
       '<button class="rp-card" type="button" id="rpAtt"><span class="rp-ic" style="background:#0AA4AD">' + ICON.att + '</span><b>تقرير الحضور والغياب</b><span>نسبة حضور ابنك وأيام غيابه وتأخره وحضوره عن بعد منذ التحاقه بالبرنامج.</span></button>' +
       '<button class="rp-card" type="button" id="rpHw"><span class="rp-ic" style="background:#DE4A52">' + ICON.hw + '</span><b>واجب اليوم</b><span>واجب ابنك اليوم الذي أنزله معلمه، بآخر ٥ أرقام من الجوال المسجّل.</span></button>' +
-      '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير قياس المستوى</b><span>مدى تمكّن ابنك من مهارات مستواه يومًا بيوم، وكيف نساعده معًا في المدرسة والبيت.</span></button></div>';
+      '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير قياس المستوى</b><span>مدى تمكّن ابنك من مهارات مستواه يومًا بيوم، وكيف نساعده معًا في المدرسة والبيت.</span></button>' +
+      '<button class="rp-card" type="button" id="rpCert"><span class="rp-ic" style="background:#F5A600">' + ICON.cert + '</span><b>شهادة ابني 🎓</b><span>شهادة ابنك المعتمدة من البرنامج، بآخر ٥ أرقام من الجوال المسجّل.</span></button></div>';
     D.getElementById('rpAtt').onclick = function () { mode = 'att'; form(); };
     D.getElementById('rpHw').onclick = function () { mode = 'hw'; form(); };
     D.getElementById('rpTq').onclick = function () { mode = 'tq'; form(); };
+    D.getElementById('rpCert').onclick = function () { mode = 'cert'; form(); };
   }
 
   function showHw(r) {
@@ -62,20 +65,75 @@
       window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
     }).catch(function () { form('تعذّر تحميل واجب اليوم الآن، حاول لاحقًا'); });
   }
+
+  function showCert(r) {
+    var design = r.template && r.template.design;
+    if (typeof design === 'string') { try { design = JSON.parse(design); } catch (e) { design = null; } }
+    if (!design || !design.pages || !r.kids || !r.kids.length) {
+      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>شهادة ابني 🎓</h2><p>لم تُعتمد شهادة بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
+      box.querySelector('.rp-back').onclick = home; return;
+    }
+    var year = r.year || '', sem = r.semester || '', reason = r.reason || '';
+    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + r.kids.map(function (k, i) {
+      return '<div class="rp-kid"><div class="rp-bar"><h2>🎓 شهادة ' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-cert="' + i + '">⬇ تحميل الشهادة</button><small data-certmsg="' + i + '"></small></div></div><div data-certprev="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز الشهادة...</p></div></div>';
+    }).join('');
+    box.querySelector('.rp-back').onclick = home;
+    var fab = window.fabric ? Promise.resolve() : new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
+    fab.then(function () {
+      r.kids.forEach(function (k, i) {
+        renderCert(design, k, year, sem, reason).then(function (urls) {
+          var host = box.querySelector('[data-certprev="' + i + '"]');
+          if (host) host.innerHTML = urls.map(function (u) { return '<img src="' + u + '" style="max-width:100%;border:2px solid #D9E2EE;border-radius:18px;margin-bottom:10px">'; }).join('');
+          var b = box.querySelector('[data-cert="' + i + '"]');
+          if (b) b.onclick = function () {
+            urls.forEach(function (u, j) {
+              var fn = (k.name + ' - ' + year + ' - ' + sem).replace(/[\\/:*?"<>|]/g, '-') + (urls.length > 1 ? '-' + (j + 1) : '') + '.png';
+              var a = D.createElement('a'); a.href = u; a.download = fn; a.click();
+              fetch(API, { method: 'POST', body: JSON.stringify({ a: 'cert.uploadParent', code: lastCode, child: k.name, year: year, semester: sem, filename: fn, data: u.split(',')[1] }) })
+                .then(function (x) { return x.json(); }).then(function (rr) {
+                  var m = box.querySelector('[data-certmsg="' + i + '"]');
+                  if (m) m.textContent = rr.ok ? 'حُفظت نسخة في ملف البرنامج ✓' : '';
+                }).catch(function () {});
+            });
+          };
+        }).catch(function () { var h = box.querySelector('[data-certprev="' + i + '"]'); if (h) h.innerHTML = '<p class="rp-err">تعذّر تجهيز الشهادة، حدّث الصفحة وحاول مرة أخرى</p>'; });
+      });
+    });
+  }
+  function renderCert(design, k, year, sem, reason) {
+    var vals = { 'الاسم': k.name, 'اسم الطفل': k.name, 'اسم الطالب': k.name, 'المعلم': k.teacher || '', 'المرحلة': k.level || k.stage || k.teacher || '', 'السنة': year, 'الفصل': sem, 'الفصل الدراسي': sem, 'السبب': reason, 'العنوان': reason, 'التاريخ': new Date().toLocaleDateString('ar-SA') };
+    var urls = [], chain = Promise.resolve();
+    design.pages.forEach(function (snap) {
+      chain = chain.then(function () {
+        var d = typeof snap === 'string' ? JSON.parse(snap) : snap;
+        var json = JSON.parse(JSON.stringify(d.json));
+        (function walk(o) { if (!o || typeof o !== 'object') return;
+          if (typeof o.text === 'string') { var t = o.text;
+            Object.keys(vals).forEach(function (key) { t = t.split('<<' + key + '>>').join(vals[key]); });
+            var nm = String(o._name || ''); if (nm === 'اسم الطالب' || nm === 'اسم الطفل' || nm === 'الاسم') t = k.name;
+            o.text = t; }
+          (o.objects || []).forEach(walk); })(json);
+        var c = D.createElement('canvas'); c.width = d.w; c.height = d.h;
+        var fc = new fabric.StaticCanvas(c, { width: d.w, height: d.h });
+        return new Promise(function (res) { fc.loadFromJSON(json, function () { fc.renderAll(); urls.push(c.toDataURL('image/png')); fc.dispose(); res(); }); });
+      });
+    });
+    return chain.then(function () { return urls; });
+  }
   var lastCode = '', mode = 'att';
   function load(v, btn) {
     lastCode = v;
-    return fetch(API, { method: 'POST', body: JSON.stringify({ a: mode === 'tq' ? 'rep.tq' : mode === 'hw' ? 'hw.parent' : 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
-      if (r.ok) return mode === 'tq' ? showTq(r) : mode === 'hw' ? showHw(r) : show(r);
+    return fetch(API, { method: 'POST', body: JSON.stringify({ a: mode === 'tq' ? 'rep.tq' : mode === 'hw' ? 'hw.parent' : mode === 'cert' ? 'cert.parent' : 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.ok) return mode === 'tq' ? showTq(r) : mode === 'hw' ? showHw(r) : mode === 'cert' ? showCert(r) : show(r);
       var ec = String(r.error || '').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40);
-      form(r.error === 'locked' ? 'محاولات كثيرة غير صحيحة، حاول بعد ربع ساعة' : r.error === 'nomatch' ? 'الرقم غير مطابق لأي طالب مسجّل، تأكد من الرقم' : r.error === 'badcode' ? 'اكتب آخر ٥ أرقام من الجوال المسجّل بالضبط' : 'تعذّر عرض ' + (mode === 'hw' ? 'واجب اليوم' : 'التقرير') + ' الآن من الخادم، حاول لاحقًا' + (ec ? ' (رمز الخطأ: ' + ec + ')' : ''));
+      form(r.error === 'locked' ? 'محاولات كثيرة غير صحيحة، حاول بعد ربع ساعة' : r.error === 'nomatch' ? 'الرقم غير مطابق لأي طالب مسجّل، تأكد من الرقم' : r.error === 'badcode' ? 'اكتب آخر ٥ أرقام من الجوال المسجّل بالضبط' : 'تعذّر عرض ' + (mode === 'hw' ? 'واجب اليوم' : mode === 'cert' ? 'الشهادة' : 'التقرير') + ' الآن من الخادم، حاول لاحقًا' + (ec ? ' (رمز الخطأ: ' + ec + ')' : ''));
     }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'تعذّر التحديث، حاول مرة أخرى'; } else form('تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
   function form(err) {
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>' + (mode === 'tq' ? 'تقرير قياس المستوى' : mode === 'hw' ? 'واجب اليوم 📚' : 'تقرير الحضور والغياب') + '</h2>' +
+    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>' + (mode === 'tq' ? 'تقرير قياس المستوى' : mode === 'hw' ? 'واجب اليوم 📚' : mode === 'cert' ? 'شهادة ابني 🎓' : 'تقرير الحضور والغياب') + '</h2>' +
       '<p>اكتب <b>آخر ٥ أرقام</b> من رقم الجوال المسجّل لابنك في برنامج غرس.</p>' +
       '<input class="rp-code" inputmode="numeric" maxlength="5" placeholder="•••••" aria-label="آخر ٥ أرقام من الجوال">' +
-      '<button class="btn y" type="submit" style="justify-content:center">' + (mode === 'hw' ? 'عرض الواجب' : 'عرض التقرير') + '</button><div class="rp-err" role="alert">' + (typeof err === 'string' ? esc(err) : '') + '</div>' +
+      '<button class="btn y" type="submit" style="justify-content:center">' + (mode === 'hw' ? 'عرض الواجب' : mode === 'cert' ? 'عرض الشهادة' : 'عرض التقرير') + '</button><div class="rp-err" role="alert">' + (typeof err === 'string' ? esc(err) : '') + '</div>' +
       '<p style="font-size:14px">مثال: إذا كان الرقم 0551234567 فاكتب 34567</p></form>';
     box.querySelector('.rp-back').onclick = home;
     var f = box.querySelector('form'), inp = f.querySelector('input'); inp.focus();

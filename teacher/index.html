@@ -381,8 +381,8 @@ async function openEval(host){
   sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';
   sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
  const approvedTpl=async type=>{
-  try{const r=await api('tpl.get',{type});
-   return r.template&&r.template.design&&r.template.design.pages?r.template.design:null;
+  try{const r=await api('tpl.get',{type,id:type});let d=r.template&&r.template.design;if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){d=null}}
+   return d&&d.pages?d:null;
   }catch(e){return null}};
  const renderApproved=async(design,rows)=>{
   await loadFabric();try{await document.fonts.ready}catch(e){}

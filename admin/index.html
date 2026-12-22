@@ -771,5 +771,94 @@ $('#discard').onclick=()=>{if(confirm('تجاهل كل التعديلات غير
 addEventListener('beforeunload',e=>{if(C&&JSON.stringify(C)!==ORIG){e.preventDefault();e.returnValue=''}});
 boot();
 </script>
+<script>
+/* الشهادات: إنشاء من القالب المعتمد + نسخة Drive */
+(function(){
+var certTpl=null,certKids=[];
+function parseDesign(d){if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return null}}return d&&d.pages?d:null}
+function loadFabric(){return window.fabric?Promise.resolve():new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+async function fetchTpl(){try{var r=await api('tpl.get',{type:'cert',id:'cert'});certTpl=parseDesign(r.template&&r.template.design);return r.template}catch(e){certTpl=null;return null}}
+async function renderCert(kid,vals){
+ if(!certTpl)throw new Error('لا يوجد قالب شهادة معتمد بعد — اعتمده من محرر التصميم');
+ await loadFabric();try{await document.fonts.ready}catch(e){}
+ var urls=[];
+ for(var si=0;si<certTpl.pages.length;si++){
+  var snap=certTpl.pages[si],d=typeof snap==='string'?JSON.parse(snap):snap;
+  var json=JSON.parse(JSON.stringify(d.json));
+  var walk=function(o){if(!o||typeof o!=='object')return;
+   if(typeof o.text==='string'){var t=o.text;
+    Object.keys(vals).forEach(function(k){t=t.split('<<'+k+'>>').join(vals[k])});
+    var nm=String(o._name||'');
+    if(nm==='اسم الطالب'||nm==='اسم الطفل'||nm==='الاسم')t=kid.name;
+    o.text=t}
+   (o.objects||[]).forEach(walk)};
+  (json.objects||[]).forEach(walk);
+  var c=document.createElement('canvas');c.width=d.w;c.height=d.h;
+  var fc=new fabric.StaticCanvas(c,{width:d.w,height:d.h});
+  await new Promise(function(res){fc.loadFromJSON(json,function(){fc.renderAll();res()})});
+  urls.push(c.toDataURL('image/png'));fc.dispose();
+ }
+ return urls;
+}
+function fname(kid,year,sem){return (kid.name+' - '+year+' - '+sem).replace(/[\\/:*?"<>|]/g,'-')}
+VIEWS.certs=async function(P){
+ P.innerHTML='<h2>🎓 الشهادات</h2><p class="help">أنشئ شهادات الأطفال من قالب الشهادة المعتمد في محرر التصميم. أي تغيير تعتمده هناك ينعكس هنا وعلى موقع ولي الأمر تلقائيًا.</p>'
+ +'<div id="certTplState" class="help">جارٍ فحص قالب الشهادة المعتمد...</div>'
+ +'<div class="grid2"><label class="f">السنة الدراسية<input id="certYear" placeholder="مثال: 1447هـ"></label>'
+ +'<label class="f">الفصل الدراسي<select id="certSem"><option>الفصل الأول</option><option>الفصل الثاني</option><option>الفصل الثالث</option></select></label></div>'
+ +'<label class="f">سبب / عنوان الشهادة<input id="certReason" placeholder="مثال: إتمام مرحلة الحروف"></label>'
+ +'<h3 class="sub">مجلد Drive لنسخ الشهادات</h3><p class="help">الصق رابط مجلد Drive، فتُحفظ فيه نسخة من كل شهادة يولّدها ولي الأمر من الموقع أو تُنشأ هنا، باسم الطفل والسنة والفصل. شارك المجلد «محرر» مع حساب Google الذي عليه خادم الموقع.</p>'
+ +'<div class="row"><input id="certDrive" dir="ltr" placeholder="https://drive.google.com/drive/folders/..." style="flex:1;min-width:260px"><button class="btn" id="certDriveSave">حفظ إعدادات الشهادات</button></div>'
+ +'<h3 class="sub">الأطفال</h3><div class="row"><input id="certSearch" placeholder="ابحث باسم الطفل..." style="flex:1;min-width:200px"><button class="btn g" id="certAll">تحديد الكل</button></div>'
+ +'<div id="certKids" style="max-height:320px;overflow:auto;border:2px solid #D9E2EE;border-radius:14px;padding:10px;margin-top:10px">جارٍ تحميل الأطفال...</div>'
+ +'<div class="row" style="margin-top:14px"><button class="btn g" id="certPreview">👁 معاينة أول محدد</button><button class="btn y" id="certDownload">⬇ تنزيل شهادات المحددين</button><a class="btn" href="designer.html?tpl=cert" target="_blank" rel="noopener">فتح قالب الشهادة في المحرر</a></div>'
+ +'<div id="certPrev" style="margin-top:14px"></div>';
+ var st=P.querySelector('#certTplState');
+ var tpl=await fetchTpl();
+ st.innerHTML=certTpl?'✅ قالب الشهادة المعتمد: «'+esc(tpl.name||'شهادة')+'» — ينعكس أي اعتماد جديد تلقائيًا.':'⚠ لا يوجد قالب شهادة معتمد بعد. افتح المحرر، صمّم الشهادة بمتغيرات مثل &lt;&lt;الاسم&gt;&gt; و&lt;&lt;السنة&gt;&gt; و&lt;&lt;الفصل&gt;&gt;، ثم «✅ اعتماد كقالب تقرير» ← شهادة.';
+ try{var cs=await api('cert.settings.get');if(cs.settings){P.querySelector('#certDrive').value=cs.settings.driveFolder||'';P.querySelector('#certYear').value=cs.settings.year||'';if(cs.settings.semester)P.querySelector('#certSem').value=cs.settings.semester;P.querySelector('#certReason').value=cs.settings.reason||''}}catch(e){
+  try{var ls=JSON.parse(localStorage.getItem('ghars_cert_settings')||'{}');P.querySelector('#certDrive').value=ls.driveFolder||'';P.querySelector('#certYear').value=ls.year||'';if(ls.semester)P.querySelector('#certSem').value=ls.semester;P.querySelector('#certReason').value=ls.reason||''}catch(e2){}}
+ if(!P.querySelector('#certYear').value)P.querySelector('#certYear').value=new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric'});
+ P.querySelector('#certDriveSave').onclick=async function(){
+  var settings={driveFolder:P.querySelector('#certDrive').value.trim(),year:P.querySelector('#certYear').value.trim(),semester:P.querySelector('#certSem').value,reason:P.querySelector('#certReason').value.trim()};
+  try{localStorage.setItem('ghars_cert_settings',JSON.stringify(settings))}catch(e){}
+  try{await api('cert.settings.save',{settings:settings});toast('حُفظت إعدادات الشهادات في الخادم ✓ تسري على موقع ولي الأمر')}
+  catch(e){toast('حُفظت في هذا المتصفح — حفظ الخادم يحتاج نشر تحديث الشهادات',1)}};
+ var box=P.querySelector('#certKids');
+ try{var d=await api('students.get');certKids=(d.students||[]).map(function(s){return{name:s.name,teacher:s.teacher||'',level:s.level||s.stage||''}})}catch(e){certKids=[];box.textContent='تعذّر تحميل الأطفال'}
+ function drawKids(){
+  var q=P.querySelector('#certSearch').value.trim();
+  var list=certKids.map(function(k,i){k._i=i;return k}).filter(function(k){return !q||k.name.indexOf(q)>-1});
+  box.innerHTML=list.length?list.map(function(k){return '<label style="display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid #EEF3F8"><input type="checkbox" class="certKid" value="'+k._i+'"><b>'+esc(k.name)+'</b><span style="color:#4a5488">'+esc(k.teacher||k.level||'')+'</span></label>'}).join(''):'لا أطفال مطابقين';
+ }
+ if(certKids.length)drawKids();
+ P.querySelector('#certSearch').oninput=drawKids;
+ P.querySelector('#certAll').onclick=function(){box.querySelectorAll('.certKid').forEach(function(c){c.checked=true})};
+ function selected(){return Array.prototype.map.call(box.querySelectorAll('.certKid:checked'),function(c){return certKids[+c.value]})}
+ function vals(kid){return{'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':kid.level||kid.teacher||'','السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'التاريخ':new Date().toLocaleDateString('ar-SA')}}
+ P.querySelector('#certPreview').onclick=async function(){
+  var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
+  try{var urls=await renderCert(sel[0],vals(sel[0]));
+   P.querySelector('#certPrev').innerHTML=urls.map(function(u){return '<img src="'+u+'" style="max-width:100%;border:2px solid #D9E2EE;border-radius:14px;margin-bottom:10px">'}).join('')}
+  catch(e){toast(e.message,1)}};
+ P.querySelector('#certDownload').onclick=async function(){
+  var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
+  var year=P.querySelector('#certYear').value.trim(),sem=P.querySelector('#certSem').value;
+  for(var i=0;i<sel.length;i++){
+   try{var urls=await renderCert(sel[i],vals(sel[i]));
+    for(var j=0;j<urls.length;j++){
+     var fn=fname(sel[i],year,sem)+(urls.length>1?'-'+(j+1):'')+'.png';
+     var a=document.createElement('a');a.href=urls[j];a.download=fn;a.click();
+     try{await api('cert.upload',{filename:fn,child:sel[i].name,year:year,semester:sem,data:urls[j].split(',')[1]})}catch(e){}
+    }
+   }catch(e){toast(e.message,1);return}
+  }
+  toast('نُزّلت الشهادات ✓ وحُفظت نسخة في Drive إن كان رابطه مضبوطًا والخادم محدّثًا')};
+};
+var idx=TABS.findIndex(function(t){return t[0]==='settings'});
+TABS.splice(idx<0?TABS.length:idx,0,['certs','🎓 الشهادات',function(){return ME&&ME.role==='admin'}]);
+if(typeof ME!=='undefined'&&ME&&typeof main==='function')main();
+})();
+</script>
 </body>
 </html>

@@ -2515,7 +2515,7 @@ function approved(){try{return JSON.parse(localStorage.getItem('ghars_approved_t
 function saveApproved(a){localStorage.setItem('ghars_approved_tpls',JSON.stringify(a))}
 var serverMeta={};
 function srv(a,data){return api(a,data||{})}
-function refreshServer(){return srv('tpl.list').then(function(r){serverMeta={};(r.templates||[]).forEach(function(t){serverMeta[t.type]=t});return serverMeta}).catch(function(){return null})}
+function refreshServer(){return srv('tpl.list').then(function(r){serverMeta={};(r.templates||[]).forEach(function(t){serverMeta[t.type||t.kind||t.id]=Object.assign({},t,{type:t.type||t.kind||t.id,name:t.name,at:t.at||t.updated})});return serverMeta}).catch(function(){return null})}
 var btn=document.createElement('button');btn.className='tbtn gold';btn.id='approveTpl';
 btn.textContent='✅ اعتماد كقالب تقرير';btn.title='اعتماد التصميم الحالي قالبًا لتقرير معين';
 var anchor=document.querySelector('#saveDesign');
@@ -2546,14 +2546,14 @@ function renderList(){
    var a2=approved();a2[t[0]]=design;
    try{saveApproved(a2)}catch(e){}
    toast('جارٍ حفظ الاعتماد في الخادم...');
-   srv('tpl.save',{type:t[0],name:design.name,design:design}).then(function(r){
-    serverMeta[t[0]]={type:t[0],name:r.name,at:r.at};
+   srv('tpl.save',{type:t[0],id:t[0],kind:t[0],name:design.name,design:design}).then(function(r){
+    serverMeta[t[0]]={type:t[0],name:(r.template&&r.template.name)||r.name||design.name,at:(r.template&&r.template.updated)||r.at||design.at};
     toast('اعتُمد تصميمك قالبًا لـ'+t[1]+' وحُفظ في الخادم ✅ يسري على كل الأجهزة');renderList();
    }).catch(function(e){toast('حُفظ في هذا المتصفح فقط — تعذّر الحفظ في الخادم: '+e.message);renderList()});});
   if(cur){
    mk('فتح المعتمد','#283370',function(){openApproved(t[0]);ov.style.display='none'});
    mk('إلغاء الاعتماد','#DE4A52',function(){var a2=approved();delete a2[t[0]];saveApproved(a2);delete serverMeta[t[0]];
-    srv('tpl.delete',{type:t[0]}).then(function(){toast('أُلغي اعتماد قالب '+t[1]+' من الخادم')})
+    srv('tpl.delete',{type:t[0],id:t[0]}).then(function(){toast('أُلغي اعتماد قالب '+t[1]+' من الخادم')})
      .catch(function(e){toast('أُلغي محليًا — تعذّر الإلغاء من الخادم: '+e.message)});
     renderList()});
   }
@@ -2569,10 +2569,11 @@ function applyApproved(key,cur){
  return true;
 }
 function openApproved(key){
- srv('tpl.get',{type:key}).then(function(r){
+ srv('tpl.get',{type:key,id:key}).then(function(r){
+  if(r.template&&typeof r.template.design==='string'){try{r.template.design=JSON.parse(r.template.design)}catch(e){}}
   if(r.template&&r.template.design&&r.template.design.pages){
    var a2=approved();a2[key]=r.template.design;try{saveApproved(a2)}catch(e){}
-   serverMeta[key]={type:key,name:r.template.name,at:r.template.at};
+   serverMeta[key]={type:key,name:r.template.name,at:r.template.at||r.template.updated};
    applyApproved(key,r.template.design);
   }else{var cur=approved()[key];if(cur&&cur.pages)applyApproved(key,cur)}
  }).catch(function(){var cur=approved()[key];if(cur&&cur.pages)applyApproved(key,cur)});
@@ -2589,8 +2590,8 @@ if(sel)sel.addEventListener('change',function(){
 var q=new URLSearchParams(location.search).get('tpl');
 refreshServer().then(function(m){if(!m)return;var a=approved();
  Object.keys(a).forEach(function(k){if(!m[k]&&a[k]&&a[k].pages){
-  srv('tpl.save',{type:k,name:a[k].name||'تصميمي',design:a[k]}).then(function(r){
-   serverMeta[k]={type:k,name:r.name,at:r.at};
+  srv('tpl.save',{type:k,id:k,kind:k,name:a[k].name||'تصميمي',design:a[k]}).then(function(r){
+   serverMeta[k]={type:k,name:(r.template&&r.template.name)||r.name||a[k].name,at:(r.template&&r.template.updated)||r.at||a[k].at};
    toast('رُفع قالبك المعتمد سابقًا إلى الخادم ✅ صار يسري على كل الأجهزة')}).catch(function(){})}})});
 if(q)setTimeout(function(){openApproved(q)},1200);
 window.GharsApprovedTemplates={list:approved,open:openApproved};
