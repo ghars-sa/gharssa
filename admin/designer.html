@@ -642,7 +642,8 @@ P('#pFlipX').onclick=()=>{upd(o=>o.flipX=!o.flipX);pushHistory()};
 P('#pFlipY').onclick=()=>{upd(o=>o.flipY=!o.flipY);pushHistory()};
 P('#pFront').onclick=()=>{const o=active();if(o){canvas.bringToFront(o);canvas.requestRenderAll();pushHistory();refreshLayers()}};
 P('#pBack').onclick=()=>{const o=active();if(o){canvas.sendToBack(o);canvas.requestRenderAll();pushHistory();refreshLayers()}};
-P('#pDel').onclick=()=>{const o=active();if(o){canvas.remove(o);canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();syncProps()}};
+function deleteSelected(){const o=active();if(!o)return 0;const objs=(o.type==='activeSelection'||o.type==='group')?o.getObjects().slice():[o];canvas.discardActiveObject();objs.forEach(x=>canvas.remove(x));canvas.requestRenderAll();pushHistory();syncProps();refreshLayers();positionBars();toast('حُذف '+objs.length+(objs.length===1?' عنصر':' عناصر')+' 🗑');return objs.length}
+P('#pDel').onclick=deleteSelected;
 P('#pDup').onclick=()=>{const o=active();if(!o)return;
  o.clone(cl=>{cl.set({left:o.left+36,top:o.top+36});nameObj(cl,(o._name||'عنصر')+' نسخة');
   canvas.add(cl);canvas.setActiveObject(cl);canvas.requestRenderAll();pushHistory();syncProps()},['_name'])};
@@ -660,8 +661,8 @@ document.addEventListener('keydown',e=>{
  if(mod0&&(e.code==='KeyZ')){e.preventDefault();e.shiftKey?redo():undo();return}
  if(mod0&&(e.code==='KeyY')){e.preventDefault();redo();return}
  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
- const o=active();
- if((e.key==='Delete'||e.key==='Backspace')&&o){canvas.remove(o);canvas.discardActiveObject();canvas.requestRenderAll();pushHistory();syncProps()}
+ const o=active();if(o&&o.isEditing)return;
+ if((e.key==='Delete'||e.key==='Backspace')&&o){e.preventDefault();deleteSelected()}
  const mod=e.ctrlKey||e.metaKey;
  if(mod&&(e.code==='KeyD')&&o){e.preventDefault();P('#pDup').click()}
  else if(mod&&(e.code==='Equal'||e.key==='+')){e.preventDefault();setZoom(zoom*1.2)}
@@ -2504,6 +2505,91 @@ if(typeof document!=='undefined'&&document.querySelector('.panel.tools')){
 }
 })();
 
+</script>
+
+<script>
+/* اعتماد قالب تقرير + دليل الشهادات */
+(function(){
+var TYPES=[['evalreport','📊 تقرير تقييم المعلمين'],['board','🏆 لوحة التميّز للمعلمين'],['heroes','👑 لوحة شرف الأبطال الأسبوعية'],['cert','🎓 شهادة'],['student','🧒 تقرير طالب'],['homework','📚 واجب اليوم']];
+function approved(){try{return JSON.parse(localStorage.getItem('ghars_approved_tpls')||'{}')}catch(e){return{}}}
+function saveApproved(a){localStorage.setItem('ghars_approved_tpls',JSON.stringify(a))}
+var btn=document.createElement('button');btn.className='tbtn gold';btn.id='approveTpl';
+btn.textContent='✅ اعتماد كقالب تقرير';btn.title='اعتماد التصميم الحالي قالبًا لتقرير معين';
+var anchor=document.querySelector('#saveDesign');
+if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(btn,anchor.nextSibling);
+var ov=document.createElement('div');ov.id='approveOv';
+ov.style.cssText='position:fixed;inset:0;background:rgba(10,16,48,.55);z-index:200;display:none;align-items:center;justify-content:center;padding:16px';
+ov.innerHTML='<div style="background:#fff;color:#283370;border-radius:20px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);direction:rtl">'
++'<h2 style="margin:0 0 6px;font-size:22px">✅ اعتماد التصميم قالبًا لتقرير</h2>'
++'<p style="margin:0 0 14px;color:#4A5488;line-height:1.7">اختر نوع التقرير، فيُحفظ تصميمك الحالي (بكل صفحاته) قالبًا معتمدًا له، ويُفتح تلقائيًا عند اختيار هذا التقرير من قائمة القوالب أو عند فتحه من الكنترول، ثم تنزّله PNG أو PDF. الاعتماد محفوظ في هذا المتصفح.</p>'
++'<div id="approveList"></div>'
++'<button id="approveClose" style="margin-top:14px;width:100%;padding:12px;border:2px solid #D9E2EE;background:#EEF3F8;color:#283370;border-radius:12px;font-weight:700;cursor:pointer">إغلاق</button></div>';
+document.body.appendChild(ov);
+function renderList(){
+ var a=approved(),box=ov.querySelector('#approveList');box.innerHTML='';
+ TYPES.forEach(function(t){
+  var cur=a[t[0]];
+  var row=document.createElement('div');
+  row.style.cssText='border:2px solid '+(cur?'#0AA4AD':'#D9E2EE')+';border-radius:14px;padding:12px;margin-bottom:10px;background:'+(cur?'#EAF7F8':'#F7FAFC');
+  row.innerHTML='<div style="font-weight:800;font-size:16px">'+t[1]+'</div>'
+   +'<div style="color:#4A5488;margin:4px 0 10px">'+(cur?'المعتمد الحالي: «'+cur.name+'» — '+cur.at:'لا يوجد قالب معتمد بعد — سيُستخدم القالب الجاهز')+'</div>';
+  var mk=function(label,bg,fn){var b=document.createElement('button');b.textContent=label;
+   b.style.cssText='padding:9px 14px;border:0;border-radius:10px;font-weight:700;cursor:pointer;margin-inline-end:6px;background:'+bg+';color:#fff';
+   b.onclick=fn;row.appendChild(b)};
+  mk('اعتماد التصميم الحالي','#0AA4AD',function(){
+   try{savePage()}catch(e){}
+   var a2=approved();
+   a2[t[0]]={name:document.querySelector('#designName').value.trim()||'تصميمي',
+    at:new Date().toLocaleDateString('ar-SA'),pages:pages.slice(),pageIdx:pageIdx};
+   try{saveApproved(a2)}catch(e){toast('تعذّر الحفظ: مساحة المتصفح ممتلئة');return}
+   toast('اعتُمد تصميمك قالبًا لـ'+t[1]+' ✅');renderList()});
+  if(cur){
+   mk('فتح المعتمد','#283370',function(){openApproved(t[0]);ov.style.display='none'});
+   mk('إلغاء الاعتماد','#DE4A52',function(){var a2=approved();delete a2[t[0]];saveApproved(a2);
+    toast('أُلغي اعتماد قالب '+t[1]);renderList()});
+  }
+  box.appendChild(row);
+ });
+}
+function openApproved(key){
+ var cur=approved()[key];if(!cur||!cur.pages||!cur.pages.length)return false;
+ pages=cur.pages.slice();pageIdx=Math.min(cur.pageIdx||0,pages.length-1);
+ restore(pages[pageIdx]);resetHistory();pageLabel();positionBars();
+ document.querySelector('#designName').value=cur.name||'تصميمي';
+ var sel=document.querySelector('#tpl');if(sel&&TEMPLATES[key])sel.value=key;
+ toast('فُتح قالبك المعتمد «'+cur.name+'» ✅ عدّله أو نزّله PNG/PDF');
+ return true;
+}
+btn.onclick=function(){renderList();ov.style.display='flex'};
+ov.querySelector('#approveClose').onclick=function(){ov.style.display='none'};
+ov.addEventListener('click',function(e){if(e.target===ov)ov.style.display='none'});
+/* عند اختيار تقرير من القائمة أو فتحه برابط: المعتمد أولًا */
+var sel=document.querySelector('#tpl');
+if(sel)sel.addEventListener('change',function(){
+ if(approved()[sel.value])setTimeout(function(){openApproved(sel.value)},60);
+});
+var q=new URLSearchParams(location.search).get('tpl');
+if(q&&approved()[q])setTimeout(function(){openApproved(q)},1200);
+window.GharsApprovedTemplates={list:approved,open:openApproved};
+/* دليل الشهادات داخل تبويب دمج البيانات */
+var pane=document.querySelector('[data-pane="merge"]');
+if(pane&&!pane.querySelector('#certGuide')){
+ var g=document.createElement('div');g.id='certGuide';
+ g.style.cssText='background:#FFF6DE;border:2px solid #FDB515;border-radius:14px;padding:12px;margin-bottom:12px;line-height:1.9';
+ g.innerHTML='<h3 class="sub" style="margin-top:0">🎓 كيف تسوي الشهادات؟</h3>'
+ +'<ol style="margin:0;padding-inline-start:20px">'
+ +'<li>اختر من الأعلى قالب «شهادة / تقرير عام» أو صمّم شهادتك، ويمكنك اعتمادها من زر «✅ اعتماد كقالب تقرير» ← شهادة.</li>'
+ +'<li>ضع المتغيرات داخل النصوص مثل <b>&lt;&lt;الاسم&gt;&gt;</b> و&lt;&lt;اسم الطفل&gt;&gt; و&lt;&lt;المرحلة&gt;&gt; و&lt;&lt;الدرجة&gt;&gt; و&lt;&lt;المعلم&gt;&gt; و&lt;&lt;التاريخ&gt;&gt; — اضغط أزرار العلامات أسفل لإضافتها.</li>'
+ +'<li>حمّل البيانات: «👶 أطفال الموقع» أو «👨‍🏫 معلمو التقييم»، أو الصق جدولًا من إكسل (الصف الأول عناوين) ثم «قراءة الجدول الملصق».</li>'
+ +'<li>حدّد السجلات المطلوبة، وجرّب «👁 معاينة أول سجل» للتأكد أن المتغيرات استُبدلت.</li>'
+ +'<li>نزّل الكل: «⬇ تحميل كل الشهادات (ZIP)» صورة لكل طالب، أو «🖨 طباعة الكل / حفظ PDF».</li></ol>'
+ +'<button class="abtn wide primary" id="certStart" style="margin-top:8px">🎓 ابدأ من قالب شهادة جاهز</button>';
+ pane.insertBefore(g,pane.firstChild);
+ g.querySelector('#certStart').onclick=function(){
+  if(!openApproved('cert')){certTemplate();document.querySelector('#tpl').value='cert'}
+  toast('قالب الشهادة جاهز — عدّل النصوص والمتغيرات ثم حمّل البيانات أسفل')};
+}
+})();
 </script>
 </body>
 </html>
