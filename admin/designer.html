@@ -2513,6 +2513,9 @@ if(typeof document!=='undefined'&&document.querySelector('.panel.tools')){
 var TYPES=[['evalreport','📊 تقرير تقييم المعلمين'],['board','🏆 لوحة التميّز للمعلمين'],['heroes','👑 لوحة شرف الأبطال الأسبوعية'],['cert','🎓 شهادة'],['student','🧒 تقرير طالب'],['homework','📚 واجب اليوم']];
 function approved(){try{return JSON.parse(localStorage.getItem('ghars_approved_tpls')||'{}')}catch(e){return{}}}
 function saveApproved(a){localStorage.setItem('ghars_approved_tpls',JSON.stringify(a))}
+var serverMeta={};
+function srv(a,data){return api(a,data||{})}
+function refreshServer(){return srv('tpl.list').then(function(r){serverMeta={};(r.templates||[]).forEach(function(t){serverMeta[t.type]=t});return serverMeta}).catch(function(){return null})}
 var btn=document.createElement('button');btn.className='tbtn gold';btn.id='approveTpl';
 btn.textContent='✅ اعتماد كقالب تقرير';btn.title='اعتماد التصميم الحالي قالبًا لتقرير معين';
 var anchor=document.querySelector('#saveDesign');
@@ -2521,38 +2524,43 @@ var ov=document.createElement('div');ov.id='approveOv';
 ov.style.cssText='position:fixed;inset:0;background:rgba(10,16,48,.55);z-index:200;display:none;align-items:center;justify-content:center;padding:16px';
 ov.innerHTML='<div style="background:#fff;color:#283370;border-radius:20px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35);direction:rtl">'
 +'<h2 style="margin:0 0 6px;font-size:22px">✅ اعتماد التصميم قالبًا لتقرير</h2>'
-+'<p style="margin:0 0 14px;color:#4A5488;line-height:1.7">اختر نوع التقرير، فيُحفظ تصميمك الحالي (بكل صفحاته) قالبًا معتمدًا له، ويُفتح تلقائيًا عند اختيار هذا التقرير من قائمة القوالب أو عند فتحه من الكنترول، ثم تنزّله PNG أو PDF. الاعتماد محفوظ في هذا المتصفح.</p>'
++'<p style="margin:0 0 14px;color:#4A5488;line-height:1.7">اختر نوع التقرير، فيُحفظ تصميمك الحالي (بكل صفحاته) قالبًا معتمدًا له، ويُفتح تلقائيًا عند اختيار هذا التقرير من قائمة القوالب أو عند فتحه من الكنترول، ثم تنزّله PNG أو PDF. الاعتماد محفوظ في الخادم ويسري على كل الأجهزة ومن ينزّل التقرير.</p>'
 +'<div id="approveList"></div>'
 +'<button id="approveClose" style="margin-top:14px;width:100%;padding:12px;border:2px solid #D9E2EE;background:#EEF3F8;color:#283370;border-radius:12px;font-weight:700;cursor:pointer">إغلاق</button></div>';
 document.body.appendChild(ov);
 function renderList(){
  var a=approved(),box=ov.querySelector('#approveList');box.innerHTML='';
  TYPES.forEach(function(t){
-  var cur=a[t[0]];
+  var cur=a[t[0]]||serverMeta[t[0]];
   var row=document.createElement('div');
   row.style.cssText='border:2px solid '+(cur?'#0AA4AD':'#D9E2EE')+';border-radius:14px;padding:12px;margin-bottom:10px;background:'+(cur?'#EAF7F8':'#F7FAFC');
   row.innerHTML='<div style="font-weight:800;font-size:16px">'+t[1]+'</div>'
-   +'<div style="color:#4A5488;margin:4px 0 10px">'+(cur?'المعتمد الحالي: «'+cur.name+'» — '+cur.at:'لا يوجد قالب معتمد بعد — سيُستخدم القالب الجاهز')+'</div>';
+   +'<div style="color:#4A5488;margin:4px 0 10px">'+(cur?'المعتمد الحالي: «'+cur.name+'» — '+cur.at+(serverMeta[t[0]]?' (في الخادم ✓ يسري على كل الأجهزة)':' (في هذا المتصفح فقط — اعتمده من جديد ليُحفظ في الخادم)'):'لا يوجد قالب معتمد بعد — سيُستخدم القالب الجاهز')+'</div>';
   var mk=function(label,bg,fn){var b=document.createElement('button');b.textContent=label;
    b.style.cssText='padding:9px 14px;border:0;border-radius:10px;font-weight:700;cursor:pointer;margin-inline-end:6px;background:'+bg+';color:#fff';
    b.onclick=fn;row.appendChild(b)};
   mk('اعتماد التصميم الحالي','#0AA4AD',function(){
    try{savePage()}catch(e){}
-   var a2=approved();
-   a2[t[0]]={name:document.querySelector('#designName').value.trim()||'تصميمي',
+   var design={name:document.querySelector('#designName').value.trim()||'تصميمي',
     at:new Date().toLocaleDateString('ar-SA'),pages:pages.slice(),pageIdx:pageIdx};
-   try{saveApproved(a2)}catch(e){toast('تعذّر الحفظ: مساحة المتصفح ممتلئة');return}
-   toast('اعتُمد تصميمك قالبًا لـ'+t[1]+' ✅');renderList()});
+   var a2=approved();a2[t[0]]=design;
+   try{saveApproved(a2)}catch(e){}
+   toast('جارٍ حفظ الاعتماد في الخادم...');
+   srv('tpl.save',{type:t[0],name:design.name,design:design}).then(function(r){
+    serverMeta[t[0]]={type:t[0],name:r.name,at:r.at};
+    toast('اعتُمد تصميمك قالبًا لـ'+t[1]+' وحُفظ في الخادم ✅ يسري على كل الأجهزة');renderList();
+   }).catch(function(e){toast('حُفظ في هذا المتصفح فقط — تعذّر الحفظ في الخادم: '+e.message);renderList()});});
   if(cur){
    mk('فتح المعتمد','#283370',function(){openApproved(t[0]);ov.style.display='none'});
-   mk('إلغاء الاعتماد','#DE4A52',function(){var a2=approved();delete a2[t[0]];saveApproved(a2);
-    toast('أُلغي اعتماد قالب '+t[1]);renderList()});
+   mk('إلغاء الاعتماد','#DE4A52',function(){var a2=approved();delete a2[t[0]];saveApproved(a2);delete serverMeta[t[0]];
+    srv('tpl.delete',{type:t[0]}).then(function(){toast('أُلغي اعتماد قالب '+t[1]+' من الخادم')})
+     .catch(function(e){toast('أُلغي محليًا — تعذّر الإلغاء من الخادم: '+e.message)});
+    renderList()});
   }
   box.appendChild(row);
  });
 }
-function openApproved(key){
- var cur=approved()[key];if(!cur||!cur.pages||!cur.pages.length)return false;
+function applyApproved(key,cur){
  pages=cur.pages.slice();pageIdx=Math.min(cur.pageIdx||0,pages.length-1);
  restore(pages[pageIdx]);resetHistory();pageLabel();positionBars();
  document.querySelector('#designName').value=cur.name||'تصميمي';
@@ -2560,16 +2568,31 @@ function openApproved(key){
  toast('فُتح قالبك المعتمد «'+cur.name+'» ✅ عدّله أو نزّله PNG/PDF');
  return true;
 }
-btn.onclick=function(){renderList();ov.style.display='flex'};
+function openApproved(key){
+ srv('tpl.get',{type:key}).then(function(r){
+  if(r.template&&r.template.design&&r.template.design.pages){
+   var a2=approved();a2[key]=r.template.design;try{saveApproved(a2)}catch(e){}
+   serverMeta[key]={type:key,name:r.template.name,at:r.template.at};
+   applyApproved(key,r.template.design);
+  }else{var cur=approved()[key];if(cur&&cur.pages)applyApproved(key,cur)}
+ }).catch(function(){var cur=approved()[key];if(cur&&cur.pages)applyApproved(key,cur)});
+ var cur=approved()[key];return !!(cur&&cur.pages&&cur.pages.length);
+}
+btn.onclick=function(){ov.style.display='flex';renderList();refreshServer().then(renderList)};
 ov.querySelector('#approveClose').onclick=function(){ov.style.display='none'};
 ov.addEventListener('click',function(e){if(e.target===ov)ov.style.display='none'});
 /* عند اختيار تقرير من القائمة أو فتحه برابط: المعتمد أولًا */
 var sel=document.querySelector('#tpl');
 if(sel)sel.addEventListener('change',function(){
- if(approved()[sel.value])setTimeout(function(){openApproved(sel.value)},60);
+ setTimeout(function(){openApproved(sel.value)},60);
 });
 var q=new URLSearchParams(location.search).get('tpl');
-if(q&&approved()[q])setTimeout(function(){openApproved(q)},1200);
+refreshServer().then(function(m){if(!m)return;var a=approved();
+ Object.keys(a).forEach(function(k){if(!m[k]&&a[k]&&a[k].pages){
+  srv('tpl.save',{type:k,name:a[k].name||'تصميمي',design:a[k]}).then(function(r){
+   serverMeta[k]={type:k,name:r.name,at:r.at};
+   toast('رُفع قالبك المعتمد سابقًا إلى الخادم ✅ صار يسري على كل الأجهزة')}).catch(function(){})}})});
+if(q)setTimeout(function(){openApproved(q)},1200);
 window.GharsApprovedTemplates={list:approved,open:openApproved};
 /* دليل الشهادات داخل تبويب دمج البيانات */
 var pane=document.querySelector('[data-pane="merge"]');

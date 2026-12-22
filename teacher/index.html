@@ -375,7 +375,61 @@ async function openEval(host){
    paintTot()};
  sels.forEach(s=>s.onchange=paintTot);P.onchange=load;R.onchange=load;T.onchange=load;load();
 
- const buildReport=()=>{
+ /* قالب التقرير المعتمد من الخادم (تصميم بيان) — يُجلب عند التنزيل فيسري على أي جهاز */
+ const loadFabric=()=>window.fabric?Promise.resolve():new Promise((res,rej)=>{
+  const sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';
+  sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+ const approvedTpl=async type=>{
+  try{const r=await api('tpl.get',{type});
+   return r.template&&r.template.design&&r.template.design.pages?r.template.design:null;
+  }catch(e){return null}};
+ const renderApproved=async(design,rows)=>{
+  await loadFabric();try{await document.fonts.ready}catch(e){}
+  const urls=[];
+  for(const snap of design.pages){
+   const d=typeof snap==='string'?JSON.parse(snap):snap;
+   const json=JSON.parse(JSON.stringify(d.json));
+   const walk=o=>{
+    if(!o||typeof o!=='object')return;
+    if(typeof o.text==='string'){
+     let t=o.text;
+     rows.forEach((e,i)=>{
+      t=t.split('<<المعلم'+(i+1)+'>>').join(e.teacher)
+         .split('<<اسم المعلم '+(i+1)+'>>').join(e.teacher)
+         .split('<<الدرجة'+(i+1)+'>>').join(String(e.total))
+         .split('<<درجة '+(i+1)+'>>').join(String(e.total));});
+     t=t.split('<<الفترة>>').join(P.value).split('<<رقم التقرير>>').join(R.value)
+        .split('<<التاريخ>>').join(new Date().toLocaleDateString('ar-SA'));
+     const nm=String(o._name||'');
+     let m=nm.match(/^اسم المعلم (\d+)$/);if(m&&rows[+m[1]-1])t=rows[+m[1]-1].teacher;
+     m=nm.match(/^درجة (\d+)$/);if(m&&rows[+m[1]-1])t=String(rows[+m[1]-1].total);
+     o.text=t;
+    }
+    (o.objects||[]).forEach(walk);
+   };
+   (json.objects||[]).forEach(walk);
+   const el=document.createElement('canvas');el.width=d.w;el.height=d.h;
+   const fc=new fabric.StaticCanvas(el,{width:d.w,height:d.h});
+   await new Promise(res=>fc.loadFromJSON(json,()=>{fc.renderAll();res()}));
+   /* أشرطة التقدم: عرضها يتبع درجة صاحبها بالترتيب */
+   const bars=fc.getObjects().filter(o=>o._name==='تقدم درجة');
+   bars.forEach((b,i)=>{if(rows[i]){const full=b.width/(b.scaleX||1);b.set({width:Math.max(8,full*rows[i].total/100)});b.setCoords()}});
+   fc.renderAll();
+   urls.push(el.toDataURL('image/png'));fc.dispose();
+  }
+  return urls;
+ };
+ const downloadApproved=async(type,rows,file)=>{
+  const design=await approvedTpl(type);if(!design)return false;
+  const urls=await renderApproved(design,rows);
+  urls.forEach((u,i)=>{const a=document.createElement('a');a.href=u;
+   a.download=file+(urls.length>1?'-'+(i+1):'')+'.png';a.click()});
+  return true;
+ };
+ const buildReport=async()=>{
+  const _rows=evals.filter(e=>e.period===P.value&&(e.report||'التقييم الأول')===R.value).slice().sort((a,b)=>b.total-a.total);
+  if(_rows.length&&await downloadApproved('evalreport',_rows,'تقرير-تقييم-المعلمين')){toast('تم تحميل التقرير بقالبك المعتمد ✓');return}
   const rows=evals.filter(e=>e.period===P.value&&(e.report||'التقييم الأول')===R.value).slice().sort((a,b)=>b.total-a.total);
   if(!rows.length){toast('لا توجد تقييمات محفوظة في هذه الفترة بعد',1);return}
   const avg=rows.reduce((a,e)=>a+e.total,0)/rows.length;
@@ -437,6 +491,7 @@ async function openEval(host){
  const buildBoard=async()=>{
   const rows=evals.filter(e=>e.period===P.value&&(e.report||'التقييم الأول')===R.value).slice().sort((a,b)=>b.total-a.total);
   if(!rows.length){toast('لا توجد تقييمات محفوظة في هذه الفترة بعد',1);return}
+  if(await downloadApproved('board',rows,'لوحة-التميز')){toast('تم تحميل صورة اللوحة بقالبك المعتمد ✓');return}
   try{await document.fonts.load('700 60px Ruqiaround');await document.fonts.load('500 40px Ruqiaround')}catch(e){}
   const W=1920,H=1080,cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const x=cv.getContext('2d');x.direction='rtl';x.textAlign='center';
