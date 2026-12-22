@@ -772,12 +772,39 @@ addEventListener('beforeunload',e=>{if(C&&JSON.stringify(C)!==ORIG){e.preventDef
 boot();
 </script>
 <script>
+/* جلب قالب معتمد بتحمّل اختلاف معرّف الخادم: الحفظ قد يخزّن القالب بمعرّف مولّد/بالاسم لا بنوعه (cert)،
+   فالبحث بـ id=النوع وحده يرد tplnotfound رغم وجود القالب. نجرّب: النوع+الاسم، الاسم، ثم tpl.list
+   واختيار المصنّف بنفس النوع/الصنف (أو اسم فيه «شهادة») وجلبُه بمعرّفه واسمه الحقيقيين. */
+window.gharsTplGet=async function(apiFn,type,nameHint){
+ const norm=r=>{let t=(r&&r.template)||r||{};let d=t.design!=null?t.design:(t.content!=null?t.content:(t.data!=null?t.data:t.template));
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){d=null}}
+  if(d&&!d.pages&&d.json)d={name:t.name||nameHint||type,pages:[JSON.stringify(d)],pageIdx:0};
+  return d&&d.pages&&d.pages.length?{template:Object.assign({},t,{design:d,name:t.name||d.name||nameHint||type})}:null};
+ const tries=[],seen=new Set();
+ const add=q=>{const k=JSON.stringify(q);if(!seen.has(k)){seen.add(k);tries.push(q)}};
+ add(Object.assign({type:type,id:type,kind:type},nameHint?{name:nameHint}:{}));
+ if(nameHint)add({name:nameHint});
+ add({name:type});add({id:type});
+ let last=null;
+ for(const q of tries){try{const n=norm(await apiFn('tpl.get',q));if(n)return n;last=new Error('tplnotfound')}catch(e){last=e}}
+ try{const r=await apiFn('tpl.list',{});const list=r.templates||r.items||[];
+  const cand=list.filter(t=>t&&(t.kind===type||t.type===type||t.id===type||(type==='cert'&&/شهادة/.test(t.name||''))))
+   .sort((a,b)=>String(b.updated||b.at||'').localeCompare(String(a.updated||a.at||'')));
+  for(const t of cand){
+   for(const q of [{id:t.id,name:t.name,kind:t.kind||type,type:t.type||type},{name:t.name},{id:t.id}]){
+    if(!q.id&&!q.name)continue;
+    try{const n=norm(await apiFn('tpl.get',q));if(n)return n}catch(e){last=e}}}}
+ catch(e){last=e}
+ throw last||new Error('tplnotfound');
+};
+</script>
+<script>
 /* الشهادات: إنشاء من القالب المعتمد + نسخة Drive */
 (function(){
 var certTpl=null,certKids=[];
 function parseDesign(d){if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return null}}return d&&d.pages?d:null}
 function loadFabric(){return window.fabric?Promise.resolve():new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
-async function fetchTpl(){try{var r=await api('tpl.get',{type:'cert',id:'cert'});certTpl=parseDesign(r.template&&r.template.design);var st=document.querySelector('#certTplState');if(st&&certTpl)st.innerHTML='✅ قالب الشهادة المعتمد: «'+esc(r.template.name||'شهادة')+'»'+(r.template.updated?' — آخر اعتماد: '+esc(r.template.updated):'')+' — يُجلب من الخادم لحظة المعاينة/التنزيل فلا يظهر قالب سابق.';return r.template}catch(e){certTpl=null;return null}}
+async function fetchTpl(){try{var r=await window.gharsTplGet(api,'cert');certTpl=parseDesign(r.template&&r.template.design);var st=document.querySelector('#certTplState');if(st&&certTpl)st.innerHTML='✅ قالب الشهادة المعتمد: «'+esc(r.template.name||'شهادة')+'»'+((r.template.updated||r.template.at)?' — آخر اعتماد: '+esc(r.template.updated||r.template.at):'')+' — يُجلب من الخادم لحظة المعاينة/التنزيل فلا يظهر قالب سابق.';return r.template}catch(e){certTpl=null;var st2=document.querySelector('#certTplState');if(st2)st2.innerHTML='⚠ تعذّر جلب قالب الشهادة من الخادم ('+esc(e.code||e.message||e)+') — إن اعتمدته للتو حدّث الصفحة ثم جرّب المعاينة.';return null}}
 async function renderCert(kid,vals){
  if(!certTpl)throw new Error('لا يوجد قالب شهادة معتمد بعد — اعتمده من محرر التصميم');
  await loadFabric();try{await document.fonts.ready}catch(e){}

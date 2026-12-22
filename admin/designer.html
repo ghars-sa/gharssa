@@ -2508,6 +2508,33 @@ if(typeof document!=='undefined'&&document.querySelector('.panel.tools')){
 </script>
 
 <script>
+/* جلب قالب معتمد بتحمّل اختلاف معرّف الخادم: الحفظ قد يخزّن القالب بمعرّف مولّد/بالاسم لا بنوعه (cert)،
+   فالبحث بـ id=النوع وحده يرد tplnotfound رغم وجود القالب. نجرّب: النوع+الاسم، الاسم، ثم tpl.list
+   واختيار المصنّف بنفس النوع/الصنف (أو اسم فيه «شهادة») وجلبُه بمعرّفه واسمه الحقيقيين. */
+window.gharsTplGet=async function(apiFn,type,nameHint){
+ const norm=r=>{let t=(r&&r.template)||r||{};let d=t.design!=null?t.design:(t.content!=null?t.content:(t.data!=null?t.data:t.template));
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){d=null}}
+  if(d&&!d.pages&&d.json)d={name:t.name||nameHint||type,pages:[JSON.stringify(d)],pageIdx:0};
+  return d&&d.pages&&d.pages.length?{template:Object.assign({},t,{design:d,name:t.name||d.name||nameHint||type})}:null};
+ const tries=[],seen=new Set();
+ const add=q=>{const k=JSON.stringify(q);if(!seen.has(k)){seen.add(k);tries.push(q)}};
+ add(Object.assign({type:type,id:type,kind:type},nameHint?{name:nameHint}:{}));
+ if(nameHint)add({name:nameHint});
+ add({name:type});add({id:type});
+ let last=null;
+ for(const q of tries){try{const n=norm(await apiFn('tpl.get',q));if(n)return n;last=new Error('tplnotfound')}catch(e){last=e}}
+ try{const r=await apiFn('tpl.list',{});const list=r.templates||r.items||[];
+  const cand=list.filter(t=>t&&(t.kind===type||t.type===type||t.id===type||(type==='cert'&&/شهادة/.test(t.name||''))))
+   .sort((a,b)=>String(b.updated||b.at||'').localeCompare(String(a.updated||a.at||'')));
+  for(const t of cand){
+   for(const q of [{id:t.id,name:t.name,kind:t.kind||type,type:t.type||type},{name:t.name},{id:t.id}]){
+    if(!q.id&&!q.name)continue;
+    try{const n=norm(await apiFn('tpl.get',q));if(n)return n}catch(e){last=e}}}}
+ catch(e){last=e}
+ throw last||new Error('tplnotfound');
+};
+</script>
+<script>
 /* اعتماد قالب تقرير + دليل الشهادات */
 (function(){
 var TYPES=[['evalreport','📊 تقرير تقييم المعلمين'],['board','🏆 لوحة التميّز للمعلمين'],['heroes','👑 لوحة شرف الأبطال الأسبوعية'],['cert','🎓 شهادة'],['student','🧒 تقرير طالب'],['homework','📚 واجب اليوم']];
@@ -2546,10 +2573,12 @@ function renderList(){
    var a2=approved();a2[t[0]]=design;
    try{saveApproved(a2)}catch(e){}
    toast('جارٍ حفظ الاعتماد في الخادم...');
-   srv('tpl.save',{type:t[0],id:t[0],kind:t[0],name:design.name,design:design}).then(function(r){
-    serverMeta[t[0]]={type:t[0],name:(r.template&&r.template.name)||r.name||design.name,at:(r.template&&r.template.updated)||r.at||design.at};
-    toast('اعتُمد تصميمك قالبًا لـ'+t[1]+' وحُفظ في الخادم ✅ يسري على كل الأجهزة');renderList();
-   }).catch(function(e){toast('حُفظ في هذا المتصفح فقط — تعذّر الحفظ في الخادم: '+e.message);renderList()});});
+   srv('tpl.save',{type:t[0],id:t[0],kind:t[0],name:design.name,design:design})
+   .then(function(){return window.gharsTplGet(srv,t[0],design.name)})
+   .then(function(r){
+    serverMeta[t[0]]={type:t[0],name:(r.template&&r.template.name)||design.name,at:(r.template&&(r.template.updated||r.template.at))||design.at};
+    toast('اعتُمد تصميمك قالبًا لـ'+t[1]+' وحُفظ في الخادم ✅ وتحققت من رجوعه — يسري على كل الأجهزة');renderList();
+   }).catch(function(e){toast('حُفظ في هذا المتصفح فقط — تعذّر الحفظ/التحقق في الخادم: '+e.message,1);renderList()});});
   if(cur){
    mk('فتح المعتمد','#283370',function(){openApproved(t[0]);ov.style.display='none'});
    mk('إلغاء الاعتماد','#DE4A52',function(){var a2=approved();delete a2[t[0]];saveApproved(a2);delete serverMeta[t[0]];
@@ -2569,7 +2598,7 @@ function applyApproved(key,cur){
  return true;
 }
 function openApproved(key){
- srv('tpl.get',{type:key,id:key}).then(function(r){
+ window.gharsTplGet(srv,key).then(function(r){
   if(r.template&&typeof r.template.design==='string'){try{r.template.design=JSON.parse(r.template.design)}catch(e){}}
   if(r.template&&r.template.design&&r.template.design.pages){
    var a2=approved();a2[key]=r.template.design;try{saveApproved(a2)}catch(e){}
@@ -3106,7 +3135,7 @@ function storeLocal(name,design){
 }
 function approveServer(name,design){
  return api('tpl.save',{type:'cert',id:'cert',kind:'cert',name:name,design:design})
- .then(function(){return api('tpl.get',{type:'cert',id:'cert'})})
+ .then(function(){return window.gharsTplGet(api,'cert',name)})
  .then(function(r){
   var d=r.template&&r.template.design;
   if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){d=null}}
@@ -3206,7 +3235,7 @@ setTimeout(function(){
   if(!cands.length)return;
   cands.sort(function(a,b){return(b.at||0)-(a.at||0)});
   var auto=cands[0];
-  return api('tpl.get',{type:'cert',id:'cert'}).then(function(r){
+  return window.gharsTplGet(api,'cert').then(function(r){
    var d=r.template&&r.template.design;
    if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){d=null}}
    var upd=Date.parse((r.template&&(r.template.updated||r.template.at))||'')||0;
