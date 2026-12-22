@@ -849,7 +849,7 @@ VIEWS.certs=async function(P){
     for(var j=0;j<urls.length;j++){
      var fn=fname(sel[i],year,sem)+(urls.length>1?'-'+(j+1):'')+'.png';
      var a=document.createElement('a');a.href=urls[j];a.download=fn;a.click();
-     try{await api('cert.upload',{filename:fn,child:sel[i].name,year:year,semester:sem,data:urls[j].split(',')[1]})}catch(e){}
+     try{await api('cert.upload',{filename:fn,child:sel[i].name,stage:sel[i].level||sel[i].teacher,year:year,semester:sem,data:urls[j].split(',')[1]})}catch(e){}
     }
    }catch(e){toast(e.message,1);return}
   }
