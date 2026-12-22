@@ -2896,5 +2896,117 @@ if(q.get('tpl')==='cert'||q.get('mode')==='cert'){
 window.GharsCertMode={enter:enter,exit:exit,isOn:function(){return mode},vars:VARS,insert:insertVar};
 })();
 </script>
+<script>
+/* ===== شريط إعدادات الخط العلوي + تثبيت متغيرات الشهادات يمينًا ===== */
+(function(){
+var style=document.createElement('style');
+style.textContent='#fontBar{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center;max-width:min(96%,980px);background:#26262f;color:#fff;border:1px solid #383845;border-radius:16px;padding:8px 10px;box-shadow:0 14px 38px rgba(0,0,0,.5);direction:rtl}'
++'#fontBar.on{display:flex}'
++'#fontBar select,#fontBar input[type=number]{background:#17171c;color:#fff;border:1px solid #444452;border-radius:9px;padding:6px 7px;font-weight:700}'
++'#fontBar input[type=number]{width:64px;text-align:center}'
++'#fontBar button{background:#33333f;color:#fff;border:1px solid #444452;border-radius:9px;padding:6px 10px;font-weight:800;min-width:36px}'
++'#fontBar button:hover{border-color:#0AA4AD}'
++'#fontBar button.on{background:#FDB515;color:#283370;border-color:#FDB515}'
++'#fontBar input[type=color]{width:38px;height:34px;border:1px solid #444452;border-radius:9px;background:none;padding:2px;cursor:pointer}'
++'#fontBar .fbsep{width:1px;height:26px;background:#444452;margin:0 2px}'
++'#fontBar label{font-size:11px;font-weight:800;color:#c9c9d4;display:flex;flex-direction:column;align-items:center;gap:1px}'
++'#fontBar input[type=range]{width:78px;accent-color:#FDB515}'
++'body.light #fontBar{background:#283370;border-color:#283370}'
++'body.cert-mode .panel.props [data-certvars-home]{border:2px solid #FDB515;border-radius:16px;padding:12px;margin-bottom:14px;background:rgba(253,181,21,.07);max-height:62vh;overflow-y:auto;position:sticky;top:0;z-index:6}'
++'body.cert-mode .panel.props{flex-basis:300px;width:300px}';
+document.head.appendChild(style);
+var FONTS=['Ruqiaround','Tahoma','Arial','Traditional Arabic','Simplified Arabic','Amiri','Cairo','Times New Roman'];
+var bar=document.createElement('div');bar.id='fontBar';bar.setAttribute('aria-label','إعدادات الخط');
+bar.innerHTML='<select id="fbFont" title="نوع الخط">'+FONTS.map(function(f){return '<option>'+f+'</option>'}).join('')+'</select>'
++'<button id="fbMinus" title="تصغير الخط">−</button><input id="fbSize" type="number" min="8" max="400" title="حجم الخط"><button id="fbPlus" title="تكبير الخط">＋</button>'
++'<span class="fbsep"></span>'
++'<button id="fbBold" title="عريض"><b>B</b></button><button id="fbItalic" title="مائل"><i>I</i></button>'
++'<button id="fbUnder" title="تسطير"><u>U</u></button><button id="fbStrike" title="يتوسطه خط"><s>S</s></button>'
++'<input id="fbColor" type="color" title="لون الخط">'
++'<span class="fbsep"></span>'
++'<button data-fbalign="right" title="محاذاة لليمين">➡</button><button data-fbalign="center" title="توسيط">↔</button>'
++'<button data-fbalign="left" title="محاذاة لليسار">⬅</button><button data-fbalign="justify" title="ضبط">☰</button>'
++'<span class="fbsep"></span>'
++'<label>تباعد الأسطر<input id="fbLine" type="range" min="0.8" max="2.5" step="0.05"></label>'
++'<label>تباعد الحروف<input id="fbChar" type="range" min="-100" max="800" step="10"></label>';
+var stage=document.querySelector('#stage');if(stage)stage.appendChild(bar);
+function isText(o){return o&&(o.type==='textbox'||o.type==='text'||o.type==='i-text')}
+function sync(){
+ var o=active();
+ if(!isText(o)){bar.classList.remove('on');return}
+ bar.classList.add('on');
+ var f=bar.querySelector('#fbFont');
+ if(![].some.call(f.options,function(op){return op.value===o.fontFamily})){
+  var op=document.createElement('option');op.textContent=o.fontFamily;f.appendChild(op)}
+ f.value=o.fontFamily||FONT;
+ bar.querySelector('#fbSize').value=Math.round(o.fontSize||36);
+ bar.querySelector('#fbBold').classList.toggle('on',+o.fontWeight>=700||o.fontWeight==='bold');
+ bar.querySelector('#fbItalic').classList.toggle('on',o.fontStyle==='italic');
+ bar.querySelector('#fbUnder').classList.toggle('on',!!o.underline);
+ bar.querySelector('#fbStrike').classList.toggle('on',!!o.linethrough);
+ if(typeof o.fill==='string'&&o.fill.charAt(0)==='#')bar.querySelector('#fbColor').value=o.fill;
+ bar.querySelectorAll('[data-fbalign]').forEach(function(b){
+  b.classList.toggle('on',(o.textAlign||'center')===b.dataset.fbalign)});
+ bar.querySelector('#fbLine').value=o.lineHeight||1.25;
+ bar.querySelector('#fbChar').value=o.charSpacing||0;
+}
+function apply(fn,hist){var o=active();if(!isText(o))return;fn(o);o.setCoords();
+ canvas.requestRenderAll();if(hist!==false)pushHistory();syncProps();sync()}
+bar.querySelector('#fbFont').onchange=function(){var v=this.value;apply(function(o){o.fontFamily=v})};
+bar.querySelector('#fbSize').onchange=function(){var v=Math.max(8,Math.min(400,+this.value||36));apply(function(o){o.fontSize=v})};
+bar.querySelector('#fbPlus').onclick=function(){apply(function(o){o.fontSize=Math.min(400,Math.round((o.fontSize||36)*1.1)+1)})};
+bar.querySelector('#fbMinus').onclick=function(){apply(function(o){o.fontSize=Math.max(8,Math.round((o.fontSize||36)/1.1)-1)})};
+bar.querySelector('#fbBold').onclick=function(){apply(function(o){o.fontWeight=(+o.fontWeight>=700||o.fontWeight==='bold')?500:700})};
+bar.querySelector('#fbItalic').onclick=function(){apply(function(o){o.fontStyle=o.fontStyle==='italic'?'normal':'italic'})};
+bar.querySelector('#fbUnder').onclick=function(){apply(function(o){o.underline=!o.underline})};
+bar.querySelector('#fbStrike').onclick=function(){apply(function(o){o.linethrough=!o.linethrough})};
+var col=bar.querySelector('#fbColor');
+col.oninput=function(){var v=this.value;apply(function(o){o.set('fill',v)},false)};
+col.onchange=function(){pushHistory();sync()};
+bar.querySelectorAll('[data-fbalign]').forEach(function(b){
+ b.onclick=function(){var a=b.dataset.fbalign;apply(function(o){o.textAlign=a})}});
+var lh=bar.querySelector('#fbLine'),cs=bar.querySelector('#fbChar');
+lh.oninput=function(){var v=+this.value;apply(function(o){o.lineHeight=v},false)};
+lh.onchange=function(){pushHistory();sync()};
+cs.oninput=function(){var v=+this.value;apply(function(o){o.charSpacing=v},false)};
+cs.onchange=function(){pushHistory();sync()};
+canvas.on('selection:created',sync);canvas.on('selection:updated',sync);
+canvas.on('selection:cleared',sync);canvas.on('object:modified',sync);
+canvas.on('text:editing:entered',sync);canvas.on('text:editing:exited',sync);
+sync();
+/* متغيرات الشهادات: ثابتة في لوحة اليمين (الخصائص) طوال وضع الشهادات */
+var pane=document.querySelector('[data-pane="certvars"]');
+var tools=document.querySelector('.panel.tools');
+var propsPanel=document.querySelector('.panel.props');
+function placeCertVars(){
+ if(!pane||!propsPanel)return;
+ if(document.body.classList.contains('cert-mode')){
+  if(pane.parentNode!==propsPanel){
+   pane.removeAttribute('data-pane');
+   pane.setAttribute('data-certvars-home','1');
+   propsPanel.insertBefore(pane,propsPanel.firstChild);
+   /* المتغيرات أولًا: البحث والقائمة قبل مقاس الشهادة والمعاينة */
+   var search=pane.querySelector('#certVarSearch'),list=pane.querySelector('#certVarList');
+   var heads=[].filter.call(pane.querySelectorAll('h3.sub'),function(h){return h.textContent.indexOf('المتغيرات والبيانات')>-1});
+   var anchor=pane.children[2]||null;
+   if(heads[0])pane.insertBefore(heads[0],anchor);
+   if(search)pane.insertBefore(search,anchor);
+   if(list)pane.insertBefore(list,anchor);
+  }
+  pane.hidden=false;
+ }else if(pane.parentNode===propsPanel&&tools){
+  pane.removeAttribute('data-certvars-home');
+  pane.dataset.pane='certvars';pane.hidden=true;
+  tools.appendChild(pane);
+ }
+}
+new MutationObserver(placeCertVars).observe(document.body,{attributes:true,attributeFilter:['class']});
+/* تحديد عنصر لا يخفي المتغيرات: إعادة إظهارها بعد أي تبديل لوحات */
+canvas.on('selection:created',function(){setTimeout(placeCertVars,0)});
+canvas.on('selection:updated',function(){setTimeout(placeCertVars,0)});
+placeCertVars();
+window.GharsFontBar={sync:sync,bar:bar};
+})();
+</script>
 </body>
 </html>
