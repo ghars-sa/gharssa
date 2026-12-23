@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex,nofollow">
 <title>دخول المعلمين | برنامج غرس</title>
 <link rel="icon" href="../assets/img/icon.png">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preload" href="../assets/fonts/Ruqiaround-Bold.otf" as="font" type="font/otf" crossorigin>
 <style>
 @font-face{font-family:"Ruqiaround";src:url(../assets/fonts/Ruqiaround-Bold.otf) format("opentype");font-weight:700}
 @font-face{font-family:"Ruqiaround";src:url(../assets/fonts/Ruqiaround-Medium.otf) format("opentype");font-weight:500}
@@ -95,6 +97,7 @@ td.sc{font-weight:700;white-space:nowrap;padding:0 10px}
 .tabs{--l:0px;--r:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
 .tabs button{flex:1 0 auto;white-space:nowrap;border:0;background:none;border-radius:999px;padding:10px 16px;font-weight:700;font-size:17px;color:var(--soft);font-family:inherit;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--navy);color:#fff}
+.tabs button[hidden]{display:none}.sgn{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:var(--red);color:#fff;font-size:13px;margin-inline-start:6px;padding:0 5px;animation:sgnp 1.4s infinite}.sgn[hidden]{display:none}@keyframes sgnp{50%{box-shadow:0 0 0 6px rgba(222,74,82,.22)}}
 .dbar{display:flex;align-items:center;gap:8px;background:#fff;border-radius:22px;padding:10px;margin-bottom:12px}
 .dbar .arr{width:46px;height:46px;border-radius:50%;border:0;background:var(--mist);font-size:24px;font-weight:700;flex:none;cursor:pointer;color:var(--navy)}
 .dbar .arr:disabled{opacity:.35;cursor:default}
@@ -227,28 +230,36 @@ details.tqdd[open] summary::after{content:" ▴"}
 <div class="toast" id="toast"></div>
 <script src="../assets/report.js"></script>
 <script src="../assets/hw.js?v=28"></script>
-<script src="../assets/exam.js?v=4"></script>
+<script src="../assets/exam.js?v=5"></script>
+<script src="../assets/fast.js?v=1"></script>
 <script>
 const LIVE='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
 const qp=new URLSearchParams(location.search);const API_URL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&qp.get('api')?qp.get('api'):LIVE;
 const $=s=>document.querySelector(s);const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ERR={exbad:'بيانات الاختبار غير مكتملة أو غير صحيحة',exdate:'اكتب التاريخ الهجري بهذا الشكل: 1448/07/14',exclass:'تغيّرت أسماء الفصل في جدول التحضير، حدّث الصفحة',exsig:'التواقيع غير مكتملة',exempty:'لا توجد نتائج لإرسالها',onlytoday:'يمكنك التحضير لتاريخ اليوم فقط. التحضير والتعديل في الأيام الأخرى للمشرف الطلابي.',manual:'الإرسال التلقائي غير مفعّل',notoken:'لم يُربط حساب تقنيات بعد',attaccess:'لا يمكن فتح جدول التحضير، أبلغ مدير البرنامج',attnohead:'لم أجد عمود «اسم الطالب» في جدول التحضير',attempty:'جدول التحضير فارغ',baddate:'التاريخ غير موجود في الجدول',badpin:'الرمز غير صحيح',locked:'محاولات كثيرة.. انتظر ١٥ دقيقة ثم حاول',auth:'انتهت الجلسة، أدخل الرمز من جديد',forbidden:'ليست لديك صلاحية',evalbad:'بيانات التقييم غير مكتملة أو غير صحيحة',evalteacher:'اختر معلمًا من القائمة',unknown:'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs',moved:'تغيّر ترتيب الطلاب.. حدّث الصفحة',tqaccess:'لا يمكن فتح جدول استمارة التقوية، أبلغ مدير البرنامج',tqbad:'الدرجة يجب أن تكون من ٠ إلى ١٠، والمدة بالأسابيع رقم صحيح',tqmoved:'تغيّرت قائمة الطلاب.. حدّث الصفحة',tqdate:'تاريخ جهازك غير صحيح، صحّح التاريخ في الجوال ثم حدّث الصفحة',hwbad:'اكتب واجب مادة واحدة على الأقل'};
+const ERR={exacct:'اختر حسابًا مفعّلًا له رمز دخول',sggone:'هذا الطلب أُلغي أو وُقّع سابقًا',sgfail:'تعذّر إرسال التوقيع، حاول مرة أخرى',exbad:'بيانات الاختبار غير مكتملة أو غير صحيحة',exdate:'اكتب التاريخ الهجري بهذا الشكل: 1448/07/14',exclass:'تغيّرت أسماء الفصل في جدول التحضير، حدّث الصفحة',exsig:'التواقيع غير مكتملة',exempty:'لا توجد نتائج لإرسالها',onlytoday:'يمكنك التحضير لتاريخ اليوم فقط. التحضير والتعديل في الأيام الأخرى للمشرف الطلابي.',manual:'الإرسال التلقائي غير مفعّل',notoken:'لم يُربط حساب تقنيات بعد',attaccess:'لا يمكن فتح جدول التحضير، أبلغ مدير البرنامج',attnohead:'لم أجد عمود «اسم الطالب» في جدول التحضير',attempty:'جدول التحضير فارغ',baddate:'التاريخ غير موجود في الجدول',badpin:'الرمز غير صحيح',locked:'محاولات كثيرة.. انتظر ١٥ دقيقة ثم حاول',auth:'انتهت الجلسة، أدخل الرمز من جديد',forbidden:'ليست لديك صلاحية',evalbad:'بيانات التقييم غير مكتملة أو غير صحيحة',evalteacher:'اختر معلمًا من القائمة',unknown:'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs',moved:'تغيّر ترتيب الطلاب.. حدّث الصفحة',tqaccess:'لا يمكن فتح جدول استمارة التقوية، أبلغ مدير البرنامج',tqbad:'الدرجة يجب أن تكون من ٠ إلى ١٠، والمدة بالأسابيع رقم صحيح',tqmoved:'تغيّرت قائمة الطلاب.. حدّث الصفحة',tqdate:'تاريخ جهازك غير صحيح، صحّح التاريخ في الجوال ثم حدّث الصفحة',hwbad:'اكتب واجب مادة واحدة على الأقل'};
 let TOK='',ME=null,SHEETS=[];try{TOK=sessionStorage.getItem('ghars_ttok')||localStorage.getItem('ghars_ttok_l')||''}catch(e){}
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast on'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',2800)}
-const RETRY=['att.load','att.save','att.absent','tq.load','tq.save','tq.report'];
-async function api(a,d={}){let r,kind='';const n=RETRY.includes(a)?3:1;
+const RETRY=['exam.load','sign.list','att.load','att.save','att.absent','tq.load','tq.save','tq.report'];
+async function RAW(a,d={}){let r,kind='';const n=RETRY.includes(a)?3:1;
  for(let i=0;i<n;i++){if(i)await new Promise(z=>setTimeout(z,1500*i));kind='';
   try{const x=await fetch(API_URL,{method:'POST',body:JSON.stringify({a,tok:TOK,...d})});const t=await x.text();try{r=JSON.parse(t);break}catch(e){kind='busy'}}catch(e){kind=navigator.onLine===false?'off':'busy'}}
  if(kind)throw Object.assign(new Error('net'),{msg:kind==='off'?'لا يوجد اتصال بالإنترنت، تحقّق من الشبكة ثم حاول مرة أخرى':'الخادم مشغول الآن من كثرة الطلبات، انتظر لحظات ثم اضغط حفظ مرة أخرى'})
- if(!r.ok){const e=new Error(r.error);e.msg=ERR[r.error]||'حدث خطأ';if(r.error==='auth'){TOK='';login(e.msg)}throw e}return r}
+ if(!r.ok){const e=new Error(r.error);e.msg=ERR[r.error]||'حدث خطأ';if(r.error==='auth'){if(!d.__r&&await relogin())return RAW(a,{...d,__r:1});TOK='';login(e.msg)}throw e}return r}
+/* انتهت الجلسة والرمز محفوظ على الجهاز: دخول صامت دون قطع عمل المعلم */
+let RE=null;function relogin(){const pin=savedPin();if(!pin)return Promise.resolve(false);return RE||(RE=fetch(API_URL,{method:'POST',body:JSON.stringify({a:'pinlogin',pin})}).then(x=>x.json()).then(r=>{if(!r.ok){if(r.error==='badpin')forgetPin();return false}TOK=r.tok;try{sessionStorage.setItem('ghars_ttok',TOK);localStorage.setItem('ghars_ttok_l',TOK)}catch(e){}setMe(r,true);return true}).catch(()=>false).finally(()=>{RE=null}))}
+/* آخر بيانات محفوظة تظهر فورًا، ثم تُحدَّث من الخادم بصمت (assets/fast.js) */
+const FAST=GharsFast.create({raw:RAW,uid:()=>ME?ME.email:'',reads:{'att.load':1,'tq.load':1,'letters.get':1,'hw.get':1,'eval.get':1,'svc.get':1,'exam.load':1},soft:{me:1,logout:1,'exam.draft':1,'exam.sigs':1,'tq.report':1,'att.absent':1,'tpl.get':1,'tpl.list':1,'report.send':1},links:{att:['tq'],exam:[]},onFresh:(a,d)=>{if(a==='exam.load')return GharsExam.refresh(d);const m={att:'att',tq:'tq',letters:'let',hw:'hw',eval:'eval',svc:'svc'}[a.split('.')[0]];if(m===TAB)FR.fresh()}});
+const api=FAST.api;let TAB='',GO=null,SIGN=0,WATCH=null;const FR=GharsFast.refresher({box:()=>$('#tv'),quiet:true,draw:()=>GO&&GO(TAB)});
+const meKey='ghars_tme';function cachedMe(){try{return JSON.parse(localStorage.getItem(meKey)||'null')}catch(e){return null}}
+function setMe(r,quiet){const was=JSON.stringify([ME&&ME.perms,ME&&ME.name,SHEETS]);ME=r.user;SHEETS=r.sheets;try{if(rememberPref())localStorage.setItem(meKey,JSON.stringify({u:{...ME,last:''},s:SHEETS}))}catch(e){}if(quiet&&GO&&was!==JSON.stringify([ME.perms,ME.name,SHEETS]))shell()}
 function rememberPref(){try{return localStorage.getItem('ghars_trem')!=='0'}catch(e){return true}}
-function forgetPin(){try{localStorage.removeItem('ghars_tpin');localStorage.removeItem('ghars_ttok_l')}catch(e){}}
+function forgetPin(){try{localStorage.removeItem('ghars_tme');localStorage.removeItem('ghars_tpin');localStorage.removeItem('ghars_ttok_l')}catch(e){}}
 function login(msg){const hasSaved=savedPin()!==null;$('#app').innerHTML=`<div class="card login"><h2>أدخل رمزك</h2><p>اكتب رمز الدخول الذي أعطاك إياه مدير البرنامج</p>
 <div class="pins">${[0,1,2,3,4,5].map(i=>`<input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="الرقم ${i+1}" autocomplete="off">`).join('')}</div><label class="rem"><input type="checkbox" id="rem" ${rememberPref()?'checked':''}> حفظ الرمز على هذا الجهاز (لا أحتاج إدخاله كل مرة)</label><div class="err" role="alert">${esc(msg||'')}</div><button class="btn" id="go">دخول</button>${hasSaved?'<button class="btn g" id="forget" type="button" style="margin-top:10px">إلغاء حفظ الرمز من هذا الجهاز</button>':''}</div>`;
  const ins=[...document.querySelectorAll('.pins input')];const norm=v=>v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
  const go=async(auto)=>{const pin=typeof auto==='string'?auto:ins.map(i=>i.value).join('');if(pin.length<6){$('.err').textContent='اكتب الرمز كاملًا';return}$('.err').textContent='جارٍ الدخول...';
-  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a:'pinlogin',pin})}).then(x=>x.json()).catch(()=>({ok:false,error:'net'}));if(!r.ok)throw Object.assign(new Error(r.error),{msg:r.error==='auth'?'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs':r.error==='net'?'تعذّر الاتصال، تحقّق من الإنترنت':(ERR[r.error]||'حدث خطأ')});TOK=r.tok;try{sessionStorage.setItem('ghars_ttok',TOK);const rem=typeof auto==='string'?rememberPref():$('#rem').checked;localStorage.setItem('ghars_trem',rem?'1':'0');if(rem){localStorage.setItem('ghars_tpin',btoa(pin));localStorage.setItem('ghars_ttok_l',TOK)}else forgetPin()}catch(e){}ME=r.user;SHEETS=r.sheets;shell()}catch(e){if(typeof auto==='string'&&e.message==='badpin'){forgetPin();const f=$('#forget');if(f)f.remove()}$('.err').textContent=e.msg;ins.forEach(i=>i.value='');ins[0].focus()}};
+  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a:'pinlogin',pin})}).then(x=>x.json()).catch(()=>({ok:false,error:'net'}));if(!r.ok)throw Object.assign(new Error(r.error),{msg:r.error==='auth'?'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs':r.error==='net'?'تعذّر الاتصال، تحقّق من الإنترنت':(ERR[r.error]||'حدث خطأ')});TOK=r.tok;try{sessionStorage.setItem('ghars_ttok',TOK);const rem=typeof auto==='string'?rememberPref():$('#rem').checked;localStorage.setItem('ghars_trem',rem?'1':'0');if(rem){localStorage.setItem('ghars_tpin',btoa(pin));localStorage.setItem('ghars_ttok_l',TOK)}else forgetPin()}catch(e){}setMe(r);shell()}catch(e){if(typeof auto==='string'&&e.message==='badpin'){forgetPin();const f=$('#forget');if(f)f.remove()}$('.err').textContent=e.msg;ins.forEach(i=>i.value='');ins[0].focus()}};
  ins.forEach((inp,i)=>{inp.addEventListener('input',()=>{const v=norm(inp.value);if(v.length>1){v.slice(0,6).split('').forEach((c,j)=>{if(ins[i+j])ins[i+j].value=c})}else inp.value=v;const n=ins.findIndex(x=>!x.value);if(n>=0)ins[n].focus();else go()});
   inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!inp.value&&ins[i-1])ins[i-1].focus();if(e.key==='Enter')go()})});
  $('#rem').onchange=e=>{try{localStorage.setItem('ghars_trem',e.target.checked?'1':'0')}catch(x){}const pin=ins.map(i=>i.value).join('');if(e.target.checked&&pin.length===6){try{localStorage.setItem('ghars_tpin',btoa(pin))}catch(x){}$('.err').textContent='حُفظ الرمز على هذا الجهاز ✓'}if(!e.target.checked){forgetPin();const f=$('#forget');if(f)f.remove();$('.err').textContent='أُلغي حفظ الرمز من هذا الجهاز'}};
@@ -262,17 +273,23 @@ async function maybeSendReport(d,s,r){if(!r||!r.notify||typeof drawGharsReport!=
  const x=await api('report.send',{sheet:d.sheet,row:s.row,name:s.name,png:cv.toDataURL('image/png').split(',')[1]});if(x.sent)toast('📧 اكتمل التقييم وأُرسل التقرير لوليّ الأمر')}catch(e){}}
 const canAtt=()=>!!(ME&&ME.perms&&ME.perms.indexOf('attendance')>=0);
 const canTq=()=>!!(ME&&((ME.perms&&ME.perms.indexOf('tq')>=0||ME.perms.indexOf('attendance')>=0)||ME.role==='admin'));
-async function logout(){try{await api('logout')}catch(e){}TOK='';forgetPin();try{sessionStorage.removeItem('ghars_ttok')}catch(e){}login()}
-function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canTq())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);if(canSvc())tabs.push(['svc','تقييم الخدمات المساندة']);if(ME.perms&&ME.perms.indexOf('exam')>=0)tabs.push(['exam','الاختبار النهائي']);tabs.push(['hw','واجب اليوم']);
+async function logout(){GharsExam.close();if(WATCH){WATCH.stop();WATCH=null}GO=null;const t=TOK;TOK='';forgetPin();FAST.clear();fetch(API_URL,{method:'POST',keepalive:true,body:JSON.stringify({a:'logout',tok:t})}).catch(()=>{});try{sessionStorage.removeItem('ghars_ttok')}catch(e){}login()}
+function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);if(canTq())tabs.push(['tq','قياس المستوى']);if(SHEETS.length)tabs.push(['let','إتقان الحروف']);if(canEval())tabs.push(['eval','تقييم المعلمين']);if(canSvc())tabs.push(['svc','تقييم الخدمات المساندة']);if(ME.perms&&ME.perms.indexOf('exam')>=0)tabs.push(['exam','الاختبار النهائي']);tabs.push(['hw','واجب اليوم']);tabs.push(['sign','التوقيع']);
  if(!tabs.length)return grid();
- let tab=tabs[0][0];try{const s=localStorage.getItem('ghars_ttab');if(tabs.some(t=>t[0]===s))tab=s}catch(e){}
- $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>':''}<div id="tv"></div>`;
+ let tab=tabs[0][0];try{const s=localStorage.getItem('ghars_ttab');if(tabs.some(t=>t[0]===s)&&s!=='sign')tab=s}catch(e){}if(qp.get('t')==='sign'){tab='sign';SIGN=SIGN||-1;qp.delete('t')}
+ $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'"'+(t[0]==='sign'&&!SIGN?' hidden':'')+'>'+t[1]+(t[0]==='sign'?'<i class="sgn"></i>':'')+'</button>').join('')+'</div>':''}<div id="tv"></div>`;
  $('#out').onclick=logout;
- const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));showTab($('.tabs'),true);$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='exam'?'اختر المعلم والمرحلة، ثم اختبر طلابه واحدًا واحدًا':t==='svc'?'قيّم موظفي الخدمات المساندة حسب مهام كل موظف':t==='hw'?'اكتب واجب اليوم لأبطالك وحمّل صورته':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):t==='exam'?GharsExam.teacher($('#tv'),{api,toast,me:ME}):t==='svc'?openSvc($('#tv')):t==='hw'?openHw($('#tv')):grid($('#tv'))};
+ const go=t=>{if(t!=='exam')GharsExam.close();TAB=t;FR.reset();tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));showTab($('.tabs'),true);$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='exam'?'اختر المعلم والمرحلة، ثم اختبر طلابه واحدًا واحدًا':t==='sign'?'راجع النتائج ثم وقّع بإصبعك وأرسل':t==='svc'?'قيّم موظفي الخدمات المساندة حسب مهام كل موظف':t==='hw'?'اكتب واجب اليوم لأبطالك وحمّل صورته':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):t==='exam'?GharsExam.teacher($('#tv'),{api,raw:RAW,keep:d=>FAST.put('exam.load',undefined,d),toast,me:ME}):t==='sign'?GharsExam.sign($('#tv'),{raw:RAW,toast,seen:n=>paintSign(n),signed:n=>paintSign(n,1)}):t==='svc'?openSvc($('#tv')):t==='hw'?openHw($('#tv')):grid($('#tv'))};
  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));
  // الشريط متحرك: تلاشٍ عند الطرف الذي فيه تبويبات مخفية، والتبويب المختار يبقى ظاهرًا
  const bar=$('.tabs');if(bar){const edge=()=>{const max=bar.scrollWidth-bar.clientWidth,x=Math.abs(bar.scrollLeft);bar.style.setProperty('--r',x>4?'36px':'0px');bar.style.setProperty('--l',max-x>4?'36px':'0px')};bar.addEventListener('scroll',edge,{passive:true});window.onresize=edge;edge();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{edge();showTab(bar,false)})}
- go(tab)}
+ GO=go;go(tab);paintSign(SIGN);
+ if(!WATCH)WATCH=GharsExam.watch({raw:RAW,on:(n,up)=>{paintSign(n);if(n>0&&TAB!=='sign')signPop(n);else if(up&&TAB==='sign')GO('sign')}});
+ // تجهيز بقية التبويبات في الخلفية لتُفتح فورًا
+ setTimeout(()=>{const L=[];if(canAtt())L.push(['att.load',{today:Att.today(),col:0}]);if(canTq())L.push(['tq.load',{today:Tq.today()}]);if(ME.perms.includes('exam'))L.push(['exam.load']);if(SHEETS.length)L.push(['letters.get',{sheet:SHEETS[0]}]);if(canEval())L.push(['eval.get']);if(canSvc())L.push(['svc.get']);L.push(['hw.get']);FAST.warm(L)},2500)}
+/* طلبات توقيع الاختبار النهائي: التبويب يظهر عند وصول طلب، مع عدد وتنبيه */
+function paintSign(n,stay){SIGN=n;const b=document.querySelector('.tabs [data-t=sign]');if(!b)return;b.hidden=!(n||TAB==='sign'||stay);const i=b.querySelector('.sgn');i.textContent=n>0?String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):'';i.hidden=!(n>0);document.title=(n>0?'✍️ طلب توقيع — ':'')+'دخول المعلمين | برنامج غرس';if(WATCH&&n>=0)WATCH.set(n);const t=document.querySelector('.tabs');if(t)t.dispatchEvent(new Event('scroll'));if(!(n>0)){const p=$('.sgpop');if(p)p.remove()}}
+function signPop(){let p=$('.sgpop');if(!p){p=el('div','sgpop','<span class="sgi">✍️</span><b>وصلك طلب توقيع</b><small>نتائج الاختبار النهائي لطلابك بانتظار توقيعك</small><div><button class="btn" data-y>وقّع الآن</button><button class="btn g" data-n>لاحقًا</button></div>');document.body.appendChild(p);p.querySelector('[data-y]').onclick=()=>{p.remove();paintSign(SIGN,1);GO&&GO('sign')};p.querySelector('[data-n]').onclick=()=>p.classList.remove('on');try{navigator.vibrate&&navigator.vibrate([80,50,80])}catch(e){}}requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')))}
 function showTab(bar,smooth){const b=bar&&bar.querySelector('[aria-selected=true]');if(!b)return;const a=bar.getBoundingClientRect(),c=b.getBoundingClientRect();bar.scrollBy({left:(c.left+c.width/2)-(a.left+a.width/2),behavior:smooth?'smooth':'auto'})}
 async function grid(host){const APP=host||$('#app');if(!SHEETS.length){APP.innerHTML='<div class="card login"><h2>لا يوجد فصل مرتبط بحسابك</h2><p>اطلب من مدير البرنامج ربط فصلك بحسابك.</p></div>';return}
  APP.innerHTML=host?`${SHEETS.length>1?'<div class="bar"><select id="sh"></select></div>':''}<div id="g">جارٍ التحميل...</div>`:`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2>${SHEETS.length>1?'<select id="sh"></select>':''}<button class="btn g" id="out">خروج</button></div><div id="g">جارٍ التحميل...</div>`;
@@ -826,7 +843,7 @@ const Att=(()=>{
    const marks=draft.filter(s=>s.pend||s.s!==s.orig).map(s=>[s.r,s.name,s.s]);
    try{if(marks.length)await api('att.save',{col:D.col,today:today(),marks});draft.forEach(s=>{const o=c.students.find(y=>y.r===s.r);o.s=s.s});toast('✓ حُفظ تحضير الفصل في الجدول');list();scrollTo(0,0)}catch(err){toast(err.msg,1);b.disabled=false;cnt()}};
   scrollTo(0,0)}
- return {open};
+ return {open,today};
 })();
 /* ================= استمارة قياس ومتابعة مستوى طلاب التقوية (يومية) ================= */
 const Tq=(()=>{
@@ -980,9 +997,10 @@ const Tq=(()=>{
     toast('✓ أُرسل تقييم اليوم إلى الجدول ('+AR(r.saved)+' طالبًا)');list();scrollTo(0,0)}
    catch(err){toast(err.msg,1);b.disabled=false;cnt()}};
   scrollTo(0,0)}
- return {open};
+ return {open,today};
 })();
-(async()=>{if(TOK){try{const r=await api('me');ME=r.user;SHEETS=r.sheets;return shell()}catch(e){}}login()})();
+(async()=>{const c=cachedMe();if(c&&c.u&&(TOK||savedPin())){ME=c.u;SHEETS=c.s||[];shell();try{setMe(await RAW('me'),true)}catch(e){}return}
+ if(TOK){try{setMe(await RAW('me'));return shell()}catch(e){if(document.querySelector('.pins'))return}}login()})();
 
 /* ================= واجب اليوم ================= */
 async function openHw(host){
