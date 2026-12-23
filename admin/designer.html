@@ -2923,6 +2923,7 @@ pane.querySelector('#certLoadKids').onclick=async function(){
   toast('جارٍ تحميل أطفال الموقع...');
   var d=await api('students.get',{},{promptAuth:true});
   kids=(d.students||[]).map(function(s){return{name:s.name,teacher:s.teacher||'',level:s.level||s.stage||''}});
+  try{var ec=await api('exam.admin',{}),have={},nm=function(x){return String(x||'').replace(/\s+/g,' ').trim()};kids.forEach(function(k){have[nm(k.name)]=1});(ec.classes||[]).forEach(function(c){c.students.forEach(function(n){if(!have[nm(n)]){have[nm(n)]=1;kids.push({name:n,teacher:c.teacher,level:c.level||''})}})})}catch(e){}
   try{var cs=await api('cert.settings.get');settings=cs.settings||{}}catch(e){}
   try{var ex=await api('exam.scores',{semester:settings.semester||settings.term||''});kids.forEach(function(k){var z=(ex.scores||[]).filter(function(x){return x.name===String(k.name).replace(/\s+/g,' ').trim()});z=z.filter(function(x){return x.cls.indexOf(k.teacher)===0})[0]||z[0];if(z){k.exTotal=String(z.total).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]});k.exGrade=z.grade}})}catch(e){}
   renderKids('');toast('حُمّل '+kids.length+' طالبًا — اختر واحدًا للمعاينة ✓');
