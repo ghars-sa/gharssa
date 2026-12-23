@@ -162,7 +162,7 @@ const PAGE_T={gallery:'معرض صور',video:'فيديو يوتيوب',join:'ب
 const $=s=>document.querySelector(s);const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-const PERM_L={register:'إدارة استمارة التسجيل',letters:'إدخال إتقان الحروف لطلابه',attendance:'التحضير لكل الفصول (مشرف طلابي فقط)',kidsview:'عرض نتائج إتقان الحروف فقط',students:'إدارة أسماء الطلاب وأرقام أولياء الأمور',content:'تعديل محتوى الموقع وصفحاته',media:'رفع الصور في معارض الصور',games:'ترتيب الألعاب وإخفاؤها',teachereval:'تقييم المعلمين (المشرف الإداري فقط)',svceval:'تقييم الخدمات المساندة',tq:'قياس المستوى'};
+const PERM_L={register:'إدارة استمارة التسجيل',letters:'إدخال إتقان الحروف لطلابه',attendance:'التحضير لكل الفصول (مشرف طلابي فقط)',kidsview:'عرض نتائج إتقان الحروف فقط',students:'إدارة أسماء الطلاب وأرقام أولياء الأمور',content:'تعديل محتوى الموقع وصفحاته',media:'رفع الصور في معارض الصور',games:'ترتيب الألعاب وإخفاؤها',teachereval:'تقييم المعلمين (المشرف الإداري فقط)',svceval:'تقييم الخدمات المساندة',tq:'قياس المستوى',exam:'مؤدي الاختبار النهائي (شخص واحد فقط)'};
 const ERR={manual:'اختر طريقة إرسال تلقائية واحفظ أولًا',notoken:'ألصق مفتاح تقنيات واحفظ أولًا',sendfail:'تعذّر الإرسال',badphone:'رقم الجوال غير صحيح',badsym:'رمز التأخر غير مناسب (لا تستخدم √ أو x أو @ أو ت)',locked:'محاولات كثيرة',attaccess:'لا يمكن فتح جدول التحضير: شارك الجدول «محرر» مع حساب Google الذي عليه Apps Script',attnohead:'لم أجد عمود «اسم الطالب» في الورقة المختارة',attempty:'الورقة المختارة فارغة',badid:'رابط الجدول غير صحيح',auth:'انتهت الجلسة، سجّل الدخول من جديد',forbidden:'ليست لديك صلاحية لهذا الإجراء',bad:'الإيميل أو الرقم السري غير صحيح',locked:'محاولات كثيرة.. انتظر ١٥ دقيقة',weak:'الرقم السري قصير (٨ أحرف على الأقل)',email:'الإيميل غير صحيح',dup:'هذا الإيميل مسجّل مسبقًا',self:'لا يمكنك حذف حسابك أو إلغاء صلاحية المدير عن نفسك',token:'مفتاح GitHub غير صحيح','github 401':'مفتاح GitHub المحفوظ لم يعد صالحًا (غالبًا بعد نقل المستودع أو تغيير الإيميل) — أعد ربطه من تبويب «الإعدادات»','github 403':'مفتاح GitHub لا يملك صلاحية الوصول للمستودع — أعد ربطه من تبويب «الإعدادات»',tokenperm:'المفتاح لا يملك صلاحية الكتابة على الموقع',notoken:'لم يُضبط مفتاح GitHub بعد',exists:'تم إعداد المدير مسبقًا',conflict:'عدّل شخص آخر المحتوى الآن.. حدّث الصفحة',moved:'تغيّر ترتيب الطلاب في الجدول.. حدّث الصفحة',empty:'لم أجد طلابًا في الملف',badpin:'الرمز غير صحيح',pinweak:'رمز المعلم يجب أن يكون ٦ أرقام بالضبط',needpin:'اضغط «توليد رمز عشوائي» لإعطاء المعلم رمز دخول',pindup:'هذا الرمز مستخدم لمعلم آخر، اختر رمزًا مختلفًا',size:'الصورة كبيرة جدًا'};
 let TOK='',ME=null,SHEETS=[];try{TOK=sessionStorage.getItem('ghars_tok')||localStorage.getItem('ghars_tok')||''}catch(e){}
 let C=null,SHA=null,ORIG='',tab=null;
@@ -908,8 +908,10 @@ VIEWS.certs=async function(P){
   }
   toast('نُزّلت الشهادات ✓ وحُفظت نسخة في Drive إن كان رابطه مضبوطًا والخادم محدّثًا')};
 };
+VIEWS.exam=async function(P){if(!window.GharsExam)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/exam.js?v=1';s.onload=s.onerror=ok;document.head.appendChild(s)});
+ if(!window.GharsExam){P.innerHTML='<h2>الاختبار النهائي</h2><p class="help">تعذّر التحميل، حدّث الصفحة.</p>';return}return GharsExam.admin(P,{api:api,toast:toast})};
 var idx=TABS.findIndex(function(t){return t[0]==='settings'});
-TABS.splice(idx<0?TABS.length:idx,0,['certs','🎓 الشهادات',function(){return ME&&ME.role==='admin'}]);
+TABS.splice(idx<0?TABS.length:idx,0,['certs','🎓 الشهادات',function(){return ME&&ME.role==='admin'}],['exam','📝 الاختبار النهائي',function(){return ME&&ME.role==='admin'}]);
 if(typeof ME!=='undefined'&&ME&&typeof main==='function')main();
 })();
 </script>
