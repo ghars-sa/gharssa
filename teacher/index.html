@@ -90,8 +90,10 @@ td.sc{font-weight:700;white-space:nowrap;padding:0 10px}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-160%);background:var(--navy);color:#fff;padding:10px 22px;border-radius:999px;font-weight:700;z-index:40;transition:transform .3s}.toast.on{transform:translateX(-50%)}.toast.err{background:var(--red)}
 
 /* ===== التحضير ===== */
-.tabs{display:flex;gap:6px;background:#fff;border-radius:999px;padding:5px;margin:0 0 14px;box-shadow:0 6px 18px -14px rgba(40,51,112,.6)}
-.tabs button{flex:1;border:0;background:none;border-radius:999px;padding:10px 8px;font-weight:700;font-size:17px;color:var(--soft);font-family:inherit;cursor:pointer}
+.tabs{display:flex;gap:6px;background:#fff;border-radius:999px;padding:5px;margin:0 0 14px;box-shadow:0 6px 18px -14px rgba(40,51,112,.6);overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs{--l:0px;--r:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
+.tabs button{flex:1 0 auto;white-space:nowrap;border:0;background:none;border-radius:999px;padding:10px 16px;font-weight:700;font-size:17px;color:var(--soft);font-family:inherit;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--navy);color:#fff}
 .dbar{display:flex;align-items:center;gap:8px;background:#fff;border-radius:22px;padding:10px;margin-bottom:12px}
 .dbar .arr{width:46px;height:46px;border-radius:50%;border:0;background:var(--mist);font-size:24px;font-weight:700;flex:none;cursor:pointer;color:var(--navy)}
@@ -266,8 +268,12 @@ function shell(){const tabs=[];if(canAtt())tabs.push(['att','التحضير']);i
  let tab=tabs[0][0];try{const s=localStorage.getItem('ghars_ttab');if(tabs.some(t=>t[0]===s))tab=s}catch(e){}
  $('#app').innerHTML=`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2><button class="btn g" id="out">خروج</button></div>${tabs.length>1?'<div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" data-t="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>':''}<div id="tv"></div>`;
  $('#out').onclick=logout;
- const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='exam'?'اختر المعلم والمرحلة، ثم اختبر طلابه واحدًا واحدًا':t==='svc'?'قيّم موظفي الخدمات المساندة حسب مهام كل موظف':t==='hw'?'اكتب واجب اليوم لأبطالك وحمّل صورته':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):t==='exam'?GharsExam.teacher($('#tv'),{api,toast,me:ME}):t==='svc'?openSvc($('#tv')):t==='hw'?openHw($('#tv')):grid($('#tv'))};
- document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));go(tab)}
+ const go=t=>{tab=t;try{localStorage.setItem('ghars_ttab',t)}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));showTab($('.tabs'),true);$('#herop').textContent=t==='att'?'اختر الفصل، ثم حدّد الحاضرين والغائبين':t==='eval'?'واجهة المشرف الإداري — قيّم المعلمين حسب بنود التقييم الإداري':t==='exam'?'اختر المعلم والمرحلة، ثم اختبر طلابه واحدًا واحدًا':t==='svc'?'قيّم موظفي الخدمات المساندة حسب مهام كل موظف':t==='hw'?'اكتب واجب اليوم لأبطالك وحمّل صورته':t==='tq'?'اختر الفصل، ثم قيّم مستوى الطلاب واضغط «إرسال»':'اختر الطالب، ثم اضغط على الحروف التي أتقنها';t==='att'?Att.open($('#tv')):t==='tq'?Tq.open($('#tv')):t==='eval'?openEval($('#tv')):t==='exam'?GharsExam.teacher($('#tv'),{api,toast,me:ME}):t==='svc'?openSvc($('#tv')):t==='hw'?openHw($('#tv')):grid($('#tv'))};
+ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+ // الشريط متحرك: تلاشٍ عند الطرف الذي فيه تبويبات مخفية، والتبويب المختار يبقى ظاهرًا
+ const bar=$('.tabs');if(bar){const edge=()=>{const max=bar.scrollWidth-bar.clientWidth,x=Math.abs(bar.scrollLeft);bar.style.setProperty('--r',x>4?'36px':'0px');bar.style.setProperty('--l',max-x>4?'36px':'0px')};bar.addEventListener('scroll',edge,{passive:true});window.onresize=edge;edge();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{edge();showTab(bar,false)})}
+ go(tab)}
+function showTab(bar,smooth){const b=bar&&bar.querySelector('[aria-selected=true]');if(!b)return;const a=bar.getBoundingClientRect(),c=b.getBoundingClientRect();bar.scrollBy({left:(c.left+c.width/2)-(a.left+a.width/2),behavior:smooth?'smooth':'auto'})}
 async function grid(host){const APP=host||$('#app');if(!SHEETS.length){APP.innerHTML='<div class="card login"><h2>لا يوجد فصل مرتبط بحسابك</h2><p>اطلب من مدير البرنامج ربط فصلك بحسابك.</p></div>';return}
  APP.innerHTML=host?`${SHEETS.length>1?'<div class="bar"><select id="sh"></select></div>':''}<div id="g">جارٍ التحميل...</div>`:`<div class="bar"><h2>أهلًا ${esc(ME.name)}</h2>${SHEETS.length>1?'<select id="sh"></select>':''}<button class="btn g" id="out">خروج</button></div><div id="g">جارٍ التحميل...</div>`;
  if(!host)$('#out').onclick=logout;
