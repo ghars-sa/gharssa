@@ -753,9 +753,82 @@ $('#newDesign').onclick=()=>{
 
 /* ---------- دمج البيانات والشهادات التلقائية ---------- */
 const API_URL='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
-function tok(){try{return sessionStorage.getItem('ghars_tok')||localStorage.getItem('ghars_tok')||''}catch(e){return ''}}
-async function api(a,data={}){const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a,tok:tok(),...data})}).then(x=>x.json());
- if(!r.ok)throw new Error(r.error==='auth'?'سجّل دخولك في الكنترول أولًا ثم ارجع للمحرر':'خطأ: '+r.error);return r}
+/* جلسة الكنترول: sessionStorage لا تنتقل لتبويب المحرر (target=_blank rel=noopener)
+   و«تذكّرني» غير المفعّلة تعني لا نسخة في localStorage، فكان الحفظ يرد auth.
+   الحل: تسليم مؤقت من الكنترول عند فتح المحرر + تسجيل دخول داخل المحرر
+   يعيد المحاولة تلقائيًا دون إعادة تحميل الصفحة فلا يضيع التصميم. */
+function tok(){try{
+  var t=sessionStorage.getItem('ghars_tok')||localStorage.getItem('ghars_tok')||'';
+  if(t)return t;
+  var h=JSON.parse(localStorage.getItem('ghars_tok_handoff')||'null');
+  if(h&&h.tok&&Date.now()-(h.at||0)<10*60*1000){
+    sessionStorage.setItem('ghars_tok',h.tok);
+    localStorage.removeItem('ghars_tok_handoff');
+    return h.tok;
+  }
+  if(h)localStorage.removeItem('ghars_tok_handoff');
+  return '';
+}catch(e){return ''}}
+function setTok(t,remember){try{
+  sessionStorage.setItem('ghars_tok',t);
+  if(remember)localStorage.setItem('ghars_tok',t);else localStorage.removeItem('ghars_tok');
+  localStorage.removeItem('ghars_tok_handoff');
+}catch(e){}}
+function clearTok(){try{sessionStorage.removeItem('ghars_tok');localStorage.removeItem('ghars_tok')}catch(e){}}
+var _loginPromise=null;
+function gharsLogin(){
+  if(_loginPromise)return _loginPromise;
+  _loginPromise=new Promise(function(resolve){
+    var ov=document.createElement('div');
+    ov.id='gharsLoginOv';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(10,16,48,.62);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+    ov.innerHTML='<form id="gharsLoginForm" style="background:#fff;color:#283370;border-radius:20px;max-width:420px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.35)">'
+      +'<h2 style="margin:0 0 8px;font-size:21px">🔐 تسجيل الدخول لإكمال الحفظ</h2>'
+      +'<p style="margin:0 0 14px;color:#4A5488;line-height:1.8">جلستك في الكنترول لم تصل إلى تبويب المحرر. سجّل دخولك هنا بنفس إيميل الكنترول ورقمه السري، وسيُكمل الحفظ والاعتماد تلقائيًا — <b>تصميمك الحالي محفوظ ولن يضيع</b>.</p>'
+      +'<label style="display:block;font-weight:800;margin-bottom:10px">الإيميل<input id="glEmail" type="email" dir="ltr" autocomplete="username" required style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:11px;border:2px solid #D9E2EE;border-radius:11px;font:inherit"></label>'
+      +'<label style="display:block;font-weight:800;margin-bottom:10px">الرقم السري<input id="glPass" type="password" autocomplete="current-password" required style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:11px;border:2px solid #D9E2EE;border-radius:11px;font:inherit"></label>'
+      +'<label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:14px"><input id="glRemember" type="checkbox" checked> تذكّرني على هذا الجهاز (تتشارك الجلسة بين الكنترول والمحرر)</label>'
+      +'<div id="glMsg" style="color:#DE4A52;font-weight:800;min-height:22px;margin-bottom:8px"></div>'
+      +'<button type="submit" style="width:100%;padding:13px;border:0;border-radius:12px;background:#0AA4AD;color:#fff;font-weight:900;font-size:16px;cursor:pointer">دخول وإكمال الحفظ</button>'
+      +'<button type="button" id="glCancel" style="width:100%;padding:11px;margin-top:8px;border:2px solid #D9E2EE;border-radius:12px;background:#EEF3F8;color:#283370;font-weight:800;cursor:pointer">إلغاء — أبقى في التصميم</button>'
+      +'</form>';
+    document.body.appendChild(ov);
+    var done=function(v){ov.remove();_loginPromise=null;resolve(v)};
+    ov.querySelector('#glCancel').onclick=function(){done(false)};
+    ov.querySelector('#glEmail').focus();
+    ov.querySelector('#gharsLoginForm').onsubmit=async function(e){
+      e.preventDefault();
+      var msg=ov.querySelector('#glMsg');msg.textContent='جارٍ الدخول...';
+      try{
+        var r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a:'login',email:ov.querySelector('#glEmail').value.trim(),password:ov.querySelector('#glPass').value})}).then(function(x){return x.json()});
+        if(!r.ok||!r.tok)throw new Error('badlogin');
+        window.__gharsRole=(r.user&&r.user.role)||'';
+        setTok(r.tok,ov.querySelector('#glRemember').checked);
+        done(true);
+      }catch(err){msg.textContent='الإيميل أو الرقم السري غير صحيح، جرّب مرة أخرى';}
+    };
+  });
+  return _loginPromise;
+}
+async function api(a,data={},opts={}){
+  var promptAuth=!!opts.promptAuth;
+  if(promptAuth&&!tok()){
+    if(!await gharsLogin())throw new Error('يلزم تسجيل الدخول لإكمال الحفظ في الخادم');
+  }
+  var r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a,tok:tok(),...data})}).then(x=>x.json());
+  if(!r.ok&&r.error==='auth'&&promptAuth&&!opts._retried){
+    clearTok();
+    if(await gharsLogin())return api(a,data,Object.assign({},opts,{_retried:true}));
+    throw new Error('يلزم تسجيل الدخول لإكمال الحفظ في الخادم');
+  }
+  if(!r.ok)throw new Error(r.error==='auth'
+    ?(window.__gharsRole&&window.__gharsRole!=='admin'
+      ?'هذا الحساب ليس حساب المدير، وحفظ القوالب واعتمادها للمدير فقط'
+      :'انتهت الجلسة أو لم تصل للمحرر — اضغط حفظ القالب مرة أخرى وسجّل دخولك داخل المحرر')
+    :'خطأ: '+r.error);
+  return r;
+}
+window.gharsLogin=gharsLogin;
 const PLACEHOLDERS=['اسم الطفل','الاسم','المعلم','اسم المعلم','المرحلة','الفصل','التاريخ','الدرجة','الفترة','رقم التقرير'];
 PLACEHOLDERS.forEach(k=>{const b=document.createElement('button');b.className='abtn';b.textContent='<<'+k+'>>';
  b.onclick=()=>{const o=active();
@@ -781,7 +854,7 @@ $('#mergeAll').onclick=()=>{mergeRecords.forEach(r=>r._sel=true);renderMerge()};
 $('#mergeNone').onclick=()=>{mergeRecords.forEach(r=>r._sel=false);renderMerge()};
 let kidsData=null;
 $('#loadKids').onclick=async()=>{try{$('#mergeStatus').textContent='جارٍ تحميل أطفال الموقع...';
-  kidsData=await api('students.get');
+  kidsData=await api('students.get',{},{promptAuth:true});
   const sel=$('#mergeSheet');sel.innerHTML='';
   kidsData.sheets.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});
   await loadKidsSheet();
@@ -789,7 +862,7 @@ $('#loadKids').onclick=async()=>{try{$('#mergeStatus').textContent='جارٍ ت�
 async function loadKidsSheet(){
  const sheet=$('#mergeSheet').value;if(!sheet||!kidsData)return;
  let scores={};
- try{const d=await api('letters.get',{sheet});
+ try{const d=await api('letters.get',{sheet},{promptAuth:true});
   d.students.forEach(s=>scores[s.name]=s.marks.filter(m=>m===1).length+' / '+d.letters.length)}catch(e){}
  const rows=kidsData.students.filter(s=>s.teacher===sheet).map(s=>({
   'اسم الطفل':s.name,'الاسم':s.name,'المعلم':sheet,'اسم المعلم':sheet,'الفصل':sheet,
@@ -797,7 +870,7 @@ async function loadKidsSheet(){
  setRecords(rows,rows.length+' طفلًا من فصل '+sheet+' — الدرجة هي إتقان الحروف')}
 $('#mergeSheet').onchange=()=>{if(kidsData)loadKidsSheet()};
 $('#loadTeachers').onclick=async()=>{try{$('#mergeStatus').textContent='جارٍ تحميل تقييمات المعلمين...';
-  const r=await api('eval.admin');
+  const r=await api('eval.admin',{},{promptAuth:true});
   const rows=(r.evals||[]).slice().sort((a,b)=>b.total-a.total).map(e=>({
    'اسم المعلم':e.teacher,'المعلم':e.teacher,'الاسم':e.teacher,'اسم الطفل':e.teacher,
    'الدرجة':e.total+' / 100','الفترة':e.period,'رقم التقرير':e.report||'',
@@ -2541,7 +2614,7 @@ var TYPES=[['evalreport','📊 تقرير تقييم المعلمين'],['board'
 function approved(){try{return JSON.parse(localStorage.getItem('ghars_approved_tpls')||'{}')}catch(e){return{}}}
 function saveApproved(a){localStorage.setItem('ghars_approved_tpls',JSON.stringify(a))}
 var serverMeta={};
-function srv(a,data){return api(a,data||{})}
+function srv(a,data,opts){return api(a,data||{},opts||{})}
 function refreshServer(){return srv('tpl.list').then(function(r){serverMeta={};(r.templates||[]).forEach(function(t){serverMeta[t.type||t.kind||t.id]=Object.assign({},t,{type:t.type||t.kind||t.id,name:t.name,at:t.at||t.updated})});return serverMeta}).catch(function(){return null})}
 var btn=document.createElement('button');btn.className='tbtn gold';btn.id='approveTpl';
 btn.textContent='✅ اعتماد كقالب تقرير';btn.title='اعتماد التصميم الحالي قالبًا لتقرير معين';
@@ -2573,7 +2646,7 @@ function renderList(){
    var a2=approved();a2[t[0]]=design;
    try{saveApproved(a2)}catch(e){}
    toast('جارٍ حفظ الاعتماد في الخادم...');
-   srv('tpl.save',{type:t[0],id:t[0],kind:t[0],name:design.name,design:design})
+   srv('tpl.save',{type:t[0],id:t[0],kind:t[0],name:design.name,design:design},{promptAuth:true})
    .then(function(){return window.gharsTplGet(srv,t[0],design.name)})
    .then(function(r){
     serverMeta[t[0]]={type:t[0],name:(r.template&&r.template.name)||design.name,at:(r.template&&(r.template.updated||r.template.at))||design.at};
@@ -2582,7 +2655,7 @@ function renderList(){
   if(cur){
    mk('فتح المعتمد','#283370',function(){openApproved(t[0]);ov.style.display='none'});
    mk('إلغاء الاعتماد','#DE4A52',function(){var a2=approved();delete a2[t[0]];saveApproved(a2);delete serverMeta[t[0]];
-    srv('tpl.delete',{type:t[0],id:t[0]}).then(function(){toast('أُلغي اعتماد قالب '+t[1]+' من الخادم')})
+    srv('tpl.delete',{type:t[0],id:t[0]},{promptAuth:true}).then(function(){toast('أُلغي اعتماد قالب '+t[1]+' من الخادم')})
      .catch(function(e){toast('أُلغي محليًا — تعذّر الإلغاء من الخادم: '+e.message)});
     renderList()});
   }
@@ -2837,7 +2910,7 @@ pane.querySelector('#certKidSearch').oninput=function(){renderKids(this.value.tr
 pane.querySelector('#certLoadKids').onclick=async function(){
  try{
   toast('جارٍ تحميل أطفال الموقع...');
-  var d=await api('students.get');
+  var d=await api('students.get',{},{promptAuth:true});
   kids=(d.students||[]).map(function(s){return{name:s.name,teacher:s.teacher||'',level:s.level||s.stage||''}});
   try{var cs=await api('cert.settings.get');settings=cs.settings||{}}catch(e){}
   renderKids('');toast('حُمّل '+kids.length+' طالبًا — اختر واحدًا للمعاينة ✓');
@@ -2882,7 +2955,7 @@ pane.querySelector('#certSaveApprove').onclick=async function(){
  }catch(e){}
  toast('جارٍ اعتماد «'+name+'» قالب شهادة في الخادم...');
  try{
-  await api('tpl.save',{type:'cert',id:'cert',kind:'cert',name:name,design:design});
+  await api('tpl.save',{type:'cert',id:'cert',kind:'cert',name:name,design:design},{promptAuth:true});
   toast('اعتُمد «'+name+'» قالب شهادة في الخادم ✅ ولي الأمر يحصل على شهادة ابنه بهذا التصميم');
  }catch(e){toast('حُفظ محليًا — تعذّر الاعتماد في الخادم: '+e.message)};
 };
@@ -3134,7 +3207,7 @@ function storeLocal(name,design){
   });});
 }
 function approveServer(name,design){
- return api('tpl.save',{type:'cert',id:'cert',kind:'cert',name:name,design:design})
+ return api('tpl.save',{type:'cert',id:'cert',kind:'cert',name:name,design:design},{promptAuth:true})
  .then(function(){return window.gharsTplGet(api,'cert',name)})
  .then(function(r){
   var d=r.template&&r.template.design;
