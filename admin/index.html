@@ -868,14 +868,30 @@ VIEWS.certs=async function(P){
  P.querySelector('#certSearch').oninput=drawKids;
  P.querySelector('#certAll').onclick=function(){box.querySelectorAll('.certKid').forEach(function(c){c.checked=true})};
  function selected(){return Array.prototype.map.call(box.querySelectorAll('.certKid:checked'),function(c){return certKids[+c.value]})}
- function vals(kid){return{'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':kid.level||kid.teacher||'','السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'اسم المعلم':kid.teacher||'','الدرجة':'','الفترة':'','رقم التقرير':'','التاريخ':new Date().toLocaleDateString('ar-SA')}}
+ /* المرحلة من فصل الطالب في التحضير، والدرجة من آخر قياس مستوى له */
+ var TQI=null;
+ var nmK=function(x){return String(x||'').replace(/\s+/g,' ').trim()};
+ function stageOf(l){l=String(l||'').replace(/^أخرى:\s*/,'').trim();if(!l||/^\d/.test(l))return l?'المستوى '+l:'';
+  return l.split(' ').map(function(w){if(!/^[\u0621-\u064A]{3,}$/.test(w)||/^(ال|وال)/.test(w))return w;return w.charAt(0)==='و'?'وال'+w.slice(1):'ال'+w}).join(' ')}
+ function gradeOf(sc,gr){sc=String(sc==null?'':sc).trim();gr=String(gr||'').trim();var A=function(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})};
+  return sc&&gr?A(sc)+'٪ بتقدير '+gr:sc?A(sc)+'٪':gr?'تقدير '+gr:''}
+ async function tqInfo(){if(TQI)return TQI;TQI={lvl:{},gr:{}};
+  try{var p=Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(new Date()).map(function(x){return[x.type,x.value]})),n=new Date();
+   var L=await api('tq.load',{today:{d:+p.day,m:+p.month,y:parseInt(p.year),g:{d:n.getDate(),m:n.getMonth()+1,y:n.getFullYear()}}});
+   (L.classes||[]).forEach(function(c){(c.students||[]).forEach(function(st){TQI.lvl[nmK(st.name)]=c.level||c.stage||''})})}catch(e){}
+  try{var R=await api('tq.report',{});(R.rows||[]).slice().sort(function(a,b){return String(a[0])<String(b[0])?-1:1}).forEach(function(r){
+   if(gradeOf(r[11],r[12]))TQI.gr[nmK(r[5])]=[r[11],r[12]]})}catch(e){}
+  return TQI}
+ function vals(kid){var I=TQI||{lvl:{},gr:{}},k=nmK(kid.name),lv=stageOf(I.lvl[k]||kid.level||'');return{'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':lv,'المستوى':lv,'التقدير':String((I.gr[k]||[])[1]||'').trim(),'السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'اسم المعلم':kid.teacher||'','الدرجة':gradeOf.apply(null,I.gr[k]||[]),'الفترة':'','رقم التقرير':'','التاريخ':new Date().toLocaleDateString('ar-SA')}}
  P.querySelector('#certPreview').onclick=async function(){
   await fetchTpl();var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
+  await tqInfo();
   try{var urls=await renderCert(sel[0],vals(sel[0]));
    P.querySelector('#certPrev').innerHTML=urls.map(function(u){return '<img src="'+u+'" style="max-width:100%;border:2px solid #D9E2EE;border-radius:14px;margin-bottom:10px">'}).join('')}
   catch(e){toast(e.message,1)}};
  P.querySelector('#certDownload').onclick=async function(){
   await fetchTpl();var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
+  await tqInfo();
   var year=P.querySelector('#certYear').value.trim(),sem=P.querySelector('#certSem').value;
   for(var i=0;i<sel.length;i++){
    try{var urls=await renderCert(sel[i],vals(sel[i]));
