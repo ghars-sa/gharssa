@@ -908,7 +908,7 @@ VIEWS.certs=async function(P){
   }
   toast('نُزّلت الشهادات ✓ وحُفظت نسخة في Drive إن كان رابطه مضبوطًا والخادم محدّثًا')};
 };
-VIEWS.exam=async function(P){if(!window.GharsExam)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/exam.js?v=2';s.onload=s.onerror=ok;document.head.appendChild(s)});
+VIEWS.exam=async function(P){if(!window.GharsExam)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/exam.js?v=3';s.onload=s.onerror=ok;document.head.appendChild(s)});
  if(!window.GharsExam){P.innerHTML='<h2>الاختبار النهائي</h2><p class="help">تعذّر التحميل، حدّث الصفحة.</p>';return}return GharsExam.admin(P,{api:api,toast:toast})};
 var idx=TABS.findIndex(function(t){return t[0]==='settings'});
 TABS.splice(idx<0?TABS.length:idx,0,['certs','🎓 الشهادات',function(){return ME&&ME.role==='admin'}],['exam','📝 الاختبار النهائي',function(){return ME&&ME.role==='admin'}]);
