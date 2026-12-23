@@ -6,10 +6,13 @@
 <meta name="robots" content="noindex,nofollow">
 <title>لوحة التحكم | برنامج غرس</title>
 <link rel="icon" href="../assets/img/icon.png">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="preload" href="../assets/fonts/DroidKufi-Regular.ttf" as="font" type="font/ttf" crossorigin><link rel="preload" href="../assets/fonts/DroidKufi-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <style>
 @font-face{font-family:"Ruqiaround";src:url(../assets/fonts/Ruqiaround-Bold.otf) format("opentype");font-weight:700}
 @font-face{font-family:"Ruqiaround";src:url(../assets/fonts/Ruqiaround-Medium.otf) format("opentype");font-weight:500}
-:root{--navy:#283370;--sky:#0AA4AD;--red:#DE4A52;--yellow:#FDB515;--white:#fff;--mist:#EEF3F8;--line:#D9E2EE;--soft:#4a5488;--grad:linear-gradient(135deg,#283370,#0AA4AD);--f:"Ruqiaround",Tahoma,sans-serif}
+@font-face{font-family:"Droid Arabic Kufi";src:url(../assets/fonts/DroidKufi-Regular.ttf) format("truetype");font-weight:400 500;font-display:swap;ascent-override:104%;descent-override:42%;line-gap-override:0%}
+@font-face{font-family:"Droid Arabic Kufi";src:url(../assets/fonts/DroidKufi-Bold.ttf) format("truetype");font-weight:600 900;font-display:swap;ascent-override:104%;descent-override:42%;line-gap-override:0%}
+:root{--navy:#283370;--sky:#0AA4AD;--red:#DE4A52;--yellow:#FDB515;--white:#fff;--mist:#EEF3F8;--line:#D9E2EE;--soft:#4a5488;--grad:linear-gradient(135deg,#283370,#0AA4AD);--f:"Droid Arabic Kufi","Segoe UI",Tahoma,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--mist);color:var(--navy);font:500 16px/1.6 var(--f)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -136,6 +139,42 @@ table.acct td{padding:6px 10px;white-space:nowrap}table.acct td.l{direction:ltr;
 .trpk{display:flex;flex-wrap:wrap;gap:6px}.trl{width:42px;height:42px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:22px;font-weight:700;cursor:pointer;position:relative}.trl[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}.trl.mod::after{content:"";position:absolute;top:3px;left:3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
 .trbox{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:start;margin-top:12px}.trsv{width:100%;background:#F3F6FA;border-radius:16px}.trctl{display:grid;gap:8px}.trctl h4{margin:0}.trn{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}.trrow .lab{min-width:70px}
 @media(max-width:640px){.trbox{grid-template-columns:1fr}}
+
+/* ===== الشكل المرتب: كل مجموعة في بطاقة، وكل خانة إدخال في قالب مستقل ===== */
+body{font-size:14.5px;line-height:1.85}
+.top h1{font-size:20px}.top a,.top button{font-size:13.5px}
+.layout{grid-template-columns:236px minmax(0,1fr)}@media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
+.tabs{gap:2px;background:#fff;border-radius:22px;padding:12px;box-shadow:0 10px 30px -22px rgba(40,51,112,.6);max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}
+.tabs button{border:0;border-radius:12px;padding:8px 14px 8px 10px;font-size:13.5px;font-weight:500;color:var(--soft);background:none;position:relative;transition:background .15s,color .15s}
+.tabs button:hover{background:var(--mist);color:var(--navy)}.tabs button[aria-selected=true]{background:var(--navy);color:#fff;font-weight:700}
+.tabs .tg{font-size:11.5px;font-weight:700;color:var(--sky);padding:12px 12px 4px;display:flex;align-items:center;gap:8px;white-space:nowrap}.tabs .tg::after{content:"";flex:1;height:1px;background:var(--line)}.tabs .tg:first-child{padding-top:2px}
+@media(max-width:820px){.tabs{border-radius:16px;padding:8px;max-height:none;overflow-x:auto;scrollbar-width:none}.tabs .tg{display:none}}
+.panel{padding:24px;border-radius:26px}.panel h2{font-size:22px;line-height:1.6}.panel>p.help{font-size:13.5px}
+@media(max-width:600px){.panel{padding:14px}}
+.sec{border:1px solid var(--line);border-radius:20px;background:#FAFCFE;padding:16px 18px 18px;margin:0 0 16px}
+.sec>h3.sub:first-child{margin:-16px -18px 14px;padding:11px 18px;border-bottom:1px solid var(--line);background:#fff;border-radius:20px 20px 0 0;font-size:16px}
+h3.sub{font-size:15.5px;line-height:1.7}h3.sub::before{width:5px;height:18px}
+.sec>.help{font-size:13px;color:var(--soft);margin:0 0 12px}.sec>:last-child{margin-bottom:0}
+@media(max-width:600px){.sec{padding:12px}.sec>h3.sub:first-child{margin:-12px -12px 12px;padding:10px 14px}}
+.grid2{gap:12px}
+label.f,.f{display:flex;flex-direction:column;gap:7px;font-weight:700;font-size:13px;color:var(--soft);background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px 14px 13px;margin:0 0 12px!important;transition:border-color .15s,box-shadow .15s}
+.grid2>label.f,.grid2>.f{margin:0!important}.grid2+.f,.f+.grid2,.grid2+.grid2{margin-top:12px!important}
+label.f:focus-within,.f:focus-within{border-color:var(--sky);box-shadow:0 0 0 3px rgba(10,164,173,.13)}
+.f .f,.f .item{box-shadow:none}.f.full:has(>.sub){background:none;border:0;padding:0}
+.f>input,.f>select,.f>textarea,.sec .row>input,.sec .row>select,.arow select,.arow input{border:1px solid var(--line);border-radius:11px;padding:8px 12px;background:#F7FAFC;color:var(--navy);font-weight:500;font-size:14px;width:100%}
+.sec .row>input,.sec .row>select{width:auto;min-width:170px}.sec .row{gap:10px}
+input[type=text],input[type=url],input[type=number],input[type=password],input[type=email],input:not([type]),select,textarea{border-width:1px;font-size:14px}
+input:focus,select:focus,textarea:focus{background:#fff}
+.chk{background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 13px;font-weight:500;font-size:13.5px;cursor:pointer;transition:border-color .15s,background .15s}.chk:hover{border-color:var(--sky)}.chk:has(input:checked){border-color:var(--sky);background:#F0FAFB;font-weight:700}.chk input{width:18px;height:18px;accent-color:var(--sky);flex:none}
+.czrow{padding:8px 2px;border-bottom:1px solid #EAF0F6}.czb>.czrow:last-child,.czgb>.czrow:last-child{border-bottom:0}.czrow .lab{font-size:13px;color:var(--soft)}
+.item,.czi,.czg,.stcard,.tscroll,.vrow{border-width:1px}.item{border-radius:16px;margin-bottom:10px}.ihead{padding:9px 12px;background:#fff}.item:not(.closed)>.ihead{border-bottom:1px solid var(--line);background:var(--mist)}.ibody{padding:14px;background:#FAFCFE}
+.ibody>h3.sub{margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line)}.ib{background:var(--mist)}
+.btn{font-size:14px;padding:9px 22px}.btn.g{border-width:1px}.btn.sm{font-size:12.5px}.add{border-width:1.5px;font-size:13.5px}
+table.lt{font-size:13.5px}.note{font-size:13px;border-inline-start:4px solid var(--yellow)}.czg>summary{font-size:15px}.gtype b{font-size:15.5px}.gtype span{font-size:13px}
+.astats div{background:#fff;border:1px solid var(--line)}
+.sec>.row+*{margin-top:14px}.panel .exg{align-items:stretch}.panel .exg label{align-content:start}
+.panel .exs div{background:#fff;border:1px solid var(--line)}.panel .exs b{font-size:21px}.panel .exT{border-width:1px}.panel .exg label{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:13px;color:var(--soft)}.panel .exg input,.panel .exg select{border-width:1px;background:#F7FAFC;color:var(--navy)}
+@media(max-width:600px){.top{padding:10px 14px;gap:8px}.top h1{font-size:18px;line-height:1.5}.top h1 small{display:block;font-size:12.5px!important}.top a,.top button{font-size:12.5px;padding:5px 12px}.savebar{padding:10px 12px;gap:8px}.savebar span{font-size:12.5px;line-height:1.6}.savebar .btn{padding:9px 14px;font-size:13px;white-space:nowrap}.panel{padding:12px 10px}.sec{padding:10px}.sec>h3.sub:first-child{margin:-10px -10px 10px}.ibody{padding:10px}.ihead{flex-wrap:wrap;row-gap:6px}.ihead .t{flex:1 1 130px;white-space:normal!important;overflow:visible}.ihead .ib{width:32px;height:32px}label.f,.f{padding:10px 11px 11px}.f .f{padding:9px}}
 </style>
 </head>
 <body>
@@ -144,6 +183,7 @@ table.acct td{padding:6px 10px;white-space:nowrap}table.acct td.l{direction:ltr;
 <div class="savebar" id="savebar"><span>لديك تعديلات غير منشورة</span><button class="btn g" id="discard">تجاهل</button><button class="btn y" id="save">حفظ ونشر على الموقع</button></div>
 <div class="toast" id="toast"></div>
 <script src="../assets/report.js"></script>
+<script src="../assets/fast.js?v=1"></script>
 <script>
 
 const LIVE='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
@@ -167,8 +207,17 @@ const ERR={manual:'اختر طريقة إرسال تلقائية واحفظ أو
 let TOK='',ME=null,SHEETS=[];try{TOK=sessionStorage.getItem('ghars_tok')||localStorage.getItem('ghars_tok')||''}catch(e){}
 let C=null,SHA=null,ORIG='',tab=null;
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast on'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',3000)}
-async function api(a,data={}){let r;try{r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a,tok:TOK,...data})}).then(x=>x.json())}catch(e){throw Object.assign(new Error('net'),{msg:'تعذّر الاتصال بالخادم، تحقّق من الإنترنت'})}
- if(!r.ok){const e=new Error(r.error);e.code=r.error;e.msg=ERR[r.error]||('خطأ: '+r.error);if(r.error==='auth'&&ME){ME=null;loginView(e.msg)}throw e}return r}
+async function CALL(a,data={}){let r;try{r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a,tok:TOK,...data})}).then(x=>x.json())}catch(e){throw Object.assign(new Error('net'),{msg:'تعذّر الاتصال بالخادم، تحقّق من الإنترنت'})}
+ if(!r.ok){const e=new Error(r.error);e.code=r.error;e.msg=ERR[r.error]||('خطأ: '+r.error);if(r.error==='auth'&&ME){ME=null;forgetMe();loginView(e.msg)}throw e}return r}
+/* آخر بيانات محفوظة تظهر فورًا ثم تُحدَّث بصمت (assets/fast.js). 2 = يبقى في التبويب فقط لأن فيه جوالات أو إيميلات */
+const FAST=GharsFast.create({raw:CALL,uid:()=>ME?ME.email:'',reads:{'content.get':1,'students.get':2,'users.get':2,'accounts.get':2,'rep.cfg':2,'reg.admin':1,'storage.get':1,'eval.admin':1,'svc.admin':1,'staff.list':1,'att.cfg':1,'letters.get':1,'exam.admin':1,'cert.settings.get':1},
+ soft:{status:1,me:1,login:1,logout:1,password:1,'exam.scores':1,'exam.sigs':1,'tq.load':1,'tq.report':1,'tpl.get':1,'tpl.list':1,'att.check':1,'rep.test':1,'report.send':1,'cert.upload':1,'media.vpart':1},
+ links:{students:['letters','exam'],letters:[],users:['exam'],exam:['users'],staff:['svc','eval','users'],sheets:['students','letters','users'],att:['exam'],media:['storage','content'],content:['storage'],settings:['content','storage'],reg:[]},
+ onFresh:(a,d)=>{if(a==='content.get'){if(C&&JSON.stringify(C)===ORIG&&d.sha!==SHA){useContent(d);if(CONTENT_TABS.includes(tab))FR.fresh()}return}if((TAB_READS[tab]||[]).includes(a)||(a==='letters.get'&&tab==='letters'))FR.fresh()}});
+const api=FAST.api;const TAB_READS={students:['students.get'],accounts:['accounts.get'],reg:['reg.admin'],att:['att.cfg'],reps:['rep.cfg'],storage:['storage.get'],eval:['eval.admin'],svc:['svc.admin'],staffnames:['staff.list'],users:['users.get'],exam:['exam.admin'],certs:['cert.settings.get']};
+const FR=GharsFast.refresher({box:()=>$('#panel'),draw:()=>drawTab()});
+function useContent(r){C=r.content;SHA=r.sha;C.games=C.games||{order:[],hidden:[]};ORIG=JSON.stringify(C)}
+const ME_K='ghars_me';function keepMe(){try{const v=JSON.stringify({u:{...ME,last:''},s:SHEETS});(localStorage.getItem('ghars_tok')?localStorage:sessionStorage).setItem(ME_K,v)}catch(e){}}function forgetMe(){try{localStorage.removeItem(ME_K);sessionStorage.removeItem(ME_K)}catch(e){}}function oldMe(){try{return JSON.parse(sessionStorage.getItem(ME_K)||localStorage.getItem(ME_K)||'null')}catch(e){return null}}
 const can=p=>ME&&(ME.role==='admin'||ME.perms.includes(p));
 addEventListener('message',e=>{window.__czMsg&&window.__czMsg(e)});
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -182,7 +231,8 @@ const handoffTok=()=>{if(!TOK)return;try{localStorage.setItem('ghars_tok_handoff
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="designer.html"]');if(!a)return;handoffTok();try{const u=new URL(a.getAttribute('href'),location.href);u.searchParams.set('v',Date.now());a.href=u.pathname.split('/').pop()+u.search}catch(err){}},true);
 
 /* ---------- login & first-time setup ---------- */
-async function boot(){if(TOK){try{const r=await api('me');ME=r.user;SHEETS=r.sheets;return main()}catch(e){TOK=''}}
+async function boot(){if(TOK){const o=oldMe();if(o&&o.u){ME=o.u;SHEETS=o.s||[];main();try{const r=await CALL('me');const ch=JSON.stringify([ME.role,ME.perms,ME.name,SHEETS])!==JSON.stringify([r.user.role,r.user.perms,r.user.name,r.sheets]);ME=r.user;SHEETS=r.sheets;keepMe();if(ch)main()}catch(e){}return}
+  try{const r=await CALL('me');ME=r.user;SHEETS=r.sheets;keepMe();return main()}catch(e){TOK=''}}
  $('#app').innerHTML='<div class="login"><div class="panel"><p class="help">جارٍ التحميل...</p></div></div>';
  try{const s=await api('status');s.setup?setupView():loginView()}catch(e){$('#app').innerHTML=`<div class="login"><div class="panel"><h2>لوحة التحكم</h2><p class="help">${esc(e.msg)}</p><div class="note">إذا كانت هذه أول مرة، تأكّد أن كود لوحة التحكم (Api.gs) مضاف إلى سكربت «إتقان الحروف» وأن النشر مُحدَّث.</div></div></div>`}}
 function loginView(msg){$('#savebar').classList.remove('on');$('#app').innerHTML=`<div class="login"><div class="panel"><h2>تسجيل الدخول</h2><p class="help">لوحة تحكم موقع غرس — للمدير والمعلمين.</p>
@@ -190,7 +240,7 @@ function loginView(msg){$('#savebar').classList.remove('on');$('#app').innerHTML
 <label class="chk" style="margin:12px 0"><input type="checkbox" id="lr"> تذكّرني على هذا الجهاز</label>
 <div class="row"><button class="btn y" type="submit">دخول</button><span id="lmsg" style="color:var(--red);font-weight:700">${esc(msg||'')}</span></div></form>
 <p class="help" style="margin-top:14px">نسيت الرقم السري؟ اطلب من مدير الموقع تعيين رقم جديد لك.</p></div></div>`;
- $('#lf').onsubmit=async e=>{e.preventDefault();$('#lmsg').textContent='جارٍ الدخول...';try{const r=await api('login',{email:$('#le').value,password:$('#lp').value});keepTok(r.tok,$('#lr').checked);ME=r.user;SHEETS=r.sheets;tab=null;main()}catch(err){$('#lmsg').textContent=err.msg}}}
+ $('#lf').onsubmit=async e=>{e.preventDefault();$('#lmsg').textContent='جارٍ الدخول...';try{const r=await api('login',{email:$('#le').value,password:$('#lp').value});keepTok(r.tok,$('#lr').checked);ME=r.user;SHEETS=r.sheets;keepMe();tab=null;main()}catch(err){$('#lmsg').textContent=err.msg}}}
 function setupView(){$('#app').innerHTML=`<div class="login"><div class="panel"><h2>إعداد حساب المدير (مرة واحدة)</h2><p class="help">أنشئ حسابك كمدير للموقع. بعدها تدخل بالإيميل والرقم السري من أي جهاز، وتضيف المعلمين وتحدد صلاحياتهم.</p>
 <div class="grid2"><label class="f">اسمك<input id="sn" value="مدير الموقع"></label><label class="f">الإيميل<input type="email" id="se" dir="ltr"></label><label class="f">الرقم السري (٨ أحرف على الأقل)<input type="password" id="sp" autocomplete="new-password"></label><label class="f">أعد كتابة الرقم السري<input type="password" id="sp2" autocomplete="new-password"></label></div>
 <h3 class="sub">مفتاح GitHub (يُحفظ في الخادم فقط)</h3><ol class="steps"><li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء مفتاح في GitHub</a> وأنت مسجّل الدخول.</li>
@@ -235,11 +285,18 @@ const TABS=[['letters','إتقان الحروف',()=>can('letters')||can('kidsvi
 const CONTENT_TABS=['design','general','home','nav','levels','pages','photos','games','contact'];
 async function main(){const tabs=TABS.filter(t=>t[2]());if(!tab||!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
  $('#app').innerHTML=`<div class="top"><h1>لوحة التحكم <small style="font-size:16px;opacity:.85">— ${esc(ME.name)} (${ME.role==='admin'?'مدير':'معلم'})</small></h1><a href="../index.html" target="_blank" rel="noopener">عرض الموقع ↗</a><button id="logout">خروج</button></div><div class="layout"><nav class="tabs" role="tablist"></nav><section class="panel" id="panel"><p class="help">جارٍ التحميل...</p></section></div>`;
- $('#logout').onclick=async()=>{if(C&&JSON.stringify(C)!==ORIG&&!confirm('لديك تعديلات غير محفوظة، هل تريد الخروج؟'))return;try{await api('logout')}catch(e){}try{sessionStorage.removeItem('ghars_tok');localStorage.removeItem('ghars_tok')}catch(e){}TOK='';ME=null;C=null;loginView()};
- const tb=$('.tabs');tabs.forEach(([k,n])=>{const b=el('button','',n);b.setAttribute('role','tab');b.setAttribute('aria-selected',k===tab);b.onclick=()=>{if(CONTENT_TABS.includes(tab)&&!CONTENT_TABS.includes(k)&&C&&JSON.stringify(C)!==ORIG&&!confirm('لديك تعديلات غير منشورة في المحتوى، هل تريد تركها؟'))return;tab=k;main()};tb.appendChild(b)});
+ $('#logout').onclick=async()=>{if(C&&JSON.stringify(C)!==ORIG&&!confirm('لديك تعديلات غير محفوظة، هل تريد الخروج؟'))return;fetch(API_URL,{method:'POST',keepalive:true,body:JSON.stringify({a:'logout',tok:TOK})}).catch(()=>{});FAST.clear();forgetMe();try{sessionStorage.removeItem('ghars_tok');localStorage.removeItem('ghars_tok')}catch(e){}TOK='';ME=null;C=null;loginView()};
+ const tb=$('.tabs'),GL=[['المتابعة اليومية',['letters','students','att','reg']],['التقييم والاختبار',['eval','svc','exam','certs','reps']],['محتوى الموقع',[...CONTENT_TABS]],['الإدارة',['staffnames','users','accounts','storage','settings','account']]];
+ const gi=k=>{const i=GL.findIndex(g=>g[1].includes(k));return i<0?9:i},pos=k=>gi(k)<9?GL[gi(k)][1].indexOf(k):0;let lg=-1;tabs.slice().sort((a,b)=>gi(a[0])-gi(b[0])||pos(a[0])-pos(b[0])).forEach(([k,n])=>{if(gi(k)!==lg){lg=gi(k);if(GL[lg])tb.appendChild(el('span','tg',GL[lg][0]))}n=n.replace(/^[^\u0600-\u06FF]+/,'');const b=el('button','',n);b.setAttribute('role','tab');b.setAttribute('aria-selected',k===tab);b.onclick=()=>{if(CONTENT_TABS.includes(tab)&&!CONTENT_TABS.includes(k)&&C&&JSON.stringify(C)!==ORIG&&!confirm('لديك تعديلات غير منشورة في المحتوى، هل تريد تركها؟'))return;tab=k;main()};tb.appendChild(b)});
+ const on=tb.querySelector('[aria-selected=true]');if(on){const b=on.getBoundingClientRect(),t=tb.getBoundingClientRect();tb.scrollLeft+=b.left+b.width/2-t.left-t.width/2;tb.scrollTop+=b.top+b.height/2-t.top-t.height/2}
  const P=$('#panel');
- if(CONTENT_TABS.includes(tab)&&!C){try{const r=await api('content.get');C=r.content;SHA=r.sha;C.games=C.games||{order:[],hidden:[]};ORIG=JSON.stringify(C)}catch(e){const gh=/github (401|403)/.test(e.code||'');P.innerHTML=gh?`<h2>يلزم إعادة ربط GitHub</h2><p class="help">مفتاح GitHub المحفوظ في الخادم لم يعد صالحًا، وغالبًا حدث هذا بعد نقل المستودع أو تغيير الإيميل، لذلك لا يظهر محتوى الموقع هنا. بقية اللوحة تعمل، وإعادة الربط مرة واحدة:</p><ol class="steps"><li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء مفتاح GitHub</a> وأنت مسجّل دخولك بحساب مالك المستودع <b>ghars-sa</b>.</li><li>اسم المفتاح «لوحة غرس»، وفي <b>Repository access</b> اختر <b>Only select repositories</b> ثم <b>gharssa</b>.</li><li>في <b>Permissions</b> ← <b>Contents</b> اختر <b>Read and write</b>، ثم <b>Generate token</b> وانسخ المفتاح.</li><li>الصقه في تبويب «الإعدادات» واضغط «حفظ المفتاح»، ثم عد إلى هنا.</li></ol><div class="row"><button class="btn y" id="ghFix">فتح الإعدادات للصق المفتاح</button><button class="btn" id="ghRetry">إعادة المحاولة</button></div>`:`<p class="help">${esc(e.msg)}</p>`;const f=$('#ghFix');if(f)f.onclick=()=>{tab='settings';main()};const r=$('#ghRetry');if(r)r.onclick=()=>main();return}}
- $('.layout').classList.remove('wide');window.__czMsg=null;P.innerHTML='';try{await VIEWS[tab](P)}catch(e){P.innerHTML=`<p class="help">${esc(e.msg||e.message)}</p>`}dirty()}
+ if(CONTENT_TABS.includes(tab)&&!C){try{useContent(await api('content.get'))}catch(e){const gh=/github (401|403)/.test(e.code||'');P.innerHTML=gh?`<h2>يلزم إعادة ربط GitHub</h2><p class="help">مفتاح GitHub المحفوظ في الخادم لم يعد صالحًا، وغالبًا حدث هذا بعد نقل المستودع أو تغيير الإيميل، لذلك لا يظهر محتوى الموقع هنا. بقية اللوحة تعمل، وإعادة الربط مرة واحدة:</p><ol class="steps"><li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء مفتاح GitHub</a> وأنت مسجّل دخولك بحساب مالك المستودع <b>ghars-sa</b>.</li><li>اسم المفتاح «لوحة غرس»، وفي <b>Repository access</b> اختر <b>Only select repositories</b> ثم <b>gharssa</b>.</li><li>في <b>Permissions</b> ← <b>Contents</b> اختر <b>Read and write</b>، ثم <b>Generate token</b> وانسخ المفتاح.</li><li>الصقه في تبويب «الإعدادات» واضغط «حفظ المفتاح»، ثم عد إلى هنا.</li></ol><div class="row"><button class="btn y" id="ghFix">فتح الإعدادات للصق المفتاح</button><button class="btn" id="ghRetry">إعادة المحاولة</button></div>`:`<p class="help">${esc(e.msg)}</p>`;const f=$('#ghFix');if(f)f.onclick=()=>{tab='settings';main()};const r=$('#ghRetry');if(r)r.onclick=()=>main();return}}
+ await drawTab();if(!WARM){WARM=1;setTimeout(warmUp,1500)}}
+let WARM=0;const warmUp=()=>{const L=TABS.filter(t=>t[2]()&&t[0]!==tab).flatMap(t=>TAB_READS[t[0]]||[]);const pr=['students.get','exam.admin','users.get','staff.list','eval.admin','svc.admin','att.cfg','rep.cfg','cert.settings.get','reg.admin','accounts.get','storage.get'];if(can('content'))FAST.warm([['content.get']]);if(SHEETS[0]&&tab!=='letters')FAST.warm([['letters.get',{sheet:SHEETS[0]}]]);FAST.warm(pr.filter(a=>L.includes(a)).map(a=>[a]))};
+/* ترتيب تلقائي: كل عنوان وما تحته في بطاقة واحدة */
+function tidy(P){if(P.querySelector(':scope>.cz'))return;let sec=null,top=true;[...P.children].forEach(c=>{if(c.classList.contains('sec')||c.matches('h2,.sthead,.czg,.note,.astats,.stcard')){sec=null;if(!c.matches('h2,.sthead'))top=false;return}if(top&&c.matches('p.help'))return;top=false;if(!sec||c.matches('h3.sub')){sec=el('section','sec');P.insertBefore(sec,c)}sec.appendChild(c)})}
+const TIDY=new MutationObserver(m=>{const P=$('#panel');if(P&&m.some(x=>x.target===P&&x.addedNodes.length)){TIDY.disconnect();tidy(P);TIDY.observe(P,{childList:true})}});
+async function drawTab(){const P=$('#panel');if(!P||!ME)return;const T=tab;FR.reset();TIDY.disconnect();TIDY.observe(P,{childList:true});$('.layout').classList.remove('wide');window.__czMsg=null;P.innerHTML='';P.dataset.tab=T;try{await VIEWS[T](P)}catch(e){if(P.isConnected&&tab===T)P.innerHTML=`<p class="help">${esc(e.msg||e.message)}</p>`}dirty()}
 const linkF=(k='href',l='الرابط')=>({k,label:l,type:'url',ph:'index.html أو https://...'});
 const VIEWS={
 
@@ -722,7 +779,7 @@ const VIEWS={
  settings(P){P.innerHTML=`<h2>الإعدادات</h2><h3 class="sub">مفتاح GitHub</h3><p class="help">إذا انتهت صلاحية المفتاح أو نُقل المستودع لإيميل آخر، أنشئ مفتاحًا جديدًا من <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء مفتاح GitHub</a> بحساب مالك المستودع <b>ghars-sa</b>: Repository access ← Only select repositories ← <b>gharssa</b>، وPermissions ← Contents ← <b>Read and write</b>. الصقه هنا، يُحفظ في الخادم فقط ولا يظهر لأحد.</p><div class="row"><input type="password" id="gt" dir="ltr" placeholder="github_pat_..." style="max-width:360px"><button class="btn" id="gts">حفظ المفتاح</button></div>
   <h3 class="sub">فصل جديد في إتقان الحروف</h3><p class="help">يُنشئ جدولًا جديدًا بنفس أعمدة الحروف، ثم تضيف له الطلاب من تبويب «الطلاب» وتربطه بالمعلم من «المستخدمون».</p><div class="row"><input type="text" id="sn" placeholder="مثال: أ. محمد أحمد" style="max-width:300px"><button class="btn" id="sns">إنشاء</button></div>`;
   $('#gts').onclick=async()=>{try{await api('settings.token',{ghToken:$('#gt').value.trim()});toast('تم حفظ المفتاح ✓');$('#gt').value='';C=null;SHA=null;tab='general';main()}catch(e){toast(e.msg,1)}};
-  $('#sns').onclick=async()=>{try{await api('sheets.create',{name:$('#sn').value});const r=await api('me');SHEETS=r.sheets;toast('تم إنشاء الفصل ✓')}catch(e){toast(e.msg,1)}}},
+  $('#sns').onclick=async()=>{try{await api('sheets.create',{name:$('#sn').value});const r=await api('me');SHEETS=r.sheets;keepMe();toast('تم إنشاء الفصل ✓')}catch(e){toast(e.msg,1)}}},
  account(P){P.innerHTML=`<h2>حسابي</h2><p class="help">${esc(ME.name)} — <span dir="ltr">${esc(ME.email)}</span></p><h3 class="sub">تغيير الرقم السري</h3><div class="grid2"><label class="f">الرقم السري الحالي<input type="password" id="po"></label><label class="f">الرقم السري الجديد<input type="password" id="pn" autocomplete="new-password"></label></div><div class="row" style="margin-top:12px"><button class="btn y" id="ps">تغيير</button></div>
   <h3 class="sub">صلاحياتك</h3><ul>${(ME.role==='admin'?['كل الصلاحيات (مدير)']:ME.perms.map(p=>PERM_L[p]||p)).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>لا توجد</li>'}</ul>`;
   $('#ps').onclick=async()=>{try{await api('password',{old:$('#po').value,password:$('#pn').value});toast('تم تغيير الرقم السري ✓');$('#po').value=$('#pn').value=''}catch(e){toast(e.msg,1)}}}
@@ -810,7 +867,7 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
 var certTpl=null,certKids=[];
 function parseDesign(d){if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return null}}return d&&d.pages?d:null}
 function loadFabric(){return window.fabric?loadRich():new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(loadRich)}
-function loadRich(){return new Promise(function(res,rej){if(window.GharsRich)return res();var sc=document.createElement('script');sc.src='../assets/rich-text.js?v=1';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(function(){return window.GharsRich.fonts()})}
+function loadRich(){return new Promise(function(res,rej){if(window.GharsRich)return res();var sc=document.createElement('script');sc.src='../assets/rich-text.js?v=2';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(function(){return window.GharsRich.fonts()})}
 async function fetchTpl(){try{var r=await window.gharsTplGet(api,'cert');certTpl=parseDesign(r.template&&r.template.design);var st=document.querySelector('#certTplState');if(st&&certTpl)st.innerHTML='✅ قالب الشهادة المعتمد: «'+esc(r.template.name||'شهادة')+'»'+((r.template.updated||r.template.at)?' — آخر اعتماد: '+esc(r.template.updated||r.template.at):'')+' — يُجلب من الخادم لحظة المعاينة/التنزيل فلا يظهر قالب سابق.';return r.template}catch(e){certTpl=null;var st2=document.querySelector('#certTplState');if(st2)st2.innerHTML='⚠ تعذّر جلب قالب الشهادة من الخادم ('+esc(e.code||e.message||e)+') — إن اعتمدته للتو حدّث الصفحة ثم جرّب المعاينة.';return null}}
 async function renderCert(kid,vals){
  if(!certTpl)throw new Error('لا يوجد قالب شهادة معتمد بعد — اعتمده من محرر التصميم');
@@ -915,8 +972,8 @@ VIEWS.certs=async function(P){
   }
   toast('نُزّلت الشهادات ✓ وحُفظت نسخة في Drive إن كان رابطه مضبوطًا والخادم محدّثًا')};
 };
-VIEWS.exam=async function(P){if(!window.GharsExam)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/exam.js?v=4';s.onload=s.onerror=ok;document.head.appendChild(s)});
- if(!window.GharsExam){P.innerHTML='<h2>الاختبار النهائي</h2><p class="help">تعذّر التحميل، حدّث الصفحة.</p>';return}return GharsExam.admin(P,{api:api,toast:toast})};
+VIEWS.exam=async function(P){if(!window.GharsExam)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/exam.js?v=5';s.onload=s.onerror=ok;document.head.appendChild(s)});
+ if(!window.GharsExam){P.innerHTML='<h2>الاختبار النهائي</h2><p class="help">تعذّر التحميل، حدّث الصفحة.</p>';return}return GharsExam.admin(P,{api:api,toast:toast,latest:function(a){return FAST.latest(a)}})};
 var idx=TABS.findIndex(function(t){return t[0]==='settings'});
 TABS.splice(idx<0?TABS.length:idx,0,['certs','🎓 الشهادات',function(){return ME&&ME.role==='admin'}],['exam','📝 الاختبار النهائي',function(){return ME&&ME.role==='admin'}]);
 if(typeof ME!=='undefined'&&ME&&typeof main==='function')main();
