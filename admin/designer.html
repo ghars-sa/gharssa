@@ -821,6 +821,14 @@ async function api(a,data={},opts={}){
     if(await gharsLogin())return api(a,data,Object.assign({},opts,{_retried:true}));
     throw new Error('يلزم تسجيل الدخول لإكمال الحفظ في الخادم');
   }
+  /* الخادم يرفض اسم قالب مستخدمًا لنوع آخر (tpldup) — مثل «تصميمي» الافتراضي: نميّز الاسم بنوع التقرير ونعيد الحفظ */
+  if(!r.ok&&r.error==='tpldup'&&a==='tpl.save'&&!opts._dup){
+    var TL={evalreport:'تقرير تقييم المعلمين',board:'لوحة التميز',heroes:'لوحة الأبطال',cert:'شهادة',student:'تقرير طالب',homework:'واجب اليوم'};
+    var k=data.type||data.kind||data.id||'',base=String(data.name||'تصميمي').split(' — ')[0];
+    var nm=base+' — '+(TL[k]||k),d2=Object.assign({},data,{name:nm});
+    if(d2.design&&typeof d2.design==='object')d2.design=Object.assign({},d2.design,{name:nm});
+    return api(a,d2,Object.assign({},opts,{_dup:true}));
+  }
   if(!r.ok)throw new Error(r.error==='auth'
     ?(window.__gharsRole&&window.__gharsRole!=='admin'
       ?'هذا الحساب ليس حساب المدير، وحفظ القوالب واعتمادها للمدير فقط'
