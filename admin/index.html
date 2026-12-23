@@ -809,7 +809,8 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
 (function(){
 var certTpl=null,certKids=[];
 function parseDesign(d){if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return null}}return d&&d.pages?d:null}
-function loadFabric(){return window.fabric?Promise.resolve():new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+function loadFabric(){return window.fabric?loadRich():new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(loadRich)}
+function loadRich(){return new Promise(function(res,rej){if(window.GharsRich)return res();var sc=document.createElement('script');sc.src='../assets/rich-text.js?v=1';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(function(){return window.GharsRich.fonts()})}
 async function fetchTpl(){try{var r=await window.gharsTplGet(api,'cert');certTpl=parseDesign(r.template&&r.template.design);var st=document.querySelector('#certTplState');if(st&&certTpl)st.innerHTML='✅ قالب الشهادة المعتمد: «'+esc(r.template.name||'شهادة')+'»'+((r.template.updated||r.template.at)?' — آخر اعتماد: '+esc(r.template.updated||r.template.at):'')+' — يُجلب من الخادم لحظة المعاينة/التنزيل فلا يظهر قالب سابق.';return r.template}catch(e){certTpl=null;var st2=document.querySelector('#certTplState');if(st2)st2.innerHTML='⚠ تعذّر جلب قالب الشهادة من الخادم ('+esc(e.code||e.message||e)+') — إن اعتمدته للتو حدّث الصفحة ثم جرّب المعاينة.';return null}}
 async function renderCert(kid,vals){
  if(!certTpl)throw new Error('لا يوجد قالب شهادة معتمد بعد — اعتمده من محرر التصميم');
@@ -819,11 +820,10 @@ async function renderCert(kid,vals){
   var snap=certTpl.pages[si],d=typeof snap==='string'?JSON.parse(snap):snap;
   var json=JSON.parse(JSON.stringify(d.json));
   var walk=function(o){if(!o||typeof o!=='object')return;
-   if(typeof o.text==='string'){var t=o.text;
-    t=t.replace(/<<\s*([^<>]+?)\s*>>/g,function(m,k){k=k.trim();var v=vals[k]!==undefined?vals[k]:vals[k.replace(/_/g,' ')];return v!==undefined?v:m});
+   if(typeof o.text==='string'){GharsRich.fill(o,vals);var t=o.text;
     var nm=String(o._name||'');
     if(nm==='اسم الطالب'||nm==='اسم الطفل'||nm==='الاسم')t=kid.name;
-    o.text=t}
+    GharsRich.retext(o,t)}
    (o.objects||[]).forEach(walk)};
   (json.objects||[]).forEach(walk);
   var c=document.createElement('canvas');c.width=d.w;c.height=d.h;
@@ -886,16 +886,21 @@ VIEWS.certs=async function(P){
   try{var R=await api('tq.report',{});(R.rows||[]).slice().sort(function(a,b){return String(a[0])<String(b[0])?-1:1}).forEach(function(r){
    if(gradeOf(r[11],r[12]))TQI.gr[nmK(r[5])]=[r[11],r[12]]})}catch(e){}
   return TQI}
- function vals(kid){var I=TQI||{lvl:{},gr:{}},k=nmK(kid.name),lv=stageOf(I.lvl[k]||kid.level||'');return{'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':lv,'المستوى':lv,'التقدير':String((I.gr[k]||[])[1]||'').trim(),'السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'اسم المعلم':kid.teacher||'','الدرجة':gradeOf.apply(null,I.gr[k]||[]),'الفترة':'','رقم التقرير':'','التاريخ':new Date().toLocaleDateString('ar-SA')}}
+ /* المجموع والتقدير من ورقة الاختبار النهائي للفصل المختار */
+ var EXS=[];
+ async function examInfo(kids){EXS=[];try{EXS=(await api('exam.scores',{semester:P.querySelector('#certSem').value})).scores||[]}catch(e){}
+  if(/(مجموع|تقدير) الاختبار النهائي/.test(JSON.stringify(certTpl||''))){var no=kids.filter(function(k){return !exOf(k)});if(no.length)toast('تنبيه: '+(no.length===1?'«'+no[0].name+'» ليست له نتيجة':no.length+' طلاب ليست لهم نتيجة')+' في الاختبار النهائي لهذا الفصل، فسيظهر مكانها فارغًا',1)}}
+ function exOf(kid){var z=EXS.filter(function(x){return x.name===nmK(kid.name)});return z.filter(function(x){return x.cls.indexOf(nmK(kid.teacher))===0})[0]||z[0]}
+ function vals(kid){var X=exOf(kid)||{total:'',grade:''},XT=String(X.total).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]});var I=TQI||{lvl:{},gr:{}},k=nmK(kid.name),lv=stageOf(I.lvl[k]||kid.level||'');return{'مجموع الاختبار النهائي':XT,'تقدير الاختبار النهائي':X.grade,'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':lv,'المستوى':lv,'التقدير':String((I.gr[k]||[])[1]||'').trim(),'السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'اسم المعلم':kid.teacher||'','الدرجة':gradeOf.apply(null,I.gr[k]||[]),'الفترة':'','رقم التقرير':'','التاريخ':new Date().toLocaleDateString('ar-SA')}}
  P.querySelector('#certPreview').onclick=async function(){
   await fetchTpl();var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
-  await tqInfo();
+  await tqInfo();await examInfo(sel);
   try{var urls=await renderCert(sel[0],vals(sel[0]));
    P.querySelector('#certPrev').innerHTML=urls.map(function(u){return '<img src="'+u+'" style="max-width:100%;border:2px solid #D9E2EE;border-radius:14px;margin-bottom:10px">'}).join('')}
   catch(e){toast(e.message,1)}};
  P.querySelector('#certDownload').onclick=async function(){
   await fetchTpl();var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
-  await tqInfo();
+  await tqInfo();await examInfo(sel);
   var year=P.querySelector('#certYear').value.trim(),sem=P.querySelector('#certSem').value;
   for(var i=0;i<sel.length;i++){
    try{var urls=await renderCert(sel[i],vals(sel[i]));
@@ -908,7 +913,7 @@ VIEWS.certs=async function(P){
   }
   toast('نُزّلت الشهادات ✓ وحُفظت نسخة في Drive إن كان رابطه مضبوطًا والخادم محدّثًا')};
 };
-VIEWS.exam=async function(P){if(!window.GharsExam)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/exam.js?v=3';s.onload=s.onerror=ok;document.head.appendChild(s)});
+VIEWS.exam=async function(P){if(!window.GharsExam)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/exam.js?v=4';s.onload=s.onerror=ok;document.head.appendChild(s)});
  if(!window.GharsExam){P.innerHTML='<h2>الاختبار النهائي</h2><p class="help">تعذّر التحميل، حدّث الصفحة.</p>';return}return GharsExam.admin(P,{api:api,toast:toast})};
 var idx=TABS.findIndex(function(t){return t[0]==='settings'});
 TABS.splice(idx<0?TABS.length:idx,0,['certs','🎓 الشهادات',function(){return ME&&ME.role==='admin'}],['exam','📝 الاختبار النهائي',function(){return ME&&ME.role==='admin'}]);
