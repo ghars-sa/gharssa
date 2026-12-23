@@ -79,9 +79,14 @@
     }).join('');
     box.querySelector('.rp-back').onclick = home;
     var fab = window.fabric ? Promise.resolve() : new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
-    fab.then(function () {
+    // المرحلة والدرجة من قياس المستوى لنفس الرقم
+    var tqx = fetch(API, { method: 'POST', body: JSON.stringify({ a: 'rep.tq', code: lastCode }) }).then(function (x) { return x.json(); }).then(function (t) {
+      var m = {}; ((t && t.ok && t.kids) || []).forEach(function (q) { var o = { level: q.level || '' }, ds = q.days || [];
+        for (var j = ds.length - 1; j >= 0; j--) { if (!o.level && ds[j].lvl) o.level = ds[j].lvl; if (o.score == null && (String(ds[j].pre || '') || String(ds[j].post || ''))) { o.score = ds[j].pre; o.grade = ds[j].post; } }
+        m[nmK(q.name)] = o; }); return m; }).catch(function () { return {}; });
+    Promise.all([fab, tqx]).then(function (z) { var TX = z[1];
       r.kids.forEach(function (k, i) {
-        renderCert(design, k, year, sem, reason).then(function (urls) {
+        renderCert(design, Object.assign({}, k, TX[nmK(k.name)] || {}), year, sem, reason).then(function (urls) {
           var host = box.querySelector('[data-certprev="' + i + '"]');
           if (host) host.innerHTML = urls.map(function (u) { return '<img src="' + u + '" style="max-width:100%;border:2px solid #D9E2EE;border-radius:18px;margin-bottom:10px">'; }).join('');
           var b = box.querySelector('[data-cert="' + i + '"]');
@@ -100,8 +105,14 @@
       });
     });
   }
+  function nmK(x) { return String(x || '').replace(/\s+/g, ' ').trim(); }
+  function stageOf(l) { l = String(l || '').replace(/^أخرى:\s*/, '').trim(); if (!l || /^\d/.test(l)) return l ? 'المستوى ' + l : '';
+    return l.split(' ').map(function (w) { if (!/^[\u0621-\u064A]{3,}$/.test(w) || /^(ال|وال)/.test(w)) return w; return w.charAt(0) === 'و' ? 'وال' + w.slice(1) : 'ال' + w; }).join(' '); }
+  function gradeOf(sc, gr) { sc = String(sc == null ? '' : sc).trim(); gr = String(gr || '').trim(); var A = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
+    return sc && gr ? A(sc) + '٪ بتقدير ' + gr : sc ? A(sc) + '٪' : gr ? 'تقدير ' + gr : ''; }
   function renderCert(design, k, year, sem, reason) {
-    var vals = { 'الاسم': k.name, 'اسم الطفل': k.name, 'اسم الطالب': k.name, 'المعلم': k.teacher || '', 'المرحلة': k.level || k.stage || k.teacher || '', 'السنة': year, 'الفصل': sem, 'الفصل الدراسي': sem, 'السبب': reason, 'العنوان': reason, 'اسم المعلم': k.teacher || '', 'الدرجة': '', 'الفترة': '', 'رقم التقرير': '', 'التاريخ': new Date().toLocaleDateString('ar-SA') };
+    var lv = stageOf(k.level || k.stage || '');
+    var vals = { 'الاسم': k.name, 'اسم الطفل': k.name, 'اسم الطالب': k.name, 'المعلم': k.teacher || '', 'المرحلة': lv, 'المستوى': lv, 'التقدير': String(k.grade || '').trim(), 'السنة': year, 'الفصل': sem, 'الفصل الدراسي': sem, 'السبب': reason, 'العنوان': reason, 'اسم المعلم': k.teacher || '', 'الدرجة': gradeOf(k.score, k.grade), 'الفترة': '', 'رقم التقرير': '', 'التاريخ': new Date().toLocaleDateString('ar-SA') };
     var urls = [], chain = Promise.resolve();
     design.pages.forEach(function (snap) {
       chain = chain.then(function () {
