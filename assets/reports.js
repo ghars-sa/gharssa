@@ -69,11 +69,15 @@
   function showCert(r) {
     var design = r.template && r.template.design;
     if (typeof design === 'string') { try { design = JSON.parse(design); } catch (e) { design = null; } }
+    if (r.off) {
+      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>شهادة ابني 🎓</h2><p>الشهادات غير متاحة حاليًا، وستظهر هنا فور إتاحتها بإذن الله 🌱</p></div>';
+      box.querySelector('.rp-back').onclick = home; return;
+    }
     if (!design || !design.pages || !r.kids || !r.kids.length) {
       box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>شهادة ابني 🎓</h2><p>لم تُعتمد شهادة بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
-    var year = r.year || '', sem = r.semester || '', reason = r.reason || '';
+    var year = r.year || '', sem = r.semester || r.term || '', reason = r.reason || '';
     box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + r.kids.map(function (k, i) {
       return '<div class="rp-kid"><div class="rp-bar"><h2>🎓 شهادة ' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-cert="' + i + '">⬇ تحميل الشهادة</button><small data-certmsg="' + i + '"></small></div></div><div data-certprev="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز الشهادة...</p></div></div>';
     }).join('');
