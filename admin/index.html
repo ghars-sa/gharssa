@@ -837,6 +837,7 @@ function fname(kid,year,sem){return (kid.name+' - '+year+' - '+sem).replace(/[\\
 VIEWS.certs=async function(P){
  P.innerHTML='<h2>🎓 الشهادات</h2><p class="help">أنشئ شهادات الأطفال من قالب الشهادة المعتمد في محرر التصميم. أي تغيير تعتمده هناك ينعكس هنا وعلى موقع ولي الأمر تلقائيًا.</p>'
  +'<div id="certTplState" class="help">جارٍ فحص قالب الشهادة المعتمد...</div>'
+ +'<div class="row" style="align-items:center;margin:6px 0 14px"><button class="btn" id="certShow" type="button" disabled>جارٍ فحص حالة الإظهار...</button><span class="help" id="certShowSt" style="margin:0"></span></div>'
  +'<div class="grid2"><label class="f">السنة الدراسية<input id="certYear" placeholder="مثال: 1447هـ"></label>'
  +'<label class="f">الفصل الدراسي<select id="certSem"><option>الفصل الأول</option><option>الفصل الثاني</option><option>الفصل الثالث</option></select></label></div>'
  +'<label class="f">سبب / عنوان الشهادة<input id="certReason" placeholder="مثال: إتمام مرحلة الحروف"></label>'
@@ -849,7 +850,10 @@ VIEWS.certs=async function(P){
  var st=P.querySelector('#certTplState');
  var tpl=await fetchTpl();
  st.innerHTML=certTpl?'✅ قالب الشهادة المعتمد: «'+esc(tpl.name||'شهادة')+'» — ينعكس أي اعتماد جديد تلقائيًا.':'⚠ لا يوجد قالب شهادة معتمد بعد. افتح المحرر، صمّم الشهادة بمتغيرات مثل &lt;&lt;الاسم&gt;&gt; و&lt;&lt;السنة&gt;&gt; و&lt;&lt;الفصل&gt;&gt;، ثم «✅ اعتماد كقالب تقرير» ← شهادة.';
- try{var cs=await api('cert.settings.get');if(cs.settings){P.querySelector('#certDrive').value=cs.settings.driveFolder||'';P.querySelector('#certYear').value=cs.settings.year||'';if(cs.settings.semester)P.querySelector('#certSem').value=cs.settings.semester;P.querySelector('#certReason').value=cs.settings.reason||''}}catch(e){
+ var certOn=true,shB=P.querySelector('#certShow'),shS=P.querySelector('#certShowSt');
+ function shPaint(){shB.disabled=false;shB.className=certOn?'btn':'btn y';shB.textContent=certOn?'🔒 إقفال الشهادة عن أولياء الأمور':'🔓 إظهار الشهادة لأولياء الأمور';shS.innerHTML=certOn?'✅ الشهادة <b>ظاهرة</b> الآن لأولياء الأمور في الموقع':'⛔ الشهادة <b>مقفلة</b> الآن ولا تظهر لأولياء الأمور'}
+ shB.onclick=async function(){var nv=!certOn;shB.disabled=true;try{await api('cert.settings.save',{settings:{show:nv}});certOn=nv;toast(nv?'أُظهرت الشهادة لأولياء الأمور ✓':'أُقفلت الشهادة عن أولياء الأمور ✓')}catch(e){toast('تعذّر تغيير حالة الإظهار، حاول مرة أخرى',1)}shPaint()};
+ try{var cs=await api('cert.settings.get');if(cs.settings){certOn=cs.settings.show!==false;shPaint();P.querySelector('#certDrive').value=cs.settings.driveFolder||cs.settings.folderId||'';P.querySelector('#certYear').value=cs.settings.year||'';if(cs.settings.semester||cs.settings.term)P.querySelector('#certSem').value=cs.settings.semester||cs.settings.term;P.querySelector('#certReason').value=cs.settings.reason||''}}catch(e){
   try{var ls=JSON.parse(localStorage.getItem('ghars_cert_settings')||'{}');P.querySelector('#certDrive').value=ls.driveFolder||'';P.querySelector('#certYear').value=ls.year||'';if(ls.semester)P.querySelector('#certSem').value=ls.semester;P.querySelector('#certReason').value=ls.reason||''}catch(e2){}}
  if(!P.querySelector('#certYear').value)P.querySelector('#certYear').value=new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric'});
  P.querySelector('#certDriveSave').onclick=async function(){
