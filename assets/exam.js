@@ -73,7 +73,7 @@ async function teacher(host, ctx) {
   let S = { cls: '', stage: '', term: lastTerm, date: '', r: {}, del: [], notes: '' }, sig = ['', ''], saved = {}, pane = 0, open = -1, showMiss = false, sent = false;
   const cls = () => D.classes.find(c => cKey(c) === S.cls), blank = () => ({ c: {}, x: {} }), rec = n => S.r[n] || (S.r[n] = blank());
   const fp = r => JSON.stringify([S.stage, ST[S.stage].k.map(k => r.c[k]), XK.map(k => r.x[k])]);
-  const draft = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ d: hToday() }, S))); } catch (e) {} };
+  const draft = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, S, { d: hToday(), at: Date.now() }))); } catch (e) {} };
   // السجلات المحفوظة سابقًا لهذا الفصل
   function pull(over) {
     saved = {}; const c = cls(); if (!c || !S.term) return;
@@ -82,7 +82,8 @@ async function teacher(host, ctx) {
     L.forEach(r => { if (r.stage !== S.stage) return; const o = { c: r.c, x: r.x }; saved[r.name] = fp(o); if (over) S.r[r.name] = JSON.parse(JSON.stringify(o)); });
     if (over) { const s = D.sessions.find(z => z.term === S.term && z.teacher === c.teacher && z.room === c.room); S.notes = s ? s.notes : ''; }
   }
-  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && D.classes.some(c => cKey(c) === d.cls)) { S = Object.assign(S, d); if (d.d !== hToday()) S.date = ''; delete S.d; pull(false); } } catch (e) {}
+  try { let d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && D.cleared && +(D.cleared[d.term] || 0) > +(d.at || 0)) { localStorage.removeItem(KEY); d = null; }   // مسحت الإدارة النتائج بعد هذه المسودة
+    if (d && D.classes.some(c => cKey(c) === d.cls)) { S = Object.assign(S, d); if (d.d !== hToday()) S.date = ''; delete S.d; delete S.at; pull(false); } } catch (e) {}
   const list = () => { const c = cls(); if (!c || !S.stage) return []; return c.students.map(n => { const r = rec(n), k = calc(S.stage, r); return { n, r, k, ch: !k.empty && fp(r) !== saved[n] }; }); };
   const missI = () => [['cls', !S.cls], ['stage', !S.stage], ['term', !S.term], ['date', !okDate(S.date)]].filter(x => x[1]).map(x => x[0]);
   const touch = () => { sent = false; if (sig[0] || sig[1]) { sig = ['', '']; ctx.toast('تغيّر التقييم بعد التوقيع، يلزم التوقيع من جديد', 1); } draft(); };
@@ -278,12 +279,21 @@ async function admin(P, ctx) {
       <h3 class="sub">مؤدي الاختبار</h3><p class="help">شخص واحد فقط يظهر له تبويب «الاختبار النهائي»، ويظهر اسمه في التقارير. اختيار شخص جديد يلغي الصلاحية عن السابق.</p>
       <div class="row"><select id="exU" style="flex:1;min-width:220px">${optn(D.users.map(u => [u.email, u.name + (u.pin ? '' : ' (لا يوجد له رمز دخول)')]), cur().email, '— لا أحد —')}</select><button class="btn" id="exUs">حفظ مؤدي الاختبار</button></div>
       <h3 class="sub">النتائج والتصفية</h3><div class="exg" style="margin-bottom:12px"><label>الفصل الدراسي<select data-f="term">${optn(TERMS, F.term)}</select></label><label>المعلم<select data-f="cls">${optn(D.classes.map(c => [cKey(c), cName(c)]), F.cls, 'الكل')}</select></label><label>المرحلة<select data-f="stage">${optn(Object.keys(ST), F.stage, 'الكل')}</select></label><label>التقدير<select data-f="grade">${optn(GR.map(g => g[0]).concat(NOT), F.grade, 'الكل')}</select></label><label>اسم الطالب<input data-f="q" value="${esc(F.q)}" placeholder="ابحث بالاسم"></label></div>
-      <div class="row" style="margin-bottom:14px"><button class="btn y" id="exG">⬇ التقرير العام PDF (حسب التصفية)</button><a class="btn g" href="${esc(D.url)}" target="_blank" rel="noopener" style="text-decoration:none">فتح الجدول ↗</a><button class="btn g" id="exB">🔄 تحديث أسماء الطلاب في الجدول</button></div><div id="exR"></div>`;
+      <div class="row" style="margin-bottom:14px"><button class="btn y" id="exG">⬇ التقرير العام PDF (حسب التصفية)</button><a class="btn g" href="${esc(D.url)}" target="_blank" rel="noopener" style="text-decoration:none">فتح الجدول ↗</a><button class="btn g" id="exB">🔄 تحديث أسماء الطلاب في الجدول</button></div><div id="exR"></div>
+      <button class="btn g" id="exC" type="button" style="display:block;width:100%;margin-top:18px;color:var(--red);border-color:var(--red)">🗑 مسح بيانات كل الطلاب</button>`;
     res();
     P.querySelectorAll('[data-f]').forEach(i => i.oninput = () => { F[i.dataset.f] = i.value.trim(); res(); });
     P.querySelector('#exUs').onclick = async e => { const b = e.target, em = P.querySelector('#exU').value; b.disabled = true; try { D = await ctx.api('exam.examiner', { email: em }); ctx.toast(em ? 'مؤدي الاختبار الآن: ' + cur().name + ' ✓' : 'أُلغيت صلاحية الاختبار ✓'); draw(); } catch (x) { ctx.toast(x.msg || 'تعذّر الحفظ', 1); b.disabled = false; } };
     P.querySelector('#exG').onclick = () => { const G = groups(), by = [...new Set([].concat(...G.map(g => g.R.map(r => r.by))))].join('، '); generalPdf(G, { term: F.term, label: label(), by: by || cur().name }, ctx); };
     P.querySelector('#exB').onclick = async e => { const b = e.target; b.disabled = true; try { await ctx.api('exam.build'); ctx.toast('تحدّث الجدول ✓'); } catch (x) { ctx.toast(x.msg || 'تعذّر التحديث', 1); } b.disabled = false; };
+    P.querySelector('#exC').onclick = async e => {
+      const b = e.target, n = D.recs.filter(r => r.term === F.term).length;
+      if (!n && !D.sessions.some(s => s.term === F.term)) return ctx.toast('لا توجد نتائج في الفصل الدراسي ' + F.term + ' لمسحها', 1);
+      if (!confirm('هل أنت متأكد من مسح بيانات كل الطلاب في الاختبار النهائي — الفصل الدراسي ' + F.term + '؟\n\nستُحذف كل النتائج المسجّلة (' + AR(n) + ') عند جميع المعلمين مع التواقيع والملاحظات، من لوحة التحكم ومن الجدول ومن التقارير والشهادات.\nأسماء الطلاب تبقى كما هي. لا يمكن التراجع بعد المسح.')) return;
+      b.disabled = true; b.textContent = 'جارٍ المسح...';
+      try { D = await ctx.api('exam.clearAll', { term: F.term }); draw(); ctx.toast(D.viewOk ? 'مُسحت بيانات كل الطلاب ✓' : 'مُسحت النتائج، وتعذّر تحديث الجدول. اضغط «تحديث أسماء الطلاب في الجدول»', !D.viewOk); }
+      catch (x) { ctx.toast((x.msg || 'تعذّر المسح') + ' — حدّث الصفحة وتأكد من النتائج', 1); b.disabled = false; b.textContent = '🗑 مسح بيانات كل الطلاب'; }
+    };
     P.querySelector('#exR').onclick = e => { const b = e.target.closest('[data-cp]'); if (b) classPdf(D, D.classes.find(c => cKey(c) === b.dataset.cp), F.term, ctx); };
   }
   draw();
