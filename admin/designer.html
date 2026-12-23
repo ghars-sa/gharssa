@@ -308,7 +308,7 @@ body.light .addpage{background:#fff;color:#283370;border-color:#D9E2EE}
 <div class="ctxmenu" id="ctxmenu"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="../assets/rich-text.js?v=1"></script>
+<script src="../assets/rich-text.js?v=2"></script>
 <script>
 const $=s=>document.querySelector(s);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -3165,7 +3165,7 @@ function migrate(){
 }
 ready=migrate();
 /* ---- ضغط الصور المضمّنة (data URL) داخل صفحات التصميم ---- */
-var imgCache={};
+var imgCache={},imgK={};
 function compressDataUrl(src){
  if(!/^data:image\//.test(src)||src.length<260000)return Promise.resolve(src);
  var key=src.length+':'+src.slice(0,80)+':'+src.slice(-80);
@@ -3180,7 +3180,7 @@ function compressDataUrl(src){
    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
    var out=c.toDataURL('image/webp',0.82);
    if(!/^data:image\/webp/.test(out)||out.length>=src.length)out=c.toDataURL('image/jpeg',0.82);
-   res(out.length<src.length?out:src);
+   if(out.length<src.length){imgK[key]=[c.width/im.naturalWidth,c.height/im.naturalHeight];res(out)}else res(src);
   }catch(e){res(src)}};
   im.onerror=function(){res(src)};im.src=src;});
  return imgCache[key];
@@ -3189,7 +3189,7 @@ function walk(o,jobs){
  if(!o||typeof o!=='object')return;
  ['src','_origSrc'].forEach(function(f){
   if(typeof o[f]==='string'&&o[f].indexOf('data:image/')===0&&o[f].length>=260000)
-   jobs.push(compressDataUrl(o[f]).then(function(v){o[f]=v}));});
+   {var s0=o[f],k0=s0.length+':'+s0.slice(0,80)+':'+s0.slice(-80);jobs.push(compressDataUrl(s0).then(function(v){o[f]=v;var r=imgK[k0];if(f==='src'&&v!==s0&&r&&r[0]<1&&o.type==='image'&&o.width)GharsRich.scaleImg(o,r[0],r[1])}))}});
  if(o._origSrc&&o.src&&o._origSrc===o.src)delete o._origSrc;
  Object.keys(o).forEach(function(k){if(k!=='src'&&k!=='_origSrc')walk(o[k],jobs)});
 }
