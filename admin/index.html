@@ -177,7 +177,9 @@ const keepTok=(t,remember)=>{TOK=t;try{sessionStorage.setItem('ghars_tok',t);if(
 /* تسليم الجلسة لمحرر التصميم: sessionStorage لا تنتقل لتبويب جديد بـrel=noopener،
    فعند فتح المحرر من الكنترول نترك نسخة مؤقتة (10 دقائق) يلتقطها المحرر ويحذفها. */
 const handoffTok=()=>{if(!TOK)return;try{localStorage.setItem('ghars_tok_handoff',JSON.stringify({tok:TOK,at:Date.now()}))}catch(e){}};
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="designer.html"]');if(a)handoffTok()},true);
+/* كسر كاش GitHub Pages: فتح المحرر برابط مُصدَّر بلحظة النقر حتى لا تصل نسخة قديمة
+   من المحرر (حدث 2026-12-23: جرّب بيان بعد دقيقة من النشر فرأى رسالة النسخة السابقة). */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="designer.html"]');if(!a)return;handoffTok();try{const u=new URL(a.getAttribute('href'),location.href);u.searchParams.set('v',Date.now());a.href=u.pathname.split('/').pop()+u.search}catch(err){}},true);
 
 /* ---------- login & first-time setup ---------- */
 async function boot(){if(TOK){try{const r=await api('me');ME=r.user;SHEETS=r.sheets;return main()}catch(e){TOK=''}}
@@ -668,7 +670,7 @@ const VIEWS={
    const best=Object.values(groups).sort((a,b)=>b.length-a.length)[0]||[];
    const rows=best.slice().sort((a,b)=>b.total-a.total).map(e=>({teacher:e.teacher,total:e.total}));
    try{localStorage.setItem('ghars_board_data',JSON.stringify({rows}))}catch(err){}
-   handoffTok();window.open('designer.html?tpl=heroes','_blank')};},
+   handoffTok();window.open('designer.html?tpl=heroes&v='+Date.now(),'_blank')};},
  async svc(P){P.innerHTML='<h2>تقييم الخدمات المساندة</h2><p class="help">جارٍ التحميل...</p>';let r;
   try{r=await api('svc.admin')}catch(e){P.innerHTML=`<h2>تقييم الخدمات المساندة</h2><p class="help">${e.message==='unknown'?'حدّث ملف Api.gs وأضف Svc.gs في Apps Script ثم انشر «إصدار جديد».':esc(e.msg||e.message)}</p>`;return}
   const evs=(r.evaluations||[]).slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||''))),staff=r.staff||[];
