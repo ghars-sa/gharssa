@@ -279,5 +279,5 @@
     host.innerHTML = '';
     pages.forEach(function (cv) { var im = new Image(); im.src = cv.toDataURL('image/jpeg', 0.85); im.alt = 'صفحة من التقرير'; im.style.cssText = 'display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 14px 40px -24px rgba(40,51,112,.6);margin:0 0 16px;background:#fff'; host.appendChild(im); });
   }
-  window.TqRep = { parent: parent, general: general, save: save, preview: preview, dlab: dlab, AR: AR };
+  window.TqRep = { parent: parent, general: general, save: save, preview: preview, dlab: dlab, AR: AR, start: start, loadImg: loadImg };
 })();
