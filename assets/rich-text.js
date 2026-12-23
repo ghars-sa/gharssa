@@ -99,7 +99,8 @@
     });
   }
   function install() {
-    var F = window.fabric; if (!F || F.__gharsRich) return; F.__gharsRich = true;
+    var F = window.fabric; if (!F || F.__gharsRich) return; F.__gharsRich = true; F.Object.NUM_FRACTION_DIGITS = 5;
+    var IM = F.Image, from = IM.fromObject; IM.fromObject = function (o, cb) { return from.call(IM, o, function (img, err) { if (img) try { fitImg(img); } catch (e) { } if (cb) cb(img, err); }); };
     var P = F.Textbox.prototype, init = P.initDimensions, ren = P._render, obj = P.toObject;
     P.initDimensions = function () {
       init.call(this); if (this.__skipDimension) return; sync(this);
@@ -114,7 +115,20 @@
     };
     P.toObject = function (p) { var o = obj.call(this, p); sync(this); if (this._rich && this._rich.length) o._rich = this._rich.map(function (r) { return copy(r, r.s, r.e); }); return o; };
   }
+  // صورة صُغّرت بكسلاتها (عند الحفظ أو الاعتماد) تبقى بنفس مكانها وحجمها على التصميم
+  function scaleImg(o, x, y) {
+    o.width *= x; o.height *= y; o.cropX = (o.cropX || 0) * x; o.cropY = (o.cropY || 0) * y;
+    o.scaleX = (o.scaleX == null ? 1 : o.scaleX) / x; o.scaleY = (o.scaleY == null ? 1 : o.scaleY) / y;
+    var c = o.clipPath; if (c && !c.absolutePositioned) { c.scaleX = (c.scaleX == null ? 1 : c.scaleX) * x; c.scaleY = (c.scaleY == null ? 1 : c.scaleY) * y; c.left = (c.left || 0) * x; c.top = (c.top || 0) * y; }
+    return o;
+  }
+  function fitImg(o) {
+    var e = o && (o._originalElement || o._element), w = e && (e.naturalWidth || e.width), h = e && (e.naturalHeight || e.height); if (!w || !h) return;
+    var W = (o.cropX || 0) + o.width, H = (o.cropY || 0) + o.height; if (W <= w * 1.01 && H <= h * 1.01) return;
+    var x = w / W, y = h / H; if (Math.abs(x - y) > .02 * Math.max(x, y)) x = y = Math.min(x, y);
+    scaleImg(o, x, y); o.dirty = true; if (o.setCoords) o.setCoords();
+  }
   function fonts() { var f = document.fonts; return f && f.load ? Promise.all([500, 700].map(function (w) { return f.load(w + ' 40px Ruqiaround', 'غرس'); })).catch(function () {}) : Promise.resolve(); }
-  window.GharsRich = { install: install, apply: apply, sync: sync, fill: fill, retext: retext, refresh: refresh, fonts: fonts };
+  window.GharsRich = { scaleImg: scaleImg, install: install, apply: apply, sync: sync, fill: fill, retext: retext, refresh: refresh, fonts: fonts };
   install();
 })();
