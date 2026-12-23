@@ -98,7 +98,8 @@ async function teacher(host, ctx) {
     <div class="exa"><span></span><button class="btn" data-p="1">التالي: الاختبار ←</button></div>`;
   const P1 = () => { const s = ST[S.stage]; return `<div class="bx exst"><h3>مرحلة ${esc(S.stage)}</h3><small>${esc(cName(cls()))}</small><ul><li>يتم تقييم جميع طلاب الفصل</li>${s.pts.map(p => `<li>${p}</li>`).join('')}</ul>
     <div class="exrg">القرآن الكريم: ${qR(S.stage)}<br>تحفة الأطفال: ${tR(S.stage)}</div><div class="exln">${[['نموذج الاختبار', s.m], ['مقرر القرآن الكريم', s.qf], ['مقرر تحفة الأطفال', s.tf]].map(l => `<a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}</div></div>
-    ${list().map(card).join('')}<div class="exa"><button class="btn g" data-p="0">→ البيانات الأساسية</button><button class="btn" data-p="2">التالي: الملخص ←</button></div>`; };
+    ${list().map(card).join('')}<div class="exa"><button class="btn g" data-p="0">→ البيانات الأساسية</button><button class="btn" data-p="2">التالي: الملخص ←</button></div>
+    <button type="button" class="btn g" data-clrall style="display:block;width:100%;margin-top:14px;color:var(--red);border-color:var(--red)">🗑 مسح تقييم الطلاب</button>`; };
   function card(o, i) {
     const st = o.k.empty ? `<span class="exc">${NOT}</span>` : o.k.left ? `<span class="exc" style="background:#FFF4DC;color:var(--navy)">بقي ${AR(o.k.left)}</span>` : chip(grade(o.k.total)[0]) + (o.ch ? '<span class="exc">لم يُرسل</span>' : '<span class="exc">محفوظ ✓</span>');
     return `<div class="exk ${i === open ? 'on' : ''}" data-k="${i}"><button class="exh" data-open aria-expanded="${i === open}"><b>${AR(i + 1)}. ${esc(o.n)}</b>${st}<i>${o.k.empty ? '' : AR(o.k.total) + ' من ١٠٠'}</i></button>${i === open ? body(o, i) : ''}</div>`;
@@ -150,8 +151,21 @@ async function teacher(host, ctx) {
       D = r.data; S.del = []; pull(false); sent = true; draft(); draw(); ctx.toast(r.viewOk ? 'تم إرسال النتائج ✓' : 'حُفظت النتائج، وتعذّر تحديث الورقة المرتّبة. أبلغ مدير البرنامج', !r.viewOk);
     } catch (e) { btn.disabled = false; btn.textContent = 'إعادة الإرسال'; ctx.toast((e.msg || 'تعذّر الإرسال') + ' — النتائج محفوظة على الجهاز', 1); }
   }
+  // مسح تقييم كل طلاب الفصل المختار مرة واحدة، من الشاشة ومن الجدول إن كانت النتائج مُرسلة
+  async function clearAll(btn) {
+    const c = cls(), n = D.recs.filter(r => r.term === S.term && r.teacher === c.teacher && r.room === c.room).length, has = list().some(o => !o.k.empty);
+    if (!n && !has) { ctx.toast('لا توجد تقييمات لمسحها', 1); return; }
+    if (!confirm('مسح تقييم جميع طلاب ' + cName(c) + ' في الفصل الدراسي ' + S.term + '؟' + (n ? '\n\nالنتائج المحفوظة لهذا الفصل (' + AR(n) + ') ستُحذف من الجدول والتقارير مع التواقيع والملاحظات، ولا يمكن التراجع.' : ''))) return;
+    if (n) {
+      btn.disabled = true; btn.textContent = 'جارٍ المسح...';
+      try { const r = await ctx.api('exam.save', { clear: true, term: S.term, teacher: c.teacher, room: c.room }); D = r.data; }
+      catch (e) { btn.disabled = false; btn.textContent = '🗑 مسح تقييم الطلاب'; ctx.toast((e.msg || 'تعذّر المسح') + ' — لم يُمسح شيء', 1); return; }
+    }
+    S.r = {}; S.del = []; S.notes = ''; sig = ['', '']; open = -1; showMiss = sent = false; pull(false); draft(); go(1); ctx.toast('تم مسح تقييم الطلاب ✓');
+  }
   host.onclick = e => {
     const q = s => e.target.closest(s); let b;
+    if (b = q('[data-clrall]')) return clearAll(b);
     if (b = q('[data-p]')) return go(+b.dataset.p);
     if (q('[data-today]')) { S.date = hToday(); touch(); return draw(); }
     if (b = q('[data-sc]')) { sig[+b.dataset.sc] = ''; return draw(); }
