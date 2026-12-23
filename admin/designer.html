@@ -308,6 +308,7 @@ body.light .addpage{background:#fff;color:#283370;border-color:#D9E2EE}
 <div class="ctxmenu" id="ctxmenu"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="../assets/rich-text.js?v=1"></script>
 <script>
 const $=s=>document.querySelector(s);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -912,13 +913,13 @@ $('#mergePreview').onclick=()=>{
  const rows=selectedRecords();if(!rows.length){toast('حمّل البيانات وحدّد سجلًا أولًا');return}
  const vals=recordValues(rows[0]);let n=0;
  canvas.getObjects().forEach(o=>{if(o.type==='textbox'||o.type==='text'){
-  const t=fillText(o.text,vals);if(t!==o.text){o.text=t;n++}}});
+  if(GharsRich.fill(o,vals))n++}});
  canvas.requestRenderAll();pushHistory();
  toast(n?'طُبّقت بيانات أول سجل — Ctrl+Z للرجوع للعلامات':'لا علامات <<>> في التصميم الحالي')};
 async function renderRecord(r){
  const vals=recordValues(r);
  const data=JSON.parse(JSON.stringify(canvas.toJSON(['_name'])));
- (data.objects||[]).forEach(o=>{if(o.text)o.text=fillText(o.text,vals)});
+ (data.objects||[]).forEach(o=>{if(o.text)GharsRich.fill(o,vals)});
  const el=document.createElement('canvas');
  const sc=new fabric.StaticCanvas(el,{width:DW,height:DH});
  await new Promise(res=>sc.loadFromJSON(data,res));
@@ -1300,7 +1301,7 @@ function openTextEditor(obj,clientX,clientY){
   const ratio=Math.min(1,Math.max(0,(rect.right-clientX)/rect.width));
   const pos=Math.round(ratio*ta.value.length);
   try{ta.setSelectionRange(pos,pos)}catch(e){}}
- ta.addEventListener('input',()=>{obj.text=ta.value;syncProps()});
+ ta.addEventListener('input',()=>{GharsRich.retext(obj,ta.value);syncProps()});
  ta.addEventListener('blur',()=>setTimeout(()=>closeTextEditor(true),120));
  ta.addEventListener('keydown',e=>{
   e.stopPropagation();
@@ -1854,7 +1855,7 @@ document.fonts.ready.then(()=>{const _base=JSON.parse(localStorage.getItem('ghar
  const stage=$('#stage');
  document.addEventListener('mousedown',e=>{
   if(!e.target.closest||!e.target.closest('#stage'))return;
-  const _wr=canvas.wrapperEl.getBoundingClientRect();if(e.clientX>=_wr.left&&e.clientX<=_wr.right&&e.clientY>=_wr.top&&e.clientY<=_wr.bottom)return;if(e.target.closest('input'))return;
+  const _wr=canvas.wrapperEl.getBoundingClientRect();if(e.clientX>=_wr.left&&e.clientX<=_wr.right&&e.clientY>=_wr.top&&e.clientY<=_wr.bottom)return;if(e.target.closest('input,select,textarea,#fontBar,#ctxbar,#floatbar'))return;
   canvas.discardActiveObject();canvas.requestRenderAll();syncProps();
   const r=canvas.wrapperEl.getBoundingClientRect();
   const x0=e.clientX,y0=e.clientY;let moved=false;
@@ -2731,6 +2732,7 @@ if(pane&&!pane.querySelector('#certGuide')){
 var VARS=[
  ['👦 الطالب',[['اسم الطالب','اسم الطالب','بيانات الطلاب'],['الدرجة','الدرجة / الإتقان','تقارير المستوى']]],
  ['🌿 المرحلة والفصل',[['المرحلة','المرحلة','بيانات الطلاب'],['الفصل الدراسي','الفصل الدراسي','إعدادات الشهادات']]],
+ ['📝 الاختبار النهائي',[['مجموع الاختبار النهائي','مجموع الاختبار النهائي (من 100)','جدول الاختبار النهائي'],['تقدير الاختبار النهائي','تقدير الاختبار النهائي','جدول الاختبار النهائي']]],
  ['👨‍🏫 المعلم',[['اسم المعلم','اسم المعلم','بيانات الطلاب']]],
  ['🎓 الشهادة',[['السبب','سبب / عنوان الشهادة','إعدادات الشهادات'],['السنة','السنة الدراسية','إعدادات الشهادات'],['التاريخ','التاريخ','تلقائي'],['الفترة','الفترة','تقارير التقييم'],['رقم التقرير','رقم التقرير','تقارير التقييم']]]
 ];
@@ -2897,6 +2899,7 @@ function kidVals(k){
  return {'الاسم':k.name,'اسم الطفل':k.name,'اسم الطالب':k.name,'اسم_الطالب':k.name,
  'المعلم':k.teacher||'','اسم المعلم':k.teacher||'','اسم_المعلم':k.teacher||'',
  'المرحلة':k.level||k.stage||k.teacher||'','الدرجة':k.grade||'',
+ 'مجموع الاختبار النهائي':k.exTotal||'','تقدير الاختبار النهائي':k.exGrade||'',
  'السنة':settings.year||'','الفصل':settings.semester||'','الفصل الدراسي':settings.semester||'',
  'السبب':settings.reason||'','العنوان':settings.reason||'',
  'التاريخ':new Date().toLocaleDateString('ar-SA'),'الفترة':'','رقم التقرير':''};
@@ -2921,6 +2924,7 @@ pane.querySelector('#certLoadKids').onclick=async function(){
   var d=await api('students.get',{},{promptAuth:true});
   kids=(d.students||[]).map(function(s){return{name:s.name,teacher:s.teacher||'',level:s.level||s.stage||''}});
   try{var cs=await api('cert.settings.get');settings=cs.settings||{}}catch(e){}
+  try{var ex=await api('exam.scores',{semester:settings.semester||settings.term||''});kids.forEach(function(k){var z=(ex.scores||[]).filter(function(x){return x.name===String(k.name).replace(/\s+/g,' ').trim()});z=z.filter(function(x){return x.cls.indexOf(k.teacher)===0})[0]||z[0];if(z){k.exTotal=String(z.total).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]});k.exGrade=z.grade}})}catch(e){}
   renderKids('');toast('حُمّل '+kids.length+' طالبًا — اختر واحدًا للمعاينة ✓');
  }catch(e){toast(e.message)};
 };
@@ -2930,7 +2934,7 @@ pane.querySelector('#certPreviewBtn').onclick=async function(){
  var k=kids[+sel.value],vals=kidVals(k);
  var data=JSON.parse(JSON.stringify(canvas.toJSON(['_name','_var'])));
  (function walk(o){if(!o||typeof o!=='object')return;
-  if(typeof o.text==='string')o.text=fill(o.text,vals);
+  if(typeof o.text==='string')GharsRich.fill(o,vals);
   (o.objects||[]).forEach(walk)})(data);
  var el=document.createElement('canvas');
  var sc=new fabric.StaticCanvas(el,{width:DW,height:DH});
@@ -3337,5 +3341,6 @@ setTimeout(function(){
 window.GharsDesignerStore={ready:ready,save:saveAndMaybeApprove,optimize:optimizePages,kv:kv};
 })();
 </script>
+<script src="designer-words.js?v=1"></script>
 </body>
 </html>
