@@ -83,7 +83,7 @@
     }).join('');
     box.querySelector('.rp-back').onclick = home;
     var fab = window.fabric ? Promise.resolve() : new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
-    fab = fab.then(function () { return window.GharsRich || new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = DIR + 'rich-text.js?v=1'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); }); }).then(function () { return window.GharsRich.fonts(); });
+    fab = fab.then(function () { return window.GharsRich || new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = DIR + 'rich-text.js?v=2'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); }); }).then(function () { return window.GharsRich.fonts(); });
     // المرحلة والدرجة من قياس المستوى لنفس الرقم
     var tqx = fetch(API, { method: 'POST', body: JSON.stringify({ a: 'rep.tq', code: lastCode }) }).then(function (x) { return x.json(); }).then(function (t) {
       var m = {}; ((t && t.ok && t.kids) || []).forEach(function (q) { var o = { level: q.level || '' }, ds = q.days || [];
