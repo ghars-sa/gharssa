@@ -83,6 +83,7 @@
     }).join('');
     box.querySelector('.rp-back').onclick = home;
     var fab = window.fabric ? Promise.resolve() : new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
+    fab = fab.then(function () { return window.GharsRich || new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = DIR + 'rich-text.js?v=1'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); }); }).then(function () { return window.GharsRich.fonts(); });
     // المرحلة والدرجة من قياس المستوى لنفس الرقم
     var tqx = fetch(API, { method: 'POST', body: JSON.stringify({ a: 'rep.tq', code: lastCode }) }).then(function (x) { return x.json(); }).then(function (t) {
       var m = {}; ((t && t.ok && t.kids) || []).forEach(function (q) { var o = { level: q.level || '' }, ds = q.days || [];
@@ -116,17 +117,16 @@
     return sc && gr ? A(sc) + '٪ بتقدير ' + gr : sc ? A(sc) + '٪' : gr ? 'تقدير ' + gr : ''; }
   function renderCert(design, k, year, sem, reason) {
     var lv = stageOf(k.level || k.stage || '');
-    var vals = { 'الاسم': k.name, 'اسم الطفل': k.name, 'اسم الطالب': k.name, 'المعلم': k.teacher || '', 'المرحلة': lv, 'المستوى': lv, 'التقدير': String(k.grade || '').trim(), 'السنة': year, 'الفصل': sem, 'الفصل الدراسي': sem, 'السبب': reason, 'العنوان': reason, 'اسم المعلم': k.teacher || '', 'الدرجة': gradeOf(k.score, k.grade), 'الفترة': '', 'رقم التقرير': '', 'التاريخ': new Date().toLocaleDateString('ar-SA') };
+    var vals = { 'مجموع الاختبار النهائي': String(k.exTotal || '').replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }), 'تقدير الاختبار النهائي': k.exGrade || '', 'الاسم': k.name, 'اسم الطفل': k.name, 'اسم الطالب': k.name, 'المعلم': k.teacher || '', 'المرحلة': lv, 'المستوى': lv, 'التقدير': String(k.grade || '').trim(), 'السنة': year, 'الفصل': sem, 'الفصل الدراسي': sem, 'السبب': reason, 'العنوان': reason, 'اسم المعلم': k.teacher || '', 'الدرجة': gradeOf(k.score, k.grade), 'الفترة': '', 'رقم التقرير': '', 'التاريخ': new Date().toLocaleDateString('ar-SA') };
     var urls = [], chain = Promise.resolve();
     design.pages.forEach(function (snap) {
       chain = chain.then(function () {
         var d = typeof snap === 'string' ? JSON.parse(snap) : snap;
         var json = JSON.parse(JSON.stringify(d.json));
         (function walk(o) { if (!o || typeof o !== 'object') return;
-          if (typeof o.text === 'string') { var t = o.text;
-            t = t.replace(/<<\s*([^<>]+?)\s*>>/g, function (m, key) { key = key.trim(); var v = vals[key] !== undefined ? vals[key] : vals[key.replace(/_/g, ' ')]; return v !== undefined ? v : m; });
+          if (typeof o.text === 'string') { window.GharsRich.fill(o, vals); var t = o.text;
             var nm = String(o._name || ''); if (nm === 'اسم الطالب' || nm === 'اسم الطفل' || nm === 'الاسم') t = k.name;
-            o.text = t; }
+            window.GharsRich.retext(o, t); }
           (o.objects || []).forEach(walk); })(json);
         var c = D.createElement('canvas'); c.width = d.w; c.height = d.h;
         var fc = new fabric.StaticCanvas(c, { width: d.w, height: d.h });
