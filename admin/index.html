@@ -863,6 +863,8 @@ VIEWS.certs=async function(P){
   catch(e){toast('حُفظت في هذا المتصفح — حفظ الخادم يحتاج نشر تحديث الشهادات',1)}};
  var box=P.querySelector('#certKids');
  try{var d=await api('students.get');certKids=(d.students||[]).map(function(s){return{name:s.name,teacher:s.teacher||'',level:s.level||s.stage||''}})}catch(e){certKids=[];box.textContent='تعذّر تحميل الأطفال'}
+ /* بقية طلاب جدول التحضير الذين ليسوا في إتقان الحروف */
+ try{var ec=await api('exam.admin',{}),have={},nm=function(x){return String(x||'').replace(/\s+/g,' ').trim()};certKids.forEach(function(k){have[nm(k.name)]=1});(ec.classes||[]).forEach(function(c){c.students.forEach(function(n){if(!have[nm(n)]){have[nm(n)]=1;certKids.push({name:n,teacher:c.teacher,level:c.level||''})}})})}catch(e){}
  function drawKids(){
   var q=P.querySelector('#certSearch').value.trim();
   var list=certKids.map(function(k,i){k._i=i;return k}).filter(function(k){return !q||k.name.indexOf(q)>-1});
