@@ -227,7 +227,7 @@ details.tqdd[open] summary::after{content:" ▴"}
 <div class="toast" id="toast"></div>
 <script src="../assets/report.js"></script>
 <script src="../assets/hw.js?v=28"></script>
-<script src="../assets/exam.js?v=3"></script>
+<script src="../assets/exam.js?v=4"></script>
 <script>
 const LIVE='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
 const qp=new URLSearchParams(location.search);const API_URL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&qp.get('api')?qp.get('api'):LIVE;
@@ -412,7 +412,8 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
  const loadFabric=()=>window.fabric?Promise.resolve():new Promise((res,rej)=>{
   const sc=document.createElement('script');
   sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';
-  sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+  sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(()=>window.GharsRich||new Promise((res,rej)=>{
+  const sc=document.createElement('script');sc.src='../assets/rich-text.js?v=1';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})).then(()=>window.GharsRich.fonts());
  const approvedTpl=async type=>{
   try{const r=await window.gharsTplGet(api,type);const d=r.template&&r.template.design;
    return d&&d.pages?d:null;
@@ -426,18 +427,13 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
    const walk=o=>{
     if(!o||typeof o!=='object')return;
     if(typeof o.text==='string'){
-     let t=o.text;
-     rows.forEach((e,i)=>{
-      t=t.split('<<المعلم'+(i+1)+'>>').join(e.teacher)
-         .split('<<اسم المعلم '+(i+1)+'>>').join(e.teacher)
-         .split('<<الدرجة'+(i+1)+'>>').join(String(e.total))
-         .split('<<درجة '+(i+1)+'>>').join(String(e.total));});
-     t=t.split('<<الفترة>>').join(P.value).split('<<رقم التقرير>>').join(R.value)
-        .split('<<التاريخ>>').join(new Date().toLocaleDateString('ar-SA'));
+     const vals={'الفترة':P.value,'رقم التقرير':R.value,'التاريخ':new Date().toLocaleDateString('ar-SA')};
+     rows.forEach((e,i)=>{vals['المعلم'+(i+1)]=vals['اسم المعلم '+(i+1)]=e.teacher;vals['الدرجة'+(i+1)]=vals['درجة '+(i+1)]=String(e.total)});
+     GharsRich.fill(o,vals);let t=o.text;
      const nm=String(o._name||'');
      let m=nm.match(/^اسم المعلم (\d+)$/);if(m&&rows[+m[1]-1])t=rows[+m[1]-1].teacher;
      m=nm.match(/^درجة (\d+)$/);if(m&&rows[+m[1]-1])t=String(rows[+m[1]-1].total);
-     o.text=t;
+     GharsRich.retext(o,t);
     }
     (o.objects||[]).forEach(walk);
    };
