@@ -187,7 +187,7 @@ async function teacher(host, ctx) {
 let kit = null;
 function lib() { return kit || (kit = new Promise((ok, no) => { if (window.TqRep && TqRep.start) return ok(); const s = document.createElement('script'); s.src = BASE + 'tq-report.js?v=exam1'; s.onload = ok; s.onerror = () => { kit = null; no(new Error('lib')); }; document.head.appendChild(s); })); }
 const W = 1240, M = 70, NAVY = '#283370', SOFT = '#4a5488', SUB = 'برنامج غرس – جمعية غراس لتنمية الطفل';
-const gCell = (d, g) => (X, Y, w, h) => { const c = gOf(g) || [NOT, 0, '#EEF3F8', SOFT]; d.font(19, 700); const tw = d.x.measureText(c[0]).width + 30; d.rr(X + w - 14 - tw, Y + h / 2 - 17, tw, 34, 17, c[2]); d.T(c[0], X + w - 29, Y + h / 2, 19, 700, c[3]); };
+const gCell = (d, g) => (X, Y, w, h) => { const c = gOf(g) || [NOT, 0, '#EEF3F8', SOFT]; const k = Math.min(34, h - 6), f = k < 30 ? 16 : 19; d.font(f, 700); const tw = d.x.measureText(c[0]).width + 30; d.rr(X + w - 14 - tw, Y + h / 2 - k / 2, tw, k, k / 2, c[2]); d.T(c[0], X + w - 29, Y + h / 2, f, 700, c[3]); };
 function kpi(d, R, n, first) {
   const t = R.map(r => r.total), av = mean(t), top = d.y; d.section(first, 330); const y = d.y;
   d.ring(M + 160, y + 148, 118, av, 100, 'المتوسط من ١٠٠', av == null ? NAVY : grade(av)[2]);
@@ -196,6 +196,15 @@ function kpi(d, R, n, first) {
   let X = W - M; const BW = W - 2 * M, L = GR.map(g => [g, R.filter(r => r.grade === g[0]).length]);
   L.forEach(([g, c]) => { const w = BW * c / R.length; d.x.fillStyle = g[2]; d.x.fillRect(X - w, d.y, w, 34); X -= w; }); d.y += 60; X = W - M;
   L.forEach(([g, c]) => { d.rr(X - 26, d.y - 10, 26, 20, 10, g[2]); d.T(g[0] + ': ' + AR(c), X - 38, d.y, 22, 700); X -= 270; }); d.y += 46;
+}
+// ملخص مختصر في سطر واحد، للفصول الكثيرة حتى يبقى التقرير صفحة A4 واحدة
+function kpiRow(d, R, n, bar) {
+  const t = R.map(r => r.total), av = mean(t), w = (W - 2 * M - 56) / 5;
+  [['المختبَرون', AR(R.length) + ' من ' + AR(n), GR[0][2]], ['المتوسط من ١٠٠', av == null ? '—' : AR(av), av == null ? NAVY : grade(av)[2]], ['ممتاز', AR(R.filter(r => r.grade === 'ممتاز').length), GR[1][2]], ['أعلى مجموع', t.length ? AR(Math.max(...t)) : '—', GR[2][2]], ['أدنى مجموع', t.length ? AR(Math.min(...t)) : '—', GR[3][2]]].forEach((z, i) => d.tile(W - M - w - i * (w + 14), d.y, w, 100, z[1], z[0], z[2]));
+  d.y += 116; if (!bar || !R.length) return;
+  let X = W - M; const L = GR.map(g => [g, R.filter(r => r.grade === g[0]).length]);
+  L.forEach(([g, c]) => { const bw = (W - 2 * M) * c / R.length; d.x.fillStyle = g[2]; d.x.fillRect(X - bw, d.y, bw, 18); X -= bw; }); d.y += 38; X = W - M;
+  L.forEach(([g, c]) => { d.rr(X - 26, d.y - 10, 26, 20, 10, g[2]); d.T(g[0] + ': ' + AR(c), X - 38, d.y, 21, 700); X -= 270; }); d.y += 26;
 }
 const COLS = [['م', .05], ['اسم الطالب', .33], ['القراءة ٧٠', .11], ['القرآن ٢٠', .11], ['التحفة ١٠', .11], ['المجموع', .11], ['التقدير', .18]];
 const rowsOf = (d, names, by) => names.map((n, i) => { const r = by[n]; return [AR(i + 1), n].concat(r ? [AR(r.b), AR(r.q), AR(r.t), AR(r.total), gCell(d, r.grade)] : ['—', '—', '—', '—', gCell(d, '')]); });
@@ -208,11 +217,17 @@ function classPdf(D, c, term, ctx) {
     d.head('تقرير نتائج الاختبار النهائي', SUB, hd(s.date));
     d.boxes([['المعلم', c.teacher, .3], ['القاعة', AR(c.room || '—'), .12], ['المرحلة', s.stage, .36], ['الفصل الدراسي', term, .22]]);
     d.boxes([['مؤدي الاختبار', s.by, .6], ['تاريخ الاختبار', hd(s.date), .4]]);
-    kpi(d, R, c.students.length, 'ملخص الفصل');
-    d.section('نتائج الطلاب', 200); d.table(COLS, rowsOf(d, c.students, byName(R)));
-    if (s.notes) { d.section('ملاحظات عامة', 80); d.wrap(s.notes, W - 2 * M, 24).forEach(l => { d.need(40); d.T(l, W - M, d.y + 14, 24, 500, SOFT); d.y += 40; }); d.y += 16; }
-    d.need(240); const y = d.y + 10, bw = (W - 2 * M - 40) / 2, im = await Promise.all([s.sig1, s.sig2].map(z => z ? TqRep.loadImg(z) : null));
-    [['توقيع مؤدي الاختبار', s.by], ['توقيع المعلم', c.teacher]].forEach((z, i) => { const X = i ? M : M + bw + 40; d.rr(X, y, bw, 210, 20, '#fff', '#D9E2EE'); if (im[i]) d.x.drawImage(im[i], X + (bw - 390) / 2, y + 8, 390, 130); d.T(z[0], X + bw / 2, y + 152, 21, 500, SOFT, 'center'); d.T(z[1] || '', X + bw / 2, y + 184, 23, 700, NAVY, 'center'); }); d.y = y + 230;
+    // كل شيء في صفحة A4 واحدة: التواقيع ثابتة أسفل الصفحة، والجدول والملخص يتكيفان مع عدد الطلاب والملاحظات
+    const n = c.students.length, SH = 176, sy = 1754 - 44 - SH, im = await Promise.all([s.sig1, s.sig2].map(z => z ? TqRep.loadImg(z) : null));
+    const NT = [[24, 38], [22, 34], [20, 28]].map(z => { const L = s.notes ? d.wrap(s.notes, W - 2 * M, z[0], 500) : []; return { L, z, h: L.length ? 62 + L.length * z[1] + 6 : 0 }; });
+    const room = [540, 278, 178].map((top, i) => (sy - 16 - 24 - d.y - top - NT[i].h) / (n + 1));   // ارتفاع السطر المتاح في كل توزيع
+    let m = room[0] >= 44 ? 0 : room[1] >= 30 ? 1 : 2; const fits = room[m] >= 27, rowH = fits ? Math.min(54, Math.floor(room[m])) : 44, nt = NT[m];
+    m ? kpiRow(d, R, n, m === 1) : kpi(d, R, n, 'ملخص الفصل');
+    d.section('نتائج الطلاب', 60); d.table(COLS, rowsOf(d, c.students, byName(R)), rowH);
+    if (nt.L.length) { d.section('ملاحظات عامة', 20); nt.L.forEach(l => { if (!fits) d.need(nt.z[1]); d.T(l, W - M, d.y + nt.z[1] / 2 - 4, nt.z[0], 500, SOFT); d.y += nt.z[1]; }); }
+    if (!fits && d.y > sy - 16) d.page(false);
+    const bw = (W - 2 * M - 40) / 2;
+    [['توقيع مؤدي الاختبار', s.by], ['توقيع المعلم', c.teacher]].forEach((z, i) => { const X = i ? M : M + bw + 40; d.rr(X, sy, bw, SH, 20, '#fff', '#D9E2EE'); if (im[i]) d.x.drawImage(im[i], X + (bw - 318) / 2, sy + 6, 318, 106); d.T(z[0], X + bw / 2, sy + 126, 20, 500, SOFT, 'center'); d.T(z[1] || '', X + bw / 2, sy + 154, 22, 700, NAVY, 'center'); });
   }, 'تقرير الاختبار النهائي - ' + c.teacher + ' - الفصل ' + term);
 }
 function generalPdf(G, opt, ctx) {   // G: [{c, names, R}]
