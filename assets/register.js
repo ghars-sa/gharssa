@@ -147,11 +147,11 @@
     D.querySelectorAll('#rgIdT .rg-pill').forEach(function (b) { b.onclick = function () { D.querySelectorAll('#rgIdT .rg-pill').forEach(function (y) { y.classList.remove('on'); }); b.classList.add('on'); d.__idType = b.dataset.v; mode0(); err.textContent = ''; x.innerHTML = ''; inp.focus(); }; });
     var check = function () {
       var id = norm(inp.value); if (pass() ? id.length < 5 : id.length !== 10) { err.textContent = pass() ? 'اكتب رقم الجواز كاملاً' : 'رقم الهوية يجب أن يكون ١٠ أرقام'; inp.focus(); return; }
-      err.textContent = ''; go.disabled = true; go.textContent = 'جارٍ التحقق…';
+      err.textContent = ''; go.disabled = true; go.textContent = 'جارٍ التحقق…'; var off = window.GharsLoad ? GharsLoad.cover(box.querySelector('.rg'), 'جارٍ التحقق من البيانات...') : function () { };
       if (!fresh) { waiting = check; return; }
       started = true;
       api('reg.lookup', { id: id, idType: d.__idType }).then(function (r) {
-        go.disabled = false; go.textContent = 'تحقّق ومتابعة';
+        off(); go.disabled = false; go.textContent = 'تحقّق ومتابعة';
         if (!r.ok) { err.textContent = r.error; return; }
         d[keyF.id] = id;
         if (!r.exists) { mode = 'new'; si = 0; step(); return; }
@@ -171,9 +171,9 @@
     go.textContent = 'عرض البيانات'; p.focus();
     var send = function () {
       var v = dig(p.value); if (v.length !== 4) { e.textContent = 'اكتب ٤ أرقام'; return; }
-      go.disabled = true; go.textContent = 'جارٍ التحقق…';
+      go.disabled = true; go.textContent = 'جارٍ التحقق…'; var off = window.GharsLoad ? GharsLoad.cover(box.querySelector('.rg'), 'جارٍ فتح بيانات ابنك...') : function () { };
       api('reg.lookup', { id: id, p4: v, idType: d.__idType }).then(function (r) {
-        go.disabled = false; go.textContent = 'عرض البيانات';
+        off(); go.disabled = false; go.textContent = 'عرض البيانات';
         if (!r.ok) { e.textContent = r.error; return; }
         p4 = v; mode = 'edit'; Object.keys(r.data || {}).forEach(function (k) { if (r.data[k] !== '' && r.data[k] != null) d[k] = r.data[k]; });
         steps.forEach(function (st) { st.fields.forEach(function (f) { if (f.type === 'checks' && typeof d[f.id] === 'string') d[f.id] = d[f.id] ? d[f.id].split(/،\s*|,\s*/) : []; }); });
