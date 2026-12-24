@@ -231,6 +231,7 @@ details.tqdd[open] summary::after{content:" ▴"}
 <script src="../assets/report.js"></script>
 <script src="../assets/hw.js?v=28"></script>
 <script src="../assets/exam.js?v=5"></script>
+<script src="../assets/loader.js?v=1"></script>
 <script src="../assets/fast.js?v=1"></script>
 <script>
 const LIVE='https://script.google.com/macros/s/AKfycbwtAZTJu0tl13PkE6D7NjqMbjtnZzopZAuQ5gwiIbdR5K9pMJHAbUBomCkAHujd7-vLyA/exec';
@@ -258,14 +259,14 @@ function forgetPin(){try{localStorage.removeItem('ghars_tme');localStorage.remov
 function login(msg){const hasSaved=savedPin()!==null;$('#app').innerHTML=`<div class="card login"><h2>أدخل رمزك</h2><p>اكتب رمز الدخول الذي أعطاك إياه مدير البرنامج</p>
 <div class="pins">${[0,1,2,3,4,5].map(i=>`<input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="الرقم ${i+1}" autocomplete="off">`).join('')}</div><label class="rem"><input type="checkbox" id="rem" ${rememberPref()?'checked':''}> حفظ الرمز على هذا الجهاز (لا أحتاج إدخاله كل مرة)</label><div class="err" role="alert">${esc(msg||'')}</div><button class="btn" id="go">دخول</button>${hasSaved?'<button class="btn g" id="forget" type="button" style="margin-top:10px">إلغاء حفظ الرمز من هذا الجهاز</button>':''}</div>`;
  const ins=[...document.querySelectorAll('.pins input')];const norm=v=>v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
- const go=async(auto)=>{const pin=typeof auto==='string'?auto:ins.map(i=>i.value).join('');if(pin.length<6){$('.err').textContent='اكتب الرمز كاملًا';return}$('.err').textContent='جارٍ الدخول...';
-  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a:'pinlogin',pin})}).then(x=>x.json()).catch(()=>({ok:false,error:'net'}));if(!r.ok)throw Object.assign(new Error(r.error),{msg:r.error==='auth'?'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs':r.error==='net'?'تعذّر الاتصال، تحقّق من الإنترنت':(ERR[r.error]||'حدث خطأ')});TOK=r.tok;try{sessionStorage.setItem('ghars_ttok',TOK);const rem=typeof auto==='string'?rememberPref():$('#rem').checked;localStorage.setItem('ghars_trem',rem?'1':'0');if(rem){localStorage.setItem('ghars_tpin',btoa(pin));localStorage.setItem('ghars_ttok_l',TOK)}else forgetPin()}catch(e){}setMe(r);shell()}catch(e){if(typeof auto==='string'&&e.message==='badpin'){forgetPin();const f=$('#forget');if(f)f.remove()}$('.err').textContent=e.msg;ins.forEach(i=>i.value='');ins[0].focus()}};
+ const go=async(auto)=>{const pin=typeof auto==='string'?auto:ins.map(i=>i.value).join('');if(pin.length<6){$('.err').textContent='اكتب الرمز كاملًا';return}$('.err').textContent='';const off=GharsLoad.cover($('#app .card.login'),'جارٍ الدخول...');
+  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a:'pinlogin',pin})}).then(x=>x.json()).catch(()=>({ok:false,error:'net'}));if(!r.ok)throw Object.assign(new Error(r.error),{msg:r.error==='auth'?'الخادم لم يُحدَّث بعد: انشر «إصدار جديد» من Api.gs':r.error==='net'?'تعذّر الاتصال، تحقّق من الإنترنت':(ERR[r.error]||'حدث خطأ')});TOK=r.tok;try{sessionStorage.setItem('ghars_ttok',TOK);const rem=typeof auto==='string'?rememberPref():$('#rem').checked;localStorage.setItem('ghars_trem',rem?'1':'0');if(rem){localStorage.setItem('ghars_tpin',btoa(pin));localStorage.setItem('ghars_ttok_l',TOK)}else forgetPin()}catch(e){}setMe(r);shell()}catch(e){off();if(typeof auto==='string'&&e.message==='badpin'){forgetPin();const f=$('#forget');if(f)f.remove()}$('.err').textContent=e.msg;ins.forEach(i=>i.value='');ins[0].focus()}};
  ins.forEach((inp,i)=>{inp.addEventListener('input',()=>{const v=norm(inp.value);if(v.length>1){v.slice(0,6).split('').forEach((c,j)=>{if(ins[i+j])ins[i+j].value=c})}else inp.value=v;const n=ins.findIndex(x=>!x.value);if(n>=0)ins[n].focus();else go()});
   inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!inp.value&&ins[i-1])ins[i-1].focus();if(e.key==='Enter')go()})});
  $('#rem').onchange=e=>{try{localStorage.setItem('ghars_trem',e.target.checked?'1':'0')}catch(x){}const pin=ins.map(i=>i.value).join('');if(e.target.checked&&pin.length===6){try{localStorage.setItem('ghars_tpin',btoa(pin))}catch(x){}$('.err').textContent='حُفظ الرمز على هذا الجهاز ✓'}if(!e.target.checked){forgetPin();const f=$('#forget');if(f)f.remove();$('.err').textContent='أُلغي حفظ الرمز من هذا الجهاز'}};
  const fg=$('#forget');if(fg)fg.onclick=()=>{forgetPin();try{localStorage.setItem('ghars_trem','0')}catch(x){}$('#rem').checked=false;fg.remove();$('.err').textContent='أُلغي حفظ الرمز من هذا الجهاز، اكتب رمزك للدخول'};
  $('#go').onclick=()=>go();ins[0].focus();
- {const sp=savedPin();if(sp){$('.err').textContent='جارٍ الدخول تلقائيًا...';go(sp)}}}
+ {const sp=savedPin();if(sp){go(sp)}}}
 function savedPin(){try{const v=localStorage.getItem('ghars_tpin');return v?atob(v):null}catch(e){return null}}
 
 async function maybeSendReport(d,s,r){if(!r||!r.notify||typeof drawGharsReport!=='function')return;try{const [gh,gs]=await Promise.all([loadImg('../assets/img/gheras_h.png'),loadImg('../assets/img/ghars_h.png')]);
@@ -1000,7 +1001,7 @@ const Tq=(()=>{
  return {open,today};
 })();
 (async()=>{const c=cachedMe();if(c&&c.u&&(TOK||savedPin())){ME=c.u;SHEETS=c.s||[];shell();try{setMe(await RAW('me'),true)}catch(e){}return}
- if(TOK){try{setMe(await RAW('me'));return shell()}catch(e){if(document.querySelector('.pins'))return}}login()})();
+ if(TOK){$('#app').appendChild(GharsLoad.el('جارٍ فتح البوابة...'));try{setMe(await RAW('me'));return shell()}catch(e){if(document.querySelector('.pins'))return}}login()})();
 
 /* ================= واجب اليوم ================= */
 async function openHw(host){
