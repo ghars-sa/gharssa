@@ -137,7 +137,7 @@
   }
   var lastCode = '', mode = 'att';
   function load(v, btn) {
-    lastCode = v;
+    lastCode = v; if (!btn && window.GharsLoad) GharsLoad.cover(box.querySelector('.rp-form'), mode === 'hw' ? 'جارٍ فتح واجب اليوم...' : mode === 'cert' ? 'جارٍ تجهيز الشهادة...' : 'جارٍ تجهيز التقرير...');
     return fetch(API, { method: 'POST', body: JSON.stringify({ a: mode === 'tq' ? 'rep.tq' : mode === 'hw' ? 'hw.parent' : mode === 'cert' ? 'cert.parent' : 'rep.att', code: v }) }).then(function (r) { return r.json(); }).then(function (r) {
       if (r.ok) return mode === 'tq' ? showTq(r) : mode === 'hw' ? showHw(r) : mode === 'cert' ? showCert(r) : show(r);
       var ec = String(r.error || '').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40);
