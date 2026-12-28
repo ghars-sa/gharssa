@@ -174,6 +174,7 @@ input:focus,select:focus,textarea:focus{background:#fff}
 .btn{font-size:14px;padding:9px 22px}.btn.g{border-width:1px}.btn.sm{font-size:12.5px}.add{border-width:1.5px;font-size:13.5px}
 table.lt{font-size:13.5px}.note{font-size:13px;border-inline-start:4px solid var(--yellow)}.czg>summary{font-size:15px}.gtype b{font-size:15.5px}.gtype span{font-size:13px}
 .astats div{background:#fff;border:1px solid var(--line)}
+.svqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}.svq{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}.svq b{display:block;font-size:13.5px}.svq small{color:var(--soft)}.svb{display:flex;height:26px;border-radius:9px;overflow:hidden;margin:8px 0;gap:2px}.svb i{font-style:normal;color:#fff;font-weight:700;font-size:12.5px;display:grid;place-items:center;min-width:34px}
 .sec>.row+*{margin-top:14px}.panel .exg{align-items:stretch}.panel .exg label{align-content:start}
 .panel .exs div{background:#fff;border:1px solid var(--line)}.panel .exs b{font-size:21px}.panel .exT{border-width:1px}.panel .exg label{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:13px;color:var(--soft)}.panel .exg input,.panel .exg select{border-width:1px;background:#F7FAFC;color:var(--navy)}
 @media(max-width:600px){.top{padding:10px 14px;gap:8px}.top h1{font-size:18px;line-height:1.5}.top h1 small{display:block;font-size:12.5px!important}.top a,.top button{font-size:12.5px;padding:5px 12px}.savebar{padding:10px 12px;gap:8px}.savebar span{font-size:12.5px;line-height:1.6}.savebar .btn{padding:9px 14px;font-size:13px;white-space:nowrap}.panel{padding:12px 10px}.sec{padding:10px}.sec>h3.sub:first-child{margin:-10px -10px 10px}.ibody{padding:10px}.ihead{flex-wrap:wrap;row-gap:6px}.ihead .t{flex:1 1 130px;white-space:normal!important;overflow:visible}.ihead .ib{width:32px;height:32px}label.f,.f{padding:10px 11px 11px}.f .f{padding:9px}}
@@ -213,7 +214,7 @@ function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast on'
 async function CALL(a,data={}){let r;try{r=await fetch(API_URL,{method:'POST',body:JSON.stringify({a,tok:TOK,...data})}).then(x=>x.json())}catch(e){throw Object.assign(new Error('net'),{msg:'تعذّر الاتصال بالخادم، تحقّق من الإنترنت'})}
  if(!r.ok){const e=new Error(r.error);e.code=r.error;e.msg=ERR[r.error]||('خطأ: '+r.error);if(r.error==='auth'&&ME){ME=null;forgetMe();loginView(e.msg)}throw e}return r}
 /* آخر بيانات محفوظة تظهر فورًا ثم تُحدَّث بصمت (assets/fast.js). 2 = يبقى في التبويب فقط لأن فيه جوالات أو إيميلات */
-const FAST=GharsFast.create({raw:CALL,uid:()=>ME?ME.email:'',reads:{'content.get':1,'students.get':2,'users.get':2,'accounts.get':2,'rep.cfg':2,'reg.admin':1,'storage.get':1,'eval.admin':1,'svc.admin':1,'staff.list':1,'att.cfg':1,'letters.get':1,'exam.admin':1,'cert.settings.get':1},
+const FAST=GharsFast.create({raw:CALL,uid:()=>ME?ME.email:'',reads:{'content.get':1,'students.get':2,'users.get':2,'accounts.get':2,'rep.cfg':2,'reg.admin':1,'storage.get':1,'eval.admin':1,'svc.admin':1,'staff.list':1,'att.cfg':1,'letters.get':1,'exam.admin':1,'cert.settings.get':1,'cert.surveys':2},
  soft:{status:1,me:1,login:1,logout:1,password:1,'exam.scores':1,'exam.sigs':1,'tq.load':1,'tq.report':1,'tpl.get':1,'tpl.list':1,'att.check':1,'rep.test':1,'report.send':1,'cert.upload':1,'media.vpart':1},
  links:{students:['letters','exam'],letters:[],users:['exam'],exam:['users'],staff:['svc','eval','users'],sheets:['students','letters','users'],att:['exam'],media:['storage','content'],content:['storage'],settings:['content','storage'],reg:[]},
  onFresh:(a,d)=>{if(a==='content.get'){if(C&&JSON.stringify(C)===ORIG&&d.sha!==SHA){useContent(d);if(CONTENT_TABS.includes(tab))FR.fresh()}return}if((TAB_READS[tab]||[]).includes(a)||(a==='letters.get'&&tab==='letters'))FR.fresh()}});
@@ -895,6 +896,18 @@ async function renderCert(kid,vals){
  return urls;
 }
 function fname(kid,year,sem){return (kid.name+' - '+year+' - '+sem).replace(/[\\/:*?"<>|]/g,'-')}
+async function svResults(H){
+ var AN=function(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})},r;
+ try{r=await api('cert.surveys')}catch(e){H.innerHTML='<p class="help">'+esc(e.msg||'تعذّر تحميل النتائج')+'</p>';return}
+ var W=r.rows||[];if(!W.length){H.innerHTML='<p class="note">لم يصل أي استبيان بعد. ستظهر النتائج هنا فور تعبئة أول ولي أمر.</p>';return}
+ var EM={'نعم':['😍','#0AA4AD'],'ربما':['🤔','#FDB515'],'لا':['😔','#DE4A52'],'سعيد':['😄','#0AA4AD'],'راضي':['🙂','#FDB515'],'غير راضي':['😕','#283370'],'حزين':['😢','#DE4A52']};
+ var bar=function(t,k,L){var V=W.filter(function(x){return x[k]}),n=V.length;if(!n)return '';return '<div class="svq"><b>'+t+'</b><div class="svb">'+L.map(function(a){var c=V.filter(function(x){return x[k]===a}).length,p=Math.round(c/n*100);return c?'<i style="flex:'+c+';background:'+EM[a][1]+(EM[a][1]==='#FDB515'?';color:#283370':'')+'" title="'+a+'">'+AN(p)+'٪</i>':''}).join('')+'</div><small>'+L.map(function(a){return EM[a][0]+' '+a+' '+AN(V.filter(function(x){return x[k]===a}).length)}).join(' &nbsp; ')+'</small></div>'};
+ var Y=['نعم','لا'],M=['نعم','ربما','لا'],T=W.filter(function(x){return x.note||x.why}),pa=W.filter(function(x){return x.who!=='المستفيد'}).length;
+ H.innerHTML='<div class="astats"><div><b>'+AN(W.length)+'</b> استبيانًا من '+AN(r.total)+' طالبًا</div><div><b>'+AN(pa)+'</b> من أولياء الأمور</div><div><b>'+AN(W.length-pa)+'</b> من الطلاب</div></div>'
+ +'<div class="svqs">'+bar('هل حقق البرنامج فائدة وقيمة مضافة؟','value',M)+bar('هل ستعود للتسجيل مرة أخرى؟','back',M)+bar('هل ستوصي ببرامج الجمعية؟','tell',M)+bar('الاستمرار الفصل القادم','stay',Y)+bar('تجربة الطلاب','mood',['سعيد','راضي','غير راضي','حزين'])+'</div>'
+ +(T.length?'<details class="czg" open><summary>الملاحظات ('+AN(T.length)+')</summary><div class="czgb" style="padding:12px 16px">'+T.map(function(x){return '<p style="margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)"><b>'+esc(x.name)+'</b> <small>'+esc(x.why?'لم يعجبه':'ملاحظة')+'</small><br>'+esc(x.why||x.note)+'</p>'}).join('')+'</div></details>':'')
+ +'<details class="czg"><summary>كل الإجابات ('+AN(W.length)+')</summary><div class="tscroll" style="border:0"><table class="lt"><thead><tr><th class="nm">الطالب</th><th>من عبّأ</th><th>التجربة</th><th>الفائدة</th><th>العودة</th><th>التوصية</th><th>الاستمرار</th><th>البريد</th><th>الشهادة</th><th>الوقت</th></tr></thead><tbody>'
+ +W.map(function(x){var c=function(v){return v?EM[v][0]+' '+v:'—'};return '<tr><td class="nm">'+esc(x.name)+'<br><small>'+esc(x.teacher)+'</small></td><td>'+(x.who==='المستفيد'?'الطالب':'ولي الأمر')+'</td><td>'+c(x.mood)+'</td><td>'+c(x.value)+'</td><td>'+c(x.back)+'</td><td>'+c(x.tell)+'</td><td>'+c(x.stay)+'</td><td dir="ltr">'+esc(x.email)+'</td><td>'+(x.mail.indexOf('أُرسلت')===0?'✅ أُرسلت':x.mail?esc(x.mail):'—')+'</td><td dir="ltr">'+esc(x.at)+'</td></tr>'}).join('')+'</tbody></table></div></details>'}
 VIEWS.certs=async function(P){
  P.innerHTML='<h2>🎓 الشهادات</h2><p class="help">أنشئ شهادات الأطفال من قالب الشهادة المعتمد في محرر التصميم. أي تغيير تعتمده هناك ينعكس هنا وعلى موقع ولي الأمر تلقائيًا.</p>'
  +'<div id="certTplState" class="help">جارٍ فحص قالب الشهادة المعتمد...</div>'
@@ -907,7 +920,9 @@ VIEWS.certs=async function(P){
  +'<h3 class="sub">الأطفال</h3><div class="row"><input id="certSearch" placeholder="ابحث باسم الطفل..." style="flex:1;min-width:200px"><button class="btn g" id="certAll">تحديد الكل</button></div>'
  +'<div id="certKids" style="max-height:320px;overflow:auto;border:2px solid #D9E2EE;border-radius:14px;padding:10px;margin-top:10px">جارٍ تحميل الأطفال...</div>'
  +'<div class="row" style="margin-top:14px"><button class="btn g" id="certPreview">👁 معاينة أول محدد</button><button class="btn y" id="certDownload">⬇ تنزيل شهادات المحددين</button><a class="btn" href="designer.html?tpl=cert" target="_blank" rel="noopener">فتح قالب الشهادة في المحرر</a><a class="btn y" href="designer.html?tpl=cert&new=1" target="_blank" rel="noopener">＋ إنشاء قالب شهادة جديد</a></div>'
- +'<div id="certPrev" style="margin-top:14px"></div>';
+ +'<div id="certPrev" style="margin-top:14px"></div>'
+ +'<h3 class="sub">نتائج استبيان الشهادات</h3><p class="help">يُعبّأ قبل فتح الشهادة في الموقع، مرة واحدة لكل طالب في الفصل الدراسي، وتصل بعده نسخة الشهادة إلى البريد المكتوب.</p><div id="svRes"><p class="help">جارٍ تحميل النتائج...</p></div>';
+ svResults(P.querySelector('#svRes'));
  var st=P.querySelector('#certTplState');
  var tpl=await fetchTpl();
  st.innerHTML=certTpl?'✅ قالب الشهادة المعتمد: «'+esc(tpl.name||'شهادة')+'» — ينعكس أي اعتماد جديد تلقائيًا.':'⚠ لا يوجد قالب شهادة معتمد بعد. افتح المحرر، صمّم الشهادة بمتغيرات مثل &lt;&lt;الاسم&gt;&gt; و&lt;&lt;السنة&gt;&gt; و&lt;&lt;الفصل&gt;&gt;، ثم «✅ اعتماد كقالب تقرير» ← شهادة.';
