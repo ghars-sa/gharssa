@@ -24,8 +24,7 @@
     '.sv-a em{font-style:normal;font-size:52px;line-height:1.1;transition:transform .3s cubic-bezier(.2,1.7,.4,1)}.sv-a small{font-weight:500;font-size:14.5px;color:#4a5488;line-height:1.6}',
     '.sv-a:hover{transform:translateY(-4px);border-color:var(--k);box-shadow:0 14px 26px -18px rgba(40,51,112,.7)}.sv-a:hover em{transform:scale(1.12) rotate(-5deg)}.sv-a:focus-visible{outline:4px solid #FDB515;outline-offset:3px}',
     '.sv-a.on{border-color:var(--k);transform:scale(1.04);background:#fff;box-shadow:0 0 0 5px var(--t)}.sv-a.on em{animation:svp .5s}@keyframes svp{40%{transform:scale(1.35) rotate(9deg)}70%{transform:scale(.94)}}.sv-g.done .sv-a:not(.on){opacity:.35}',
-    '.sv-in{font:inherit;font-size:19px;width:100%;box-sizing:border-box;color:#283370;border:2px solid #D9E2EE;border-radius:20px;background:#F6F9FC;padding:15px 18px;margin-top:18px}.sv-in:focus{outline:none;border-color:var(--c);background:#fff;box-shadow:0 0 0 5px rgba(10,164,173,.13)}textarea.sv-in{min-height:128px;line-height:1.8;resize:vertical}.sv-in.em{direction:ltr;text-align:center;font-family:"Segoe UI",Tahoma,sans-serif}',
-    '.sv-ch{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;direction:ltr}.sv-ch button{all:unset;cursor:pointer;background:#EEF3F8;border-radius:99px;padding:9px 15px;font:600 15px "Segoe UI",Tahoma,sans-serif;color:#283370}.sv-ch button:hover,.sv-ch button:focus-visible{background:#0AA4AD;color:#fff}',
+    '.sv-in{font:inherit;font-size:19px;width:100%;box-sizing:border-box;color:#283370;border:2px solid #D9E2EE;border-radius:20px;background:#F6F9FC;padding:15px 18px;margin-top:18px}.sv-in:focus{outline:none;border-color:var(--c);background:#fff;box-shadow:0 0 0 5px rgba(10,164,173,.13)}textarea.sv-in{min-height:128px;line-height:1.8;resize:vertical}',
     '.sv-e{color:#C93640;font-weight:700;min-height:1.7em;margin:8px 0 0}',
     '.sv-go{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;margin-top:8px;padding:16px;border-radius:99px;text-align:center;font-weight:700;font-size:21px;background:#FDB515;color:#283370;box-shadow:0 6px 0 #D99600;transition:transform .15s,box-shadow .15s}.sv-go:active{transform:translateY(4px);box-shadow:0 2px 0 #D99600}.sv-go:focus-visible{outline:4px solid #283370;outline-offset:3px}',
     '.sv-sk{all:unset;cursor:pointer;margin-top:16px;padding:8px 18px;font-weight:700;color:#4a5488;text-decoration:underline;text-underline-offset:5px}.sv-sk:focus-visible{outline:3px solid #FDB515;border-radius:10px}',
@@ -47,8 +46,7 @@
     back: { t: 'شريكنا العزيز، هل ستعود للتسجيل في برامج جمعية غراس مرة أخرى؟', o: YNM },
     tell: { t: 'شريكنا العزيز، هل ستوصي ببرامج الجمعية للآخرين؟', o: YNM },
     stay: { t: 'هل سيستمر الابن معنا الفصل القادم؟', o: YN },
-    note: { t: 'مساحة حرة لملاحظاتك', s: 'اكتب ما تحب، أو تخطَّ هذه الخطوة ✨', x: 'ملاحظة، اقتراح، أو كلمة لمعلم ابنك...' },
-    email: { t: 'أين نرسل نسخة الشهادة؟ 📬', s: 'اكتب البريد الإلكتروني، وستظهر الشهادة هنا أيضًا مباشرة' }
+    note: { t: 'مساحة حرة لملاحظاتك', s: 'اكتب ما تحب، أو تخطَّ هذه الخطوة ✨', x: 'ملاحظة، اقتراح، أو كلمة لمعلم ابنك...' }
   };
   var last = null;   // إجابات ولي الأمر السابقة، ليكملها بضغطة واحدة لبقية أبنائه
 
@@ -74,7 +72,7 @@
     var root = box.querySelector('.sv'), w = root.querySelector('.sv-w'), top = root.querySelector('.sv-top');
     top.querySelector('.sv-bk').onclick = function () { if (!busy) go(at - 1, 1); };
     // مسار الأسئلة حسب من يعبّئ وإجاباته
-    var path = function () { return a.who === 'المستفيد' ? ['who', 'mood'].concat(/^(غير راضي|حزين)$/.test(a.mood || '') ? ['why'] : [], ['stayK', 'email']) : ['who', 'value', 'back', 'tell', 'stay', 'note', 'email']; };
+    var path = function () { return a.who === 'المستفيد' ? ['who', 'mood'].concat(/^(غير راضي|حزين)$/.test(a.mood || '') ? ['why'] : [], ['stayK']) : ['who', 'value', 'back', 'tell', 'stay', 'note']; };
     function grow(p, fin) {
       root.querySelector('.sv-stem').style.strokeDashoffset = 100 - Math.min(100, 30 + p * 75); root.querySelector('.sv-sun').style.top = (92 - p * 74) + 'px';
       [].forEach.call(root.querySelectorAll('[data-l]'), function (l) { var n = +l.dataset.l; l.classList.toggle('on', n === 9 ? !!fin : p >= n / 6.01 || (n === 1 && p >= 0)); });
@@ -83,7 +81,7 @@
     function body(h, back) { w.innerHTML = '<div class="sv-b' + (back ? ' back' : '') + '">' + h + '</div>'; var t = w.querySelector('h2'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } var y = root.getBoundingClientRect().top; if (y < 0 || y > innerHeight * .5) window.scrollTo({ top: y + scrollY - 90, behavior: 'smooth' }); return w.firstChild; }
     function intro(back) {
       at = -1; top.hidden = true; grow(0); var many = o.kids.length > 1;
-      var b = body('<div class="sv-cert"><div><i></i><i></i><i></i><i></i></div><b>🔒</b></div><h2>' + (kid ? 'شهادة ' + esc(kid.name) + ' بانتظاركم 🎓' : 'شهادات أبطالنا بانتظاركم 🎓') + '</h2><p class="sv-s">استبيان قصير، أقل من دقيقة، ومع كل إجابة تكبر غرستنا حتى تُفتح الشهادة وتصلكم نسخة منها على البريد.</p>' +
+      var b = body('<div class="sv-cert"><div><i></i><i></i><i></i><i></i></div><b>🔒</b></div><h2>' + (kid ? 'شهادة ' + esc(kid.name) + ' بانتظاركم 🎓' : 'شهادات أبطالنا بانتظاركم 🎓') + '</h2><p class="sv-s">استبيان قصير، أقل من دقيقة، ومع كل إجابة تكبر غرستنا حتى تُزهر وتُفتح الشهادة.</p>' +
         (many ? '<p class="sv-s"><b>اختر الطالب لنبدأ</b></p><div class="sv-k">' + o.kids.map(function (k, i) { return '<button type="button" class="sv-a" data-i="' + i + '" style="--k:#0AA4AD;--t:#F1FAFB"><em>🎓</em><span>' + esc(k.name) + '</span><u>←</u></button>'; }).join('') + '</div>' :
           '<div class="sv-e" role="alert"></div><button type="button" class="sv-go" data-go>لنبدأ 🌱</button>' + (last ? '<button type="button" class="sv-sk" data-same>إجاباتي نفسها التي كتبتها قبل قليل</button>' : '')), back);
       b.onclick = function (e) {
@@ -97,32 +95,30 @@
       top.hidden = false; root.style.setProperty('--c', ['#0AA4AD', '#F0A500', '#DE4A52', '#283370'][i % 4]); grow(i / P.length);
       top.querySelector('.sv-dots').innerHTML = P.map(function (x, j) { return '<i class="' + (j <= i ? 'on' : '') + '"></i>'; }).join(''); top.querySelector('small').textContent = AR(i + 1) + ' من ' + AR(P.length);
       var h = '<h2>' + q.t + '</h2>' + (q.s ? '<p class="sv-s">' + q.s + '</p>' : '');
-      if (q.o) h += '<div class="sv-g' + (q.o.length === 4 ? ' four' : '') + '" style="--n:' + q.o.length + '">' + q.o.map(function (x) { return '<button type="button" class="sv-a' + (a[k] === x[0] ? ' on' : '') + '" data-v="' + x[0] + '" style="--k:' + x[2][0] + ';--t:' + x[2][1] + '"><em aria-hidden="true">' + x[1] + '</em>' + (x[3] || x[0]) + (x[4] ? '<small>' + x[4] + '</small>' : '') + '</button>'; }).join('') + '</div>';
-      else if (id === 'email') h += '<input class="sv-in em" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com" aria-label="البريد الإلكتروني"><div class="sv-ch">' + ['@gmail.com', '@hotmail.com', '@icloud.com'].map(function (x) { return '<button type="button">' + x + '</button>'; }).join('') + '</div><div class="sv-e" role="alert"></div><button type="button" class="sv-go">افتح الشهادة 🎓</button>';
-      else h += '<textarea class="sv-in" maxlength="1000" aria-label="' + esc(q.t) + '" placeholder="' + q.x + '"></textarea><div class="sv-e" role="alert"></div><button type="button" class="sv-go">التالي</button>' + (q.need ? '' : '<button type="button" class="sv-sk">تخطّي</button>');
+      if (q.o) h += '<div class="sv-g' + (q.o.length === 4 ? ' four' : '') + '" style="--n:' + q.o.length + '">' + q.o.map(function (x) { return '<button type="button" class="sv-a' + (a[k] === x[0] ? ' on' : '') + '" data-v="' + x[0] + '" style="--k:' + x[2][0] + ';--t:' + x[2][1] + '"><em aria-hidden="true">' + x[1] + '</em>' + (x[3] || x[0]) + (x[4] ? '<small>' + x[4] + '</small>' : '') + '</button>'; }).join('') + '</div><div class="sv-e" role="alert"></div>';
+      else h += '<textarea class="sv-in" maxlength="1000" aria-label="' + esc(q.t) + '" placeholder="' + q.x + '"></textarea><div class="sv-e" role="alert"></div><button type="button" class="sv-go">' + (last1 ? 'افتح الشهادة 🎓' : 'التالي') + '</button>' + (q.need ? '' : '<button type="button" class="sv-sk">' + (last1 ? 'تخطّي وفتح الشهادة' : 'تخطّي') + '</button>');
       var b = body(h, back), inp = b.querySelector('.sv-in'), err = b.querySelector('.sv-e');
       if (q.o) b.onclick = function (e) {
-        var c = e.target.closest('.sv-a'); if (!c || busy) return; busy = true; a[k] = c.dataset.v;
+        var c = e.target.closest('.sv-a'); if (!c || busy) return; busy = true; err.textContent = ''; a[k] = c.dataset.v;
         [].forEach.call(b.querySelectorAll('.sv-a'), function (x) { x.classList.toggle('on', x === c); }); b.querySelector('.sv-g').classList.add('done'); grow((i + 1) / path().length);
-        setTimeout(function () { busy = false; go(i + 1); }, 520);
+        setTimeout(function () { busy = false; if (i === path().length - 1) submit(err); else go(i + 1); }, 520);
       };
       if (!inp) return; inp.value = a[k] || '';
       var next = function () {
         if (busy) return; var v = inp.value.trim(); a[k] = v;
-        if (id === 'email') { if (!/^[^@\s,;<>"]+@[^@\s,;<>"]+\.[A-Za-z]{2,}$/.test(v)) { err.textContent = v ? 'تأكد من كتابة البريد كاملًا، مثل name@gmail.com' : 'اكتب البريد الإلكتروني لنرسل الشهادة إليه'; return inp.focus(); } return submit(err); }
-        if (q.need && !v) { err.textContent = 'اكتب سطرًا واحدًا على الأقل'; return inp.focus(); } go(i + 1);
+        if (q.need && !v) { err.textContent = 'اكتب سطرًا واحدًا على الأقل'; return inp.focus(); } if (last1) return submit(err); go(i + 1);
       };
       b.querySelector('.sv-go').onclick = next; inp.oninput = function () { err.textContent = ''; };
-      if (id === 'email') { inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); next(); } }; [].forEach.call(b.querySelectorAll('.sv-ch button'), function (x) { x.onclick = function () { inp.value = inp.value.trim().split('@')[0] + x.textContent; err.textContent = ''; inp.focus(); }; }); }
-      var sk = b.querySelector('.sv-sk'); if (sk) sk.onclick = function () { a[k] = ''; go(i + 1); };
+      var sk = b.querySelector('.sv-sk'); if (sk) sk.onclick = function () { if (busy) return; a[k] = ''; if (last1) return submit(err); go(i + 1); };
     }
+    function undone() { var g = w.querySelector('.sv-g'); if (g) g.classList.remove('done'); }
     function submit(err) {
       if (busy) return; busy = true; grow(1, 1); var off = window.GharsLoad ? GharsLoad.cover(w.firstChild, 'شكرًا لكم 💛 جارٍ فتح الشهادة...') : function () { };
-      var t = a.who === 'المستفيد' ? { who: a.who, mood: a.mood, why: a.why, stay: a.stay } : { who: a.who, value: a.value, back: a.back, tell: a.tell, stay: a.stay, note: a.note }; t.email = a.email;
+      var t = a.who === 'المستفيد' ? { who: a.who, mood: a.mood, why: a.why, stay: a.stay } : { who: a.who, value: a.value, back: a.back, tell: a.tell, stay: a.stay, note: a.note };
       o.send(kid, t).then(function (r) {
         busy = false; if (r && r.ok) { last = a.who === 'المستفيد' ? null : Object.assign({}, a, { note: '' }); confetti(); return o.done(r, kid, t); }
-        off(); grow(.9); err.textContent = r && r.error === 'svmail' ? 'تأكد من كتابة البريد كاملًا، مثل name@gmail.com' : 'تعذّر الإرسال الآن، إجاباتك محفوظة هنا، اضغط مرة أخرى';
-      }, function () { busy = false; off(); grow(.9); err.textContent = 'تعذّر الاتصال، إجاباتك محفوظة هنا، اضغط مرة أخرى'; });
+        off(); grow(.9); undone(); err.textContent = 'تعذّر الإرسال الآن، إجاباتك محفوظة هنا، اضغط مرة أخرى';
+      }, function () { busy = false; off(); grow(.9); undone(); err.textContent = 'تعذّر الاتصال، إجاباتك محفوظة هنا، اضغط مرة أخرى'; });
     }
     intro();
   }
