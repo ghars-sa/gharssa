@@ -68,20 +68,14 @@
     }).catch(function () { form('تعذّر تحميل واجب اليوم الآن، حاول لاحقًا'); });
   }
 
-  // نسخة على البريد المكتوب في الاستبيان، مرة واحدة لكل شهادة
-  function mail(k, urls) {
-    var say = function (t) { var m = D.getElementById('rpMail'); if (m) m.textContent = t; };
-    fetch(API, { method: 'POST', body: JSON.stringify({ a: 'cert.mail', code: lastCode, child: k.name, teacher: k.teacher, data: urls.slice(0, 3).map(function (u) { return u.split(',')[1]; }) }) }).then(function (x) { return x.json(); })
-      .then(function (z) { say(z.ok ? '📬 أُرسلت نسخة الشهادة إلى ' + k.email : 'تعذّر إرسال النسخة بالبريد، حمّل الشهادة من الزر بالأسفل'); }).catch(function () { say('تعذّر إرسال النسخة بالبريد، حمّل الشهادة من الزر بالأسفل'); });
-  }
   function survey(kids, r, back) {
     var go = function () {
       GharsSurvey.open(box, { kids: kids, back: back || home,
         send: function (k, a) { return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'cert.survey', code: lastCode, child: k.name, teacher: k.teacher, a1: a }) }).then(function (x) { return x.json(); }); },
-        done: function (n, k, a) { n.kids.forEach(function (x) { if (x.name === k.name && x.teacher === k.teacher) { x.email = a.email; k = x; } }); showCert(n, k); } });
+        done: function (n) { showCert(n, true); } });
     };
     if (window.GharsSurvey) return go();
-    var sc = D.createElement('script'); sc.src = DIR + 'survey.js?v=1'; sc.onload = go; sc.onerror = function () { form('تعذّر فتح الاستبيان، تأكد من الإنترنت وحاول مرة أخرى'); }; D.head.appendChild(sc);
+    var sc = D.createElement('script'); sc.src = DIR + 'survey.js?v=2'; sc.onload = go; sc.onerror = function () { form('تعذّر فتح الاستبيان، تأكد من الإنترنت وحاول مرة أخرى'); }; D.head.appendChild(sc);
   }
   function showCert(r, sent) {
     var design = r.template && r.template.design;
@@ -98,7 +92,7 @@
       box.querySelector('.rp-back').onclick = home; return;
     }
     var year = r.year || '', sem = r.semester || r.term || '', reason = r.reason || '';
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + (sent ? '<div class="rp-thx" role="status">💛 شكرًا لكم! وصلنا رأيكم<small id="rpMail">📬 جارٍ إرسال نسخة الشهادة إلى بريدكم...</small></div>' : '') + r.kids.map(function (k, i) {
+    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + (sent ? '<div class="rp-thx" role="status">💛 شكرًا لكم! وصلنا رأيكم<small>الشهادة جاهزة، حمّلوها من الزر بالأسفل ⬇</small></div>' : '') + r.kids.map(function (k, i) {
       if (k.sv === false) return '<div class="rp-lock"><b>🔒</b><div><h2>شهادة ' + esc(k.name) + '</h2><p>بقي استبيان قصير لتُفتح</p></div><button class="btn y" type="button" data-open="' + i + '">افتح الشهادة 🌱</button></div>';
       return '<div class="rp-kid"><div class="rp-bar"><h2>🎓 شهادة ' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-cert="' + i + '">⬇ تحميل الشهادة</button><small data-certmsg="' + i + '"></small></div></div><div data-certprev="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز الشهادة...</p></div></div>';
     }).join('');
@@ -117,7 +111,6 @@
         renderCert(design, Object.assign({}, k, TX[nmK(k.name)] || {}), year, sem, reason).then(function (urls) {
           var host = box.querySelector('[data-certprev="' + i + '"]');
           if (host) host.innerHTML = urls.map(function (u) { return '<img src="' + u + '" style="max-width:100%;border:2px solid #D9E2EE;border-radius:18px;margin-bottom:10px">'; }).join('');
-          if (sent && sent.name === k.name && sent.teacher === k.teacher) mail(k, urls);
           var b = box.querySelector('[data-cert="' + i + '"]');
           if (b) b.onclick = function () {
             urls.forEach(function (u, j) {
