@@ -25,7 +25,9 @@
     '.rp-dl .btn[disabled]{opacity:.5;cursor:not-allowed;animation:none}' +
     '.rp-view{overflow:hidden;border-radius:18px;box-shadow:0 14px 40px -24px rgba(40,51,112,.6);background:#FFFFFF}' +
     '.rp-view>.grp{transform-origin:top right}' +
-    '.rp-pages{max-width:820px;margin:0 auto}';
+    '.rp-pages{max-width:820px;margin:0 auto}' +
+    '.rp-thx{display:grid;gap:4px;background:linear-gradient(135deg,#E2F5F6,#FFF4DA);border-radius:22px;padding:16px 20px;margin-bottom:20px;font-weight:700;font-size:20px;text-align:center}.rp-thx small{font-size:15.5px;font-weight:500;color:#4a5488}' +
+    '.rp-lock{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:#fff;border:2px dashed #FDB515;border-radius:24px;padding:18px 20px;margin-bottom:28px}.rp-lock>b{font-size:38px}.rp-lock>div{flex:1;min-width:180px}.rp-lock h2{margin:0;font-size:20px}.rp-lock p{margin:2px 0 0;color:#4a5488}.rp-lock .btn{font-size:17px}.rp-lock .btn,.rp-dl .btn{border:0;font-family:inherit}';
   D.head.appendChild(css);
   var ICON = {
     letters: '<svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="M8 8h6M8 12h4"/></svg>',
@@ -66,22 +68,43 @@
     }).catch(function () { form('تعذّر تحميل واجب اليوم الآن، حاول لاحقًا'); });
   }
 
-  function showCert(r) {
+  // نسخة على البريد المكتوب في الاستبيان، مرة واحدة لكل شهادة
+  function mail(k, urls) {
+    var say = function (t) { var m = D.getElementById('rpMail'); if (m) m.textContent = t; };
+    fetch(API, { method: 'POST', body: JSON.stringify({ a: 'cert.mail', code: lastCode, child: k.name, teacher: k.teacher, data: urls.slice(0, 3).map(function (u) { return u.split(',')[1]; }) }) }).then(function (x) { return x.json(); })
+      .then(function (z) { say(z.ok ? '📬 أُرسلت نسخة الشهادة إلى ' + k.email : 'تعذّر إرسال النسخة بالبريد، حمّل الشهادة من الزر بالأسفل'); }).catch(function () { say('تعذّر إرسال النسخة بالبريد، حمّل الشهادة من الزر بالأسفل'); });
+  }
+  function survey(kids, r, back) {
+    var go = function () {
+      GharsSurvey.open(box, { kids: kids, back: back || home,
+        send: function (k, a) { return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'cert.survey', code: lastCode, child: k.name, teacher: k.teacher, a1: a }) }).then(function (x) { return x.json(); }); },
+        done: function (n, k, a) { n.kids.forEach(function (x) { if (x.name === k.name && x.teacher === k.teacher) { x.email = a.email; k = x; } }); showCert(n, k); } });
+    };
+    if (window.GharsSurvey) return go();
+    var sc = D.createElement('script'); sc.src = DIR + 'survey.js?v=1'; sc.onload = go; sc.onerror = function () { form('تعذّر فتح الاستبيان، تأكد من الإنترنت وحاول مرة أخرى'); }; D.head.appendChild(sc);
+  }
+  function showCert(r, sent) {
     var design = r.template && r.template.design;
     if (typeof design === 'string') { try { design = JSON.parse(design); } catch (e) { design = null; } }
     if (r.off) {
       box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>شهادة ابني 🎓</h2><p>الشهادات غير متاحة حاليًا، وستظهر هنا فور إتاحتها بإذن الله 🌱</p></div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
+    // الاستبيان أولًا: الخادم لا يرسل الشهادة قبل تعبئته (assets/survey.js)
+    var LK = (r.kids || []).filter(function (k) { return k.sv === false; });
+    if (r.survey && LK.length === r.kids.length) return survey(LK, r);
     if (!design || !design.pages || !r.kids || !r.kids.length) {
       box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>شهادة ابني 🎓</h2><p>لم تُعتمد شهادة بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
     var year = r.year || '', sem = r.semester || r.term || '', reason = r.reason || '';
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + r.kids.map(function (k, i) {
+    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + (sent ? '<div class="rp-thx" role="status">💛 شكرًا لكم! وصلنا رأيكم<small id="rpMail">📬 جارٍ إرسال نسخة الشهادة إلى بريدكم...</small></div>' : '') + r.kids.map(function (k, i) {
+      if (k.sv === false) return '<div class="rp-lock"><b>🔒</b><div><h2>شهادة ' + esc(k.name) + '</h2><p>بقي استبيان قصير لتُفتح</p></div><button class="btn y" type="button" data-open="' + i + '">افتح الشهادة 🌱</button></div>';
       return '<div class="rp-kid"><div class="rp-bar"><h2>🎓 شهادة ' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-cert="' + i + '">⬇ تحميل الشهادة</button><small data-certmsg="' + i + '"></small></div></div><div data-certprev="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز الشهادة...</p></div></div>';
     }).join('');
     box.querySelector('.rp-back').onclick = home;
+    [].forEach.call(box.querySelectorAll('[data-open]'), function (b) { b.onclick = function () { survey([r.kids[+b.dataset.open]], r, function () { showCert(r); }); }; });
+    if (sent) window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' });
     var fab = window.fabric ? Promise.resolve() : new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
     fab = fab.then(function () { return window.GharsRich || new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = DIR + 'rich-text.js?v=2'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); }); }).then(function () { return window.GharsRich.fonts(); });
     // المرحلة والدرجة من قياس المستوى لنفس الرقم
@@ -90,10 +113,11 @@
         for (var j = ds.length - 1; j >= 0; j--) { if (!o.level && ds[j].lvl) o.level = ds[j].lvl; if (o.score == null && (String(ds[j].pre || '') || String(ds[j].post || ''))) { o.score = ds[j].pre; o.grade = ds[j].post; } }
         m[nmK(q.name)] = o; }); return m; }).catch(function () { return {}; });
     Promise.all([fab, tqx]).then(function (z) { var TX = z[1];
-      r.kids.forEach(function (k, i) {
+      r.kids.forEach(function (k, i) { if (k.sv === false) return;
         renderCert(design, Object.assign({}, k, TX[nmK(k.name)] || {}), year, sem, reason).then(function (urls) {
           var host = box.querySelector('[data-certprev="' + i + '"]');
           if (host) host.innerHTML = urls.map(function (u) { return '<img src="' + u + '" style="max-width:100%;border:2px solid #D9E2EE;border-radius:18px;margin-bottom:10px">'; }).join('');
+          if (sent && sent.name === k.name && sent.teacher === k.teacher) mail(k, urls);
           var b = box.querySelector('[data-cert="' + i + '"]');
           if (b) b.onclick = function () {
             urls.forEach(function (u, j) {
