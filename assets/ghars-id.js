@@ -102,9 +102,10 @@
   /* الشعاران معًا في مكان واحد في كل التقارير: أعلى اليسار، غراس ثم غرس، بأصغر مقاس معتمد لشعار غرس في الكتالوج (٢٥ ملم) */
   function logos(x, X, cy, k, gheras, ghars, line) {
     var g = ghars ? 149 * k : 0, a = gheras ? 179 * k : 0, gap = 22 * k;
-    if (g) x.drawImage(ghars, X, cy - g * ghars.height / ghars.width / 2, g, g * ghars.height / ghars.width);
+    var rt = function (i) { return (i.naturalHeight || i.height) / (i.naturalWidth || i.width); };
+    if (g) x.drawImage(ghars, X, cy - g * rt(ghars) / 2, g, g * rt(ghars));
     if (g && a) { x.fillStyle = line || '#D9E2EE'; x.fillRect(X + g + gap - 1, cy - 27 * k, 2, 54 * k); }
-    if (a) x.drawImage(gheras, X + g + 2 * gap, cy - a * gheras.height / gheras.width / 2, a, a * gheras.height / gheras.width);
+    if (a) x.drawImage(gheras, X + g + 2 * gap, cy - a * rt(gheras) / 2, a, a * rt(gheras));
     return g + 2 * gap + a;
   }
   // الكليشة: العنوان يمينًا والشعاران يسارًا في سطر واحد، ثم الوصف والتاريخ. تعيد موضع بداية المحتوى
