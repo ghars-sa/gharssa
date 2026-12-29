@@ -99,6 +99,26 @@
   }
   function strip(x, W, Y, h, o) { o = o || {}; var X = o.x || 0; x.save(); x.beginPath(); x.rect(X, Y, W, h); x.clip(); place(W, h, o).forEach(function (z) { icon(x, z[0], X + z[1], Y + z[2], z[3], z[4], z[5], o.alpha); }); x.restore(); }
 
+  /* الشعاران معًا في مكان واحد في كل التقارير: أعلى اليسار، غراس ثم غرس، بأصغر مقاس معتمد لشعار غرس في الكتالوج (٢٥ ملم) */
+  function logos(x, X, cy, k, gheras, ghars, line) {
+    var g = ghars ? 149 * k : 0, a = gheras ? 179 * k : 0, gap = 22 * k;
+    if (g) x.drawImage(ghars, X, cy - g * ghars.height / ghars.width / 2, g, g * ghars.height / ghars.width);
+    if (g && a) { x.fillStyle = line || '#D9E2EE'; x.fillRect(X + g + gap - 1, cy - 27 * k, 2, 54 * k); }
+    if (a) x.drawImage(gheras, X + g + 2 * gap, cy - a * gheras.height / gheras.width / 2, a, a * gheras.height / gheras.width);
+    return g + 2 * gap + a;
+  }
+  // الكليشة: العنوان يمينًا والشعاران يسارًا في سطر واحد، ثم الوصف والتاريخ. تعيد موضع بداية المحتوى
+  function head(x, o) {
+    var k = o.k || 1, Y = o.y || 0, W = o.W, M = o.M, cy = Y + 84 * k, L = logos(x, M, cy, k, o.gheras, o.ghars), sz = 44, tw;
+    var f = function (s, w) { x.font = w + ' ' + s * k + 'px ' + o.font; }, bl = x.textBaseline; x.textBaseline = 'middle'; x.direction = 'rtl';
+    do { f(sz, 700); tw = x.measureText(o.title).width; } while (tw > W - 2 * M - L - 210 * k && --sz > 24);
+    ribbon(x, W - M - 174 * k - tw, cy - 42 * k, tw + 130 * k, 84 * k, NAVY); blob(x, W - M - 50 * k, cy - 2 * k, 52 * k, YEL, o.icon || pick(o.title, 'checklist'));
+    x.fillStyle = '#FFFFFF'; x.textAlign = 'right'; x.fillText(o.title, W - M - 122 * k, cy - k);
+    if (o.sub) { f(24, 500); x.fillStyle = '#4a5488'; x.fillText(o.sub, W - M - 116 * k, Y + 154 * k); }
+    if (o.date) { f(24, 700); x.fillStyle = SKY; x.textAlign = 'left'; x.fillText(o.date, M, Y + 154 * k); }
+    x.textBaseline = bl; return Y + 194 * k;
+  }
+
   /* ---------- SVG للصفحات ---------- */
   function svg(n, col, cls) { return '<svg viewBox="0 0 100 100" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '><path fill="' + (col || 'currentColor') + '" d="' + (I[n] || I.star) + '"/></svg>'; }
   function stripSVG(W, h, o) {
@@ -113,5 +133,5 @@
   var MAP = [[/ملاحظ|سبب/, 'chat'], [/أسباب/, 'question'], [/منحنى|أعلى|تقدّ?م/, 'growth'], [/أدنى/, 'sprout'], [/مقارنة|إحصا|مؤشر|توزيع/, 'pie'], [/ملخص|نسبة|متوسط|المشارك/, 'pie'], [/أسابيع|سجل|اليوم|أيام|يوم|الفترة|تاريخ/, 'calendar'], [/أولياء|البيت/, 'family'], [/المدرسة/, 'book'], [/معلم|مؤدي|أعد/, 'teacher'], [/ممتاز/, 'star'], [/متمك|تمك|إتقان|أتقن/, 'medal'], [/تقوية|ضعف/, 'can'], [/مهار/, 'pencil'], [/الدرج|مجموع|التقدير/, 'cup'], [/طلاب|طالب|المختب|فصول/, 'kids'], [/اختبار|نتائج|إجابات|ردود/, 'checklist'], [/اسم/, 'child'], [/قاع|حلق/, 'house'], [/مستوى|مرحل/, 'alef'], [/سنة|فصل/, 'book'], [/علاج|حل/, 'bulb'], [/غياب|متأخر/, 'clock']];
   function pick(t, d) { t = String(t || '').replace(/\(.*?\)/g, ''); for (var i = 0; i < MAP.length; i++) if (MAP[i][0].test(t)) return MAP[i][1]; return d || 'leaf'; }
 
-  window.GharsID = { I: I, C4: C4, icon: icon, blob: blob, ribbon: ribbon, card: card, strip: strip, svg: svg, stripSVG: stripSVG, uri: uri, ribbonURI: ribbonURI, pick: pick };
+  window.GharsID = { I: I, C4: C4, icon: icon, blob: blob, ribbon: ribbon, card: card, strip: strip, logos: logos, head: head, svg: svg, stripSVG: stripSVG, uri: uri, ribbonURI: ribbonURI, pick: pick };
 })();
