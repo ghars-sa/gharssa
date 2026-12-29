@@ -129,6 +129,11 @@
     scaleImg(o, x, y); o.dirty = true; if (o.setCoords) o.setCoords();
   }
   function fonts() { var f = document.fonts; return f && f.load ? Promise.all([500, 700].map(function (w) { return f.load(w + ' 40px Ruqiaround', 'غرس'); })).catch(function () {}) : Promise.resolve(); }
-  window.GharsRich = { scaleImg: scaleImg, install: install, apply: apply, sync: sync, fill: fill, retext: retext, refresh: refresh, fonts: fonts };
+  // السنة والفصل كما يظهران في الشهادة: «الفصل الدراسي الأول» و«1448 هـ»
+  function term(year, sem) {
+    var y = String(year || '').trim(), t = String(sem || '').trim();
+    return { 'السنة': /^[\d٠-٩]{4}$/.test(y) ? y + ' هـ' : y, 'الفصل': t, 'الفصل الدراسي': t.replace(/^(?:الفصل )?(?=ال(?:أول|ثاني|ثالث))/, 'الفصل الدراسي ') };
+  }
+  window.GharsRich = { term: term, scaleImg: scaleImg, install: install, apply: apply, sync: sync, fill: fill, retext: retext, refresh: refresh, fonts: fonts };
   install();
 })();
