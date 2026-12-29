@@ -872,7 +872,7 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
 var certTpl=null,certKids=[];
 function parseDesign(d){if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return null}}return d&&d.pages?d:null}
 function loadFabric(){return window.fabric?loadRich():new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(loadRich)}
-function loadRich(){return new Promise(function(res,rej){if(window.GharsRich)return res();var sc=document.createElement('script');sc.src='../assets/rich-text.js?v=2';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(function(){return window.GharsRich.fonts()})}
+function loadRich(){return new Promise(function(res,rej){if(window.GharsRich)return res();var sc=document.createElement('script');sc.src='../assets/rich-text.js?v=3';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)}).then(function(){return window.GharsRich.fonts()})}
 async function fetchTpl(){try{var r=await window.gharsTplGet(api,'cert');certTpl=parseDesign(r.template&&r.template.design);var st=document.querySelector('#certTplState');if(st&&certTpl)st.innerHTML='✅ قالب الشهادة المعتمد: «'+esc(r.template.name||'شهادة')+'»'+((r.template.updated||r.template.at)?' — آخر اعتماد: '+esc(r.template.updated||r.template.at):'')+' — يُجلب من الخادم لحظة المعاينة/التنزيل فلا يظهر قالب سابق.';return r.template}catch(e){certTpl=null;var st2=document.querySelector('#certTplState');if(st2)st2.innerHTML='⚠ تعذّر جلب قالب الشهادة من الخادم ('+esc(e.code||e.message||e)+') — إن اعتمدته للتو حدّث الصفحة ثم جرّب المعاينة.';return null}}
 async function renderCert(kid,vals){
  if(!certTpl)throw new Error('لا يوجد قالب شهادة معتمد بعد — اعتمده من محرر التصميم');
@@ -902,8 +902,8 @@ VIEWS.certs=async function(P){
  P.innerHTML='<h2>🎓 الشهادات</h2><p class="help">أنشئ شهادات الأطفال من قالب الشهادة المعتمد في محرر التصميم. أي تغيير تعتمده هناك ينعكس هنا وعلى موقع ولي الأمر تلقائيًا.</p>'
  +'<div id="certTplState" class="help">جارٍ فحص قالب الشهادة المعتمد...</div>'
  +'<div class="row" style="align-items:center;margin:6px 0 14px"><button class="btn" id="certShow" type="button" disabled>جارٍ فحص حالة الإظهار...</button><span class="help" id="certShowSt" style="margin:0"></span></div>'
- +'<div class="grid2"><label class="f">السنة الدراسية<input id="certYear" placeholder="مثال: 1447هـ"></label>'
- +'<label class="f">الفصل الدراسي<select id="certSem"><option>الفصل الأول</option><option>الفصل الثاني</option><option>الفصل الثالث</option></select></label></div>'
+ +'<div class="grid2"><label class="f">السنة الدراسية<input id="certYear" placeholder="مثال: 1448"></label>'
+ +'<label class="f">الفصل الدراسي<select id="certSem"><option>الفصل الأول</option><option>الفصل الثاني</option><option>الفصل الثالث</option></select></label></div><p class="help" id="certNow" style="margin-top:6px">تظهر في كل الشهادات، وتُحفظ فور تغييرها في الجدول في ورقة «السنة والفصل الدراسي». غيّرها مرة واحدة مع بداية كل فصل.</p>'
  +'<label class="f">سبب / عنوان الشهادة<input id="certReason" placeholder="مثال: إتمام مرحلة الحروف"></label>'
  +'<h3 class="sub">مجلد Drive لنسخ الشهادات</h3><p class="help">الصق رابط مجلد Drive، فتُحفظ فيه نسخة من كل شهادة يولّدها ولي الأمر من الموقع أو تُنشأ هنا، باسم الطفل والسنة والفصل. شارك المجلد «محرر» مع حساب Google الذي عليه خادم الموقع.</p>'
  +'<div class="row"><input id="certDrive" dir="ltr" placeholder="https://drive.google.com/drive/folders/..." style="flex:1;min-width:260px"><button class="btn" id="certDriveSave">حفظ إعدادات الشهادات</button></div>'
@@ -922,6 +922,9 @@ VIEWS.certs=async function(P){
  try{var cs=await api('cert.settings.get');if(cs.settings){certOn=cs.settings.show!==false;shPaint();P.querySelector('#certDrive').value=cs.settings.driveFolder||cs.settings.folderId||'';P.querySelector('#certYear').value=cs.settings.year||'';if(cs.settings.semester||cs.settings.term)P.querySelector('#certSem').value=cs.settings.semester||cs.settings.term;P.querySelector('#certReason').value=cs.settings.reason||''}}catch(e){
   try{var ls=JSON.parse(localStorage.getItem('ghars_cert_settings')||'{}');P.querySelector('#certDrive').value=ls.driveFolder||'';P.querySelector('#certYear').value=ls.year||'';if(ls.semester)P.querySelector('#certSem').value=ls.semester;P.querySelector('#certReason').value=ls.reason||''}catch(e2){}}
  if(!P.querySelector('#certYear').value)P.querySelector('#certYear').value=new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric'});
+ /* السنة والفصل يُحفظان فور تغييرهما */
+ P.querySelector('#certYear').onchange=P.querySelector('#certSem').onchange=async function(){var y=P.querySelector('#certYear').value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).match(/\d{4}/),m=P.querySelector('#certSem').value;if(!y){toast('اكتب السنة بأربعة أرقام، مثل 1448',1);return}
+  try{var z=await api('cert.settings.save',{settings:{year:y[0],semester:m}});P.querySelector('#certYear').value=z.year;toast('الشهادات الآن: '+m+' لعام '+z.year+' هـ ✓');svResults(P.querySelector('#svRes'))}catch(e){toast('تعذّر حفظ السنة والفصل، حاول مرة أخرى',1)}};
  P.querySelector('#certDriveSave').onclick=async function(){
   var settings={driveFolder:P.querySelector('#certDrive').value.trim(),year:P.querySelector('#certYear').value.trim(),semester:P.querySelector('#certSem').value,reason:P.querySelector('#certReason').value.trim()};
   try{localStorage.setItem('ghars_cert_settings',JSON.stringify(settings))}catch(e){}
@@ -959,16 +962,16 @@ VIEWS.certs=async function(P){
  async function examInfo(kids){EXS=[];try{EXS=(await api('exam.scores',{semester:P.querySelector('#certSem').value})).scores||[]}catch(e){}
   if(/(مجموع|تقدير) الاختبار النهائي/.test(JSON.stringify(certTpl||''))){var no=kids.filter(function(k){return !exOf(k)});if(no.length)toast('تنبيه: '+(no.length===1?'«'+no[0].name+'» ليست له نتيجة':no.length+' طلاب ليست لهم نتيجة')+' في الاختبار النهائي لهذا الفصل، فسيظهر مكانها فارغًا',1)}}
  function exOf(kid){var z=EXS.filter(function(x){return x.name===nmK(kid.name)});return z.filter(function(x){return x.cls.indexOf(nmK(kid.teacher))===0})[0]||z[0]}
- function vals(kid){var X=exOf(kid)||{total:'',grade:''},XT=String(X.total).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]});var I=TQI||{lvl:{},gr:{}},k=nmK(kid.name),lv=stageOf(I.lvl[k]||kid.level||'');return{'مجموع الاختبار النهائي':XT,'تقدير الاختبار النهائي':X.grade,'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':lv,'المستوى':lv,'التقدير':String((I.gr[k]||[])[1]||'').trim(),'السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'اسم المعلم':kid.teacher||'','الدرجة':gradeOf.apply(null,I.gr[k]||[]),'الفترة':'','رقم التقرير':'','التاريخ':new Date().toLocaleDateString('ar-SA')}}
+ function vals(kid){var X=exOf(kid)||{total:'',grade:''},XT=String(X.total).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]});var I=TQI||{lvl:{},gr:{}},k=nmK(kid.name),lv=stageOf(I.lvl[k]||kid.level||'');return{'مجموع الاختبار النهائي':XT,'تقدير الاختبار النهائي':X.grade,'الاسم':kid.name,'اسم الطفل':kid.name,'اسم الطالب':kid.name,'المعلم':kid.teacher||'','المرحلة':lv,'المستوى':lv,'التقدير':String((I.gr[k]||[])[1]||'').trim(),'السنة':P.querySelector('#certYear').value.trim(),'الفصل':P.querySelector('#certSem').value,'الفصل الدراسي':P.querySelector('#certSem').value,'السبب':P.querySelector('#certReason').value.trim(),'العنوان':P.querySelector('#certReason').value.trim(),'اسم المعلم':kid.teacher||'','الدرجة':gradeOf.apply(null,I.gr[k]||[]),'الفترة':'','رقم التقرير':'','التاريخ':new Date().toLocaleDateString('ar-SA'),...GharsRich.term(P.querySelector('#certYear').value,P.querySelector('#certSem').value)}}
  P.querySelector('#certPreview').onclick=async function(){
   await fetchTpl();var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
-  await tqInfo();await examInfo(sel);
+  await loadFabric();await tqInfo();await examInfo(sel);
   try{var urls=await renderCert(sel[0],vals(sel[0]));
    P.querySelector('#certPrev').innerHTML=urls.map(function(u){return '<img src="'+u+'" style="max-width:100%;border:2px solid #D9E2EE;border-radius:14px;margin-bottom:10px">'}).join('')}
   catch(e){toast(e.message,1)}};
  P.querySelector('#certDownload').onclick=async function(){
   await fetchTpl();var sel=selected();if(!sel.length){toast('حدّد طفلًا أولًا',1);return}
-  await tqInfo();await examInfo(sel);
+  await loadFabric();await tqInfo();await examInfo(sel);
   var year=P.querySelector('#certYear').value.trim(),sem=P.querySelector('#certSem').value;
   for(var i=0;i<sel.length;i++){
    try{var urls=await renderCert(sel[i],vals(sel[i]));
