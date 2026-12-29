@@ -29,38 +29,44 @@
     }));
   }
 
+  // رسومات الهوية: الأيقونات وشريط العنوان والبطاقة وشريط الرسومات (assets/ghars-id.js)
+  function ident() { return window.GharsID ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = BASE + 'ghars-id.js?v=1'; s.onload = ok; s.onerror = function () { no(new Error('id')); }; document.head.appendChild(s); }); }
+
   /* أداة رسم صفحات A4 مع ترقيم تلقائي */
   function Doc(im) {
-    var D = { pages: [] }, cv, x;
+    var D = { pages: [], sec: 0 }, cv, x, G = window.GharsID, C4 = G.C4;
     D.font = function (sz, w) { x.font = (w || 500) + ' ' + sz + 'px ' + F; };
     D.T = function (s, X, Y, sz, w, col, al) { D.font(sz, w); x.fillStyle = col || NAVY; x.textAlign = al || 'right'; x.fillText(String(s), X, Y); };
     D.fit = function (s, maxW, sz, w) { s = String(s); D.font(sz, w); if (x.measureText(s).width <= maxW) return s; while (s.length > 1 && x.measureText(s + '…').width > maxW) s = s.slice(0, -1); return s + '…'; };
     D.rr = function (X, Y, w, h, r, fill, stroke, lw) { r = Math.min(r, h / 2, w / 2); x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw || 2; x.stroke(); } };
     D.wrap = function (s, maxW, sz, w) { D.font(sz, w); var out = [], line = ''; String(s).split(/\s+/).forEach(function (wd) { var t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; }); if (line) out.push(line); return out; };
-    D.stripe = function (Y, h, cols) { cols.forEach(function (c, i) { x.fillStyle = c; x.fillRect(W - (i + 1) * W / cols.length, Y, W / cols.length + 1, h); }); };
+    // كل صفحة تنتهي بشريط رسومات غرس، وما بعد الأولى يبدأ بعنوان التقرير ورقم الصفحة
     D.page = function (first) {
       cv = document.createElement('canvas'); cv.width = W; cv.height = H; x = cv.getContext('2d'); D.x = x; x.direction = 'rtl'; x.textBaseline = 'middle';
       x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H); D.pages.push(cv);
-      D.stripe(H - 20, 20, [RED, YEL, SKY, NAVY]);
-      if (!first) { D.stripe(0, 14, [NAVY, SKY, YEL, RED]); D.y = 64; }
+      G.strip(x, W, H - 82, 70, { seed: (D.pages.length - 1) * 3 });
+      if (!first) {
+        G.blob(x, M + 27, 56, 27, YEL); D.T(AR(D.pages.length), M + 27, 57, 24, 700, NAVY, 'center');
+        if (D.title) { D.font(23, 700); var tw = x.measureText(D.title).width; G.ribbon(x, W - M - tw - 92, 34, tw + 70, 44, NAVY); G.blob(x, W - M - 25, 56, 25, YEL, 'sprout'); D.T(D.title, W - M - 62, 56, 23, 700, '#FFFFFF'); }
+        D.y = 108;
+      }
     };
-    D.need = function (h) { if (D.y + h > H - 80) { D.page(false); return true; } return false; };
-    D.section = function (title, after) { D.need(80 + (after || 160)); D.rr(W - M - 8, D.y + 6, 8, 34, 4, SKY); D.T(title, W - M - 24, D.y + 24, 32, 700); D.y += 62; };
+    D.need = function (h) { if (D.y + h > H - 100) { D.page(false); return true; } return false; };
+    D.section = function (title, after, ic) { D.need(80 + (after || 160)); G.blob(x, W - M - 24, D.y + 24, 24, C4[D.sec++ % 4], ic || G.pick(title)); D.T(title, W - M - 62, D.y + 25, 32, 700); D.y += 62; };
+    // الكليشة: الشعاران على أبيض، ثم العنوان في شريط الهوية والتاريخ في شريط صغير
     D.head = function (title, sub, right) {
-      D.page(true);
+      D.title = title; D.page(true);
       if (im[0]) { var h = 92, w = im[0].width * h / im[0].height; x.drawImage(im[0], W - M - w, 38, w, h); }
       if (im[1]) { var h2 = 100, w2 = im[1].width * h2 / im[1].height; x.drawImage(im[1], M, 34, w2, h2); }
-      D.stripe(160, 12, [NAVY, SKY, YEL, RED]);
-      x.fillStyle = NAVY; x.fillRect(0, 172, W, 150); x.fillStyle = SKY; x.fillRect(0, 316, W, 8);
-      D.T(title, W - M, 228, 50, 700, '#FFFFFF');
-      D.T(sub, W - M, 284, 25, 500, 'rgba(255,255,255,.85)');
-      if (right) D.T(right, M, 250, 24, 500, '#FFFFFF', 'left');
-      D.y = 360;
+      var rw = 0; if (right) { D.font(22, 700); rw = x.measureText(right).width + 60; G.ribbon(x, M, 184, rw, 52, SKY); D.T(right, M + rw / 2, 209, 22, 700, '#FFFFFF', 'center'); }
+      var sz = 44, tw; do { D.font(sz, 700); tw = x.measureText(title).width; } while (tw > W - 2 * M - rw - 210 && --sz > 26);
+      G.ribbon(x, W - M - 50 - tw - 124, 168, tw + 130, 84, NAVY); G.blob(x, W - M - 50, 208, 52, YEL, G.pick(title, 'checklist')); D.T(title, W - M - 122, 209, sz, 700, '#FFFFFF');
+      D.T(sub, W - M - 116, 278, 24, 500, SOFT); D.y = 318;
     };
     D.boxes = function (list) {   // [[عنوان, قيمة, حصة العرض]]
-      var gap = 14, avail = W - 2 * M - gap * (list.length - 1), bx = W - M;
-      list.forEach(function (b) { var bw = avail * b[2]; D.rr(bx - bw, D.y, bw, 104, 20, MIST); D.T(b[0], bx - 22, D.y + 32, 21, 500, SOFT); D.T(D.fit(b[1] || '—', bw - 44, 30, 700), bx - 22, D.y + 72, 30, 700); bx -= bw + gap; });
-      D.y += 128;
+      var gap = 16, avail = W - 2 * M - gap * (list.length - 1), bx = W - M;
+      list.forEach(function (b, i) { var bw = avail * b[2]; G.card(x, bx - bw, D.y, bw, 102, C4[(i + list.length) % 4], '#FFFFFF', 3); D.T(b[0], bx - 22, D.y + 32, 21, 500, SOFT); D.T(D.fit(b[1] || '—', bw - 44, 30, 700), bx - 22, D.y + 70, 30, 700); bx -= bw + gap; });
+      D.y += 126;
     };
     D.ring = function (cx, cy, R0, v, max, label, col) {
       x.lineWidth = 34; x.strokeStyle = MIST; x.beginPath(); x.arc(cx, cy, R0, 0, Math.PI * 2); x.stroke();
@@ -69,8 +75,9 @@
       D.T(label, cx, cy + 44, 21, 500, SOFT, 'center');
     };
     D.tile = function (X, Y, w, h, val, lab, col) {
-      D.rr(X, Y, w, h, 22, '#FFFFFF', LINE); D.rr(X + w - 20, Y + 24, 8, h - 48, 4, col || SKY);
-      D.T(val, X + w - 44, Y + h / 2 - 18, 40, 700, col === RED ? RED : NAVY); D.T(lab, X + w - 44, Y + h / 2 + 26, 20, 500, SOFT);
+      G.card(x, X, Y, w, h, col || SKY, '#FFFFFF', 3.5); D.font(40, 700); var tw = x.measureText(String(val)).width;
+      if (w - tw > 118) G.icon(x, G.pick(lab), X + 50, Y + h / 2, 54, col || SKY);
+      D.T(val, X + w - 26, Y + h / 2 - 18, 40, 700, col === RED ? RED : NAVY); D.T(lab, X + w - 26, Y + h / 2 + 26, 20, 500, SOFT);
     };
     D.chips = function (list, col, txtCol) {   // [[نص, عدد اختياري]]
       var X = W - M, rowH = 50;
@@ -85,7 +92,7 @@
     // جدول: cols=[[عنوان, حصة]], rows=[[خلية أو دالة رسم]]
     D.table = function (cols, rows, rowH) {
       rowH = rowH || 54; var TW = W - 2 * M, X0 = W - M;
-      var head = function () { D.rr(M, D.y, TW, rowH, 12, NAVY); var cx = X0; cols.forEach(function (c) { D.T(c[0], cx - 14, D.y + rowH / 2, 20, 700, '#FFFFFF'); cx -= c[1] * TW; }); D.y += rowH; };
+      var head = function () { G.card(x, M, D.y, TW, rowH, null, NAVY, 0, 18); var cx = X0; cols.forEach(function (c) { D.T(c[0], cx - 14, D.y + rowH / 2, 20, 700, '#FFFFFF'); cx -= c[1] * TW; }); D.y += rowH; };
       D.need(rowH * 2); head();
       rows.forEach(function (row, ri) {
         if (D.need(rowH)) head();
@@ -137,7 +144,7 @@
     };
     return D;
   }
-  function start() { return Promise.all([fonts(), loadImg(IMG.gheras), loadImg(IMG.ghars)]).then(function (r) { return Doc([r[1], r[2]]); }); }
+  function start() { return Promise.all([fonts(), loadImg(IMG.gheras), loadImg(IMG.ghars), ident()]).then(function (r) { return Doc([r[1], r[2]]); }); }
   function tally(rows, field, key) {   // عدد الطلاب المختلفين لكل خيار
     var m = {}, order = [];
     rows.forEach(function (r) { var seen = {}; items(r[field]).forEach(function (it) { var b = base(it); if (seen[b]) return; seen[b] = 1; if (!m[b]) { m[b] = {}; order.push(b); } m[b][key(r)] = 1; }); });
@@ -177,8 +184,8 @@
       D.section('المهارات التي نعمل عليها', 120);
       D.chips(dt.length ? dt.map(function (t) { return [t[0]]; }) : (lvl ? [[lvl]] : []), '#E2F5F6');
       if (w.length) { D.section('نقاط تحتاج إلى تقوية', 120); D.chips(w.map(function (t) { return [t[0]]; }), '#FFF4DC'); }
-      if (rmS.length || rmO.length) { D.section('الحل المقترح — دور المدرسة 🏫', 120); D.chips(rmS.concat(rmO), '#E8EAF6'); }
-      if (rmH.length) { D.section('الحل المقترح — دور البيت 🏠', 120); D.chips(rmH, '#E2F5F6'); }
+      if (rmS.length || rmO.length) { D.section('الحل المقترح — دور المدرسة', 120); D.chips(rmS.concat(rmO), '#E8EAF6'); }
+      if (rmH.length) { D.section('الحل المقترح — دور البيت', 120); D.chips(rmH, '#E2F5F6'); }
       D.section('سجل التقييم اليومي', 200);
       D.table([['اليوم', 0.13], ['التاريخ', 0.21], ['المستوى', 0.2], ['الدرجة', 0.11], ['التقدير', 0.13], ['التمكّن', 0.11], ['الحالة', 0.11]],
         days.slice().reverse().map(function (d) { return [d.day, dlab(d.date), (d.lvl || '—').replace(/^أخرى:\s*/, ''), d.pre ? AR(d.pre) + '٪' : '—', d.post || '—', d.post ? 'متمكن' : 'قيد التمكّن', D.stChip(d.post || d.st)]; }));
@@ -212,8 +219,8 @@
       });
       D.y = top + 2 * th + 40;
       var seg = [[mCnt, 'متمكن', SKY], [pCnt, 'قيد التمكّن', RED]], X = W - M, BW = W - 2 * M;
-      D.rr(M, D.y, BW, 40, 20, MIST);
-      seg.forEach(function (s) { if (!R.length || !s[0]) return; var w2 = BW * s[0] / R.length; D.x.fillStyle = s[2]; D.x.fillRect(X - w2, D.y, w2, 40); X -= w2; });
+      D.x.save(); D.rr(M, D.y, BW, 40, 20, MIST); D.x.clip();
+      seg.forEach(function (s) { if (!R.length || !s[0]) return; var w2 = BW * s[0] / R.length; D.x.fillStyle = s[2]; D.x.fillRect(X - w2, D.y, w2, 40); X -= w2; }); D.x.restore();
       D.y += 66; X = W - M;
       seg.forEach(function (s) { D.rr(X - 26, D.y - 10, 26, 20, 10, s[2]); D.T(s[1] + ': ' + AR(s[0]) + (R.length ? ' (' + AR(Math.round(s[0] / R.length * 100)) + '٪)' : ''), X - 38, D.y, 22, 700); X -= 330; });
       D.y += 50;
