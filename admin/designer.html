@@ -308,7 +308,7 @@ body.light .addpage{background:#fff;color:#283370;border-color:#D9E2EE}
 <div class="ctxmenu" id="ctxmenu"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="../assets/rich-text.js?v=2"></script>
+<script src="../assets/rich-text.js?v=3"></script>
 <script>
 const $=s=>document.querySelector(s);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -2902,7 +2902,7 @@ function kidVals(k){
  'مجموع الاختبار النهائي':k.exTotal||'','تقدير الاختبار النهائي':k.exGrade||'',
  'السنة':settings.year||'','الفصل':settings.semester||'','الفصل الدراسي':settings.semester||'',
  'السبب':settings.reason||'','العنوان':settings.reason||'',
- 'التاريخ':new Date().toLocaleDateString('ar-SA'),'الفترة':'','رقم التقرير':''};
+ 'التاريخ':new Date().toLocaleDateString('ar-SA'),'الفترة':'','رقم التقرير':'',...GharsRich.term(settings.year,settings.semester||settings.term)};
 }
 function fill(s,vals){
  return String(s).replace(/<<\s*([^<>]+?)\s*>>/g,function(m,k){
