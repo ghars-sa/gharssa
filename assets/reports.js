@@ -15,6 +15,7 @@
     '.rp-card b{font-size:22px}.rp-card span{font-size:16px;line-height:1.7;color:#4a5488}' +
     '.rp-form{max-width:460px;margin:0 auto;background:#FFFFFF;border-radius:26px;padding:26px;text-align:center;display:grid;gap:12px;border:2px solid #D9E2EE}' +
     '.rp-form h2{margin:0;font-size:24px}.rp-form p{margin:0;color:#4a5488;line-height:1.8}' +
+    '.rp-form .btn{border:0;font-family:inherit}' +
     '.rp-code{font:inherit;font-size:30px;letter-spacing:10px;text-align:center;direction:ltr;border:2px solid #D9E2EE;border-radius:16px;padding:10px;width:100%;box-sizing:border-box;color:#283370}' +
     '.rp-code:focus{outline:none;border-color:#0AA4AD}.rp-err{color:#DE4A52;font-weight:700;min-height:1.5em}' +
     '.rp-back{all:unset;cursor:pointer;color:#0AA4AD;font-weight:700;margin-bottom:14px;display:inline-block}' +
@@ -26,39 +27,40 @@
     '.rp-view{overflow:hidden;border-radius:18px;box-shadow:0 14px 40px -24px rgba(40,51,112,.6);background:#FFFFFF}' +
     '.rp-view>.grp{transform-origin:top right}' +
     '.rp-pages{max-width:820px;margin:0 auto}' +
-    '.rp-thx{display:grid;gap:4px;background:linear-gradient(135deg,#E2F5F6,#FFF4DA);border-radius:22px;padding:16px 20px;margin-bottom:20px;font-weight:700;font-size:20px;text-align:center}.rp-thx small{font-size:15.5px;font-weight:500;color:#4a5488}' +
-    '.rp-lock{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:#fff;border:2px dashed #FDB515;border-radius:24px;padding:18px 20px;margin-bottom:28px}.rp-lock>b{font-size:38px}.rp-lock>div{flex:1;min-width:180px}.rp-lock h2{margin:0;font-size:20px}.rp-lock p{margin:2px 0 0;color:#4a5488}.rp-lock .btn{font-size:17px}.rp-lock .btn,.rp-dl .btn{border:0;font-family:inherit}';
+    '.rp-thx{display:flex;align-items:center;justify-content:center;gap:16px;border:3px solid #0AA4AD;border-radius:26px 21px 28px 20px/21px 28px 20px 26px;background:#fff;padding:16px 20px;margin-bottom:22px;font-weight:700;font-size:21px}.rp-thx small{display:block;font-size:15.5px;font-weight:500;color:#4a5488}.rp-thx i{width:62px;height:62px;flex:none;border-radius:52% 48% 55% 45%/48% 54% 46% 52%;background:#DE4A52;display:grid;place-items:center}.rp-thx svg{width:40px;height:40px}' +
+    '.rp-ci{width:84px;height:84px;margin:-64px auto 0;border-radius:52% 48% 55% 45%/48% 54% 46% 52%;background:#FDB515;display:grid;place-items:center}.rp-ci svg{width:52px;height:52px}.rp-form.ct{margin-top:54px;border:3px solid #283370;border-radius:32px 26px 34px 25px/26px 34px 25px 32px;padding-bottom:0;overflow:visible}.rp-st{height:56px;margin:4px -10px 6px}' +
+    '.rp-lock{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;background:#fff;border:3px solid #FDB515;border-radius:24px 19px 26px 18px/19px 26px 18px 24px;padding:18px 20px;margin-bottom:28px}.rp-lock>b{width:54px;height:54px}.rp-lock>div{flex:1;min-width:180px}.rp-lock h2{margin:0;font-size:20px}.rp-lock p{margin:2px 0 0;color:#4a5488}.rp-lock .btn{font-size:17px}.rp-lock .btn,.rp-dl .btn{border:0;font-family:inherit}';
   D.head.appendChild(css);
   var ICON = {
     letters: '<svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="M8 8h6M8 12h4"/></svg>',
     att: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2 2 4-4"/></svg>',
     hw: '<svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="m9 10 2 2 4-4"/></svg>',
-    cert: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="m8.5 13-2 8 5.5-3 5.5 3-2-8"/></svg>',
     tq: '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7.5 15.5l3.5-4 3 2.5 5-6"/><path d="M15.5 8h3.5v3.5"/></svg>'
   };
+  // صفحة «شهادة ابني» (cert.html) مستقلة عن التقارير، وزرها في الواجهة الرئيسية
+  var CERT = D.body.dataset.page === 'cert', BK = CERT ? '→ الرئيسية' : '→ التقارير';
   function home() {
+    if (CERT) { location.href = 'index.html'; return; }
     box.innerHTML = '<div class="rp-grid">' +
       '<a class="rp-card" href="' + esc(API) + '" target="_blank" rel="noopener"><span class="rp-ic" style="background:#FDB515">' + ICON.letters + '</span><b>تقرير إتقان الحروف</b><span>متابعة الحروف التي أتقنها ابنك مع معلمه.</span></a>' +
       '<button class="rp-card" type="button" id="rpAtt"><span class="rp-ic" style="background:#0AA4AD">' + ICON.att + '</span><b>تقرير الحضور والغياب</b><span>نسبة حضور ابنك وأيام غيابه وتأخره وحضوره عن بعد منذ التحاقه بالبرنامج.</span></button>' +
       '<button class="rp-card" type="button" id="rpHw"><span class="rp-ic" style="background:#DE4A52">' + ICON.hw + '</span><b>واجب اليوم</b><span>واجب ابنك اليوم الذي أنزله معلمه، بآخر ٥ أرقام من الجوال المسجّل.</span></button>' +
-      '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير قياس المستوى</b><span>مدى تمكّن ابنك من مهارات مستواه يومًا بيوم، وكيف نساعده معًا في المدرسة والبيت.</span></button>' +
-      '<button class="rp-card" type="button" id="rpCert"><span class="rp-ic" style="background:#F5A600">' + ICON.cert + '</span><b>شهادة ابني 🎓</b><span>شهادة ابنك المعتمدة من البرنامج، بآخر ٥ أرقام من الجوال المسجّل.</span></button></div>';
+      '<button class="rp-card" type="button" id="rpTq"><span class="rp-ic" style="background:#283370">' + ICON.tq + '</span><b>تقرير قياس المستوى</b><span>مدى تمكّن ابنك من مهارات مستواه يومًا بيوم، وكيف نساعده معًا في المدرسة والبيت.</span></button></div>';
     D.getElementById('rpAtt').onclick = function () { mode = 'att'; form(); };
     D.getElementById('rpHw').onclick = function () { mode = 'hw'; form(); };
     D.getElementById('rpTq').onclick = function () { mode = 'tq'; form(); };
-    D.getElementById('rpCert').onclick = function () { mode = 'cert'; form(); };
   }
 
   function showHw(r) {
     var hw = r.hw || null;   /* الخادم v62: hw.parent يعيد {ok:true,hw:<أحدث واجب أو null>,subjects} */
     if (!hw) {
-      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>لم يُنشر واجب ابنك بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
+      box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button><div class="rp-form"><h2>واجب اليوم 📚</h2><p>لم يُنشر واجب ابنك بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
     var lib = new Promise(function (ok, no) {
       var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=28'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
     lib.then(function () {
-      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' +
+      box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button>' +
         '<div class="rp-kid"><div class="rp-bar"><h2>واجب اليوم 📚</h2><div class="rp-dl"><button class="btn y" type="button" id="rpHwDl">⬇ تحميل صورة الواجب</button></div></div>' +
         GharsHw.cardHTML(hw, DIR + 'img/') + '</div>';
       box.querySelectorAll('.hwbook:not([data-done])').forEach(GharsHw.renderBookPages);
@@ -68,33 +70,40 @@
     }).catch(function () { form('تعذّر تحميل واجب اليوم الآن، حاول لاحقًا'); });
   }
 
+  // رسومات الهوية أولًا، ثم الملف المطلوب
+  function js(f, name) {
+    var one = function (u, n) { return window[n] ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + u; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); };
+    return one('ghars-id.js?v=1', 'GharsID').then(function () { return f && one(f, name); });
+  }
   function survey(kids, r, back) {
     var go = function () {
-      GharsSurvey.open(box, { kids: kids, back: back || home,
+      GharsSurvey.open(box, { kids: kids, back: back || home, backText: back ? '→ شهادات أبنائي' : BK,
         send: function (k, a) { return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'cert.survey', code: lastCode, child: k.name, teacher: k.teacher, a1: a }) }).then(function (x) { return x.json(); }); },
         done: function (n) { showCert(n, true); } });
     };
-    if (window.GharsSurvey) return go();
-    var sc = D.createElement('script'); sc.src = DIR + 'survey.js?v=2'; sc.onload = go; sc.onerror = function () { form('تعذّر فتح الاستبيان، تأكد من الإنترنت وحاول مرة أخرى'); }; D.head.appendChild(sc);
+    js('survey.js?v=3', 'GharsSurvey').then(go, function () { form('تعذّر فتح الاستبيان، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
+  function ID(n, c) { return window.GharsID ? GharsID.svg(n, c) : ''; }
+  function ctHead() { return CERT ? '<div class="rp-ci" aria-hidden="true">' + ID('cert', '#283370') + '</div>' : ''; }
+  function ctFoot() { return CERT && window.GharsID ? '<div class="rp-st" aria-hidden="true" style="background:' + esc(GharsID.uri(GharsID.stripSVG(440, 56))) + ' center/440px 56px repeat-x"></div>' : ''; }
   function showCert(r, sent) {
     var design = r.template && r.template.design;
     if (typeof design === 'string') { try { design = JSON.parse(design); } catch (e) { design = null; } }
     if (r.off) {
-      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>شهادة ابني 🎓</h2><p>الشهادات غير متاحة حاليًا، وستظهر هنا فور إتاحتها بإذن الله 🌱</p></div>';
+      box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button><div class="rp-form ct">' + ctHead() + '<h2>شهادة ابني</h2><p>الشهادات غير متاحة حاليًا، وستظهر هنا فور إتاحتها بإذن الله.</p>' + ctFoot() + '</div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
     // الاستبيان أولًا: الخادم لا يرسل الشهادة قبل تعبئته (assets/survey.js)
     var LK = (r.kids || []).filter(function (k) { return k.sv === false; });
     if (r.survey && LK.length === r.kids.length) return survey(LK, r);
     if (!design || !design.pages || !r.kids || !r.kids.length) {
-      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>شهادة ابني 🎓</h2><p>لم تُعتمد شهادة بعد، عودوا لاحقًا يا أبطال 🌱</p></div>';
+      box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button><div class="rp-form ct">' + ctHead() + '<h2>شهادة ابني</h2><p>لم تُعتمد شهادة بعد، عودوا لاحقًا يا أبطال.</p>' + ctFoot() + '</div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
     var year = r.year || '', sem = r.semester || r.term || '', reason = r.reason || '';
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button>' + (sent ? '<div class="rp-thx" role="status">💛 شكرًا لكم! وصلنا رأيكم<small>الشهادة جاهزة، حمّلوها من الزر بالأسفل ⬇</small></div>' : '') + r.kids.map(function (k, i) {
-      if (k.sv === false) return '<div class="rp-lock"><b>🔒</b><div><h2>شهادة ' + esc(k.name) + '</h2><p>بقي استبيان قصير لتُفتح</p></div><button class="btn y" type="button" data-open="' + i + '">افتح الشهادة 🌱</button></div>';
-      return '<div class="rp-kid"><div class="rp-bar"><h2>🎓 شهادة ' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-cert="' + i + '">⬇ تحميل الشهادة</button><small data-certmsg="' + i + '"></small></div></div><div data-certprev="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز الشهادة...</p></div></div>';
+    box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button>' + (sent ? '<div class="rp-thx" role="status"><i>' + ID('flower', '#fff') + '</i><div>أزهرت الغرسة، شكرًا لكم<small>الشهادة جاهزة، حمّلوها من الزر بالأسفل</small></div></div>' : '') + r.kids.map(function (k, i) {
+      if (k.sv === false) return '<div class="rp-lock"><b>' + ID('pot', '#0AA4AD') + '</b><div><h2>شهادة ' + esc(k.name) + '</h2><p>بقي استبيان قصير لتُفتح</p></div><button class="btn y" type="button" data-open="' + i + '">افتح الشهادة</button></div>';
+      return '<div class="rp-kid"><div class="rp-bar"><h2>شهادة ' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-cert="' + i + '">⬇ تحميل الشهادة</button><small data-certmsg="' + i + '"></small></div></div><div data-certprev="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز الشهادة...</p></div></div>';
     }).join('');
     box.querySelector('.rp-back').onclick = home;
     [].forEach.call(box.querySelectorAll('[data-open]'), function (b) { b.onclick = function () { survey([r.kids[+b.dataset.open]], r, function () { showCert(r); }); }; });
@@ -162,13 +171,13 @@
     }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'تعذّر التحديث، حاول مرة أخرى'; } else form('تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
   function form(err) {
-    box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><form class="rp-form" autocomplete="off"><h2>' + (mode === 'tq' ? 'تقرير قياس المستوى' : mode === 'hw' ? 'واجب اليوم 📚' : mode === 'cert' ? 'شهادة ابني 🎓' : 'تقرير الحضور والغياب') + '</h2>' +
+    box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button><form class="rp-form' + (CERT ? ' ct' : '') + '" autocomplete="off">' + ctHead() + '<h2>' + (mode === 'tq' ? 'تقرير قياس المستوى' : mode === 'hw' ? 'واجب اليوم 📚' : mode === 'cert' ? 'اعرض شهادة ابنك' : 'تقرير الحضور والغياب') + '</h2>' +
       '<p>اكتب <b>آخر ٥ أرقام</b> من رقم الجوال المسجّل لابنك في برنامج غرس.</p>' +
       '<input class="rp-code" inputmode="numeric" maxlength="5" placeholder="•••••" aria-label="آخر ٥ أرقام من الجوال">' +
       '<button class="btn y" type="submit" style="justify-content:center">' + (mode === 'hw' ? 'عرض الواجب' : mode === 'cert' ? 'عرض الشهادة' : 'عرض التقرير') + '</button><div class="rp-err" role="alert">' + (typeof err === 'string' ? esc(err) : '') + '</div>' +
-      '<p style="font-size:14px">مثال: إذا كان الرقم 0551234567 فاكتب 34567</p></form>';
+      '<p style="font-size:14px">مثال: إذا كان الرقم 0551234567 فاكتب 34567</p>' + ctFoot() + '</form>';
     box.querySelector('.rp-back').onclick = home;
-    var f = box.querySelector('form'), inp = f.querySelector('input'); inp.focus();
+    var f = box.querySelector('form'), inp = f.querySelector('input'); inp.focus({ preventScroll: true });
     f.onsubmit = function (e) {
       e.preventDefault();
       var v = inp.value.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, '');
@@ -187,7 +196,7 @@
     r.canDownload = true;   // التحميل متاح دائماً
     var days = (r.cfg.downloadDays || []).map(function (d) { return DAYS[d]; }).join(' و ');
     var t = new Date(), tm = AR(t.getHours() % 12 || 12) + ':' + AR(String(t.getMinutes()).padStart(2, '0')) + (t.getHours() < 12 ? ' ص' : ' م');
-    box.innerHTML = '<div class="rp-top"><button class="rp-back" type="button">→ التقارير</button><div class="rp-ref"><small>آخر تحديث: ' + tm + '</small><button class="btn y" type="button" id="rpRef">↻ تحديث التقرير</button></div></div>' + r.kids.map(function (k, i) {
+    box.innerHTML = '<div class="rp-top"><button class="rp-back" type="button">' + BK + '</button><div class="rp-ref"><small>آخر تحديث: ' + tm + '</small><button class="btn y" type="button" id="rpRef">↻ تحديث التقرير</button></div></div>' + r.kids.map(function (k, i) {
       return '<div class="rp-kid"><div class="rp-bar"><h2>' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-i="' + i + '" ' + (r.canDownload ? '' : 'disabled') + '>تحميل التقرير PDF</button>' +
         (r.canDownload ? '' : '<small>يُتاح التحميل أيام: ' + esc(days) + '</small>') + '</div></div><div class="rp-view">' + R.kidHTML(k, r.cfg) + '</div></div>';
     }).join('');
@@ -202,14 +211,14 @@
     fit(); setTimeout(fit, 400); window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
   }
   /* ===== تقرير قياس المستوى ===== */
-  function tqLib() { return window.TqRep ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + 'tq-report.js?v=2'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
+  function tqLib() { return window.TqRep ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + 'tq-report.js?v=id1'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
   function showTq(r) {
     if (!r.kids.length) {
-      box.innerHTML = '<button class="rp-back" type="button">→ التقارير</button><div class="rp-form"><h2>تقرير قياس المستوى</h2><p>لم يُقيَّم ابنكم في قياس المستوى بعد 🌱<br>سيظهر التقرير هنا بعد أول تقييم من المعلم بإذن الله.</p></div>';
+      box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button><div class="rp-form"><h2>تقرير قياس المستوى</h2><p>لم يُقيَّم ابنكم في قياس المستوى بعد 🌱<br>سيظهر التقرير هنا بعد أول تقييم من المعلم بإذن الله.</p></div>';
       box.querySelector('.rp-back').onclick = home; return;
     }
     var t = new Date(), tm = AR(t.getHours() % 12 || 12) + ':' + AR(String(t.getMinutes()).padStart(2, '0')) + (t.getHours() < 12 ? ' ص' : ' م');
-    box.innerHTML = '<div class="rp-top"><button class="rp-back" type="button">→ التقارير</button><div class="rp-ref"><small>آخر تحديث: ' + tm + '</small><button class="btn y" type="button" id="rpRef">↻ تحديث التقرير</button></div></div>' + r.kids.map(function (k, i) {
+    box.innerHTML = '<div class="rp-top"><button class="rp-back" type="button">' + BK + '</button><div class="rp-ref"><small>آخر تحديث: ' + tm + '</small><button class="btn y" type="button" id="rpRef">↻ تحديث التقرير</button></div></div>' + r.kids.map(function (k, i) {
       return '<div class="rp-kid"><div class="rp-bar"><h2>' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-i="' + i + '" disabled>تحميل التقرير PDF</button></div></div><div class="rp-pages" data-p="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز التقرير...</p></div></div>';
     }).join('');
     box.querySelector('.rp-back').onclick = home;
@@ -226,5 +235,5 @@
     }, function () { [].forEach.call(box.querySelectorAll('.rp-pages'), function (h) { h.innerHTML = '<p class="rp-err">تعذّر تحميل التقرير، حدّث الصفحة وحاول مرة أخرى</p>'; }); });
   }
   addEventListener('resize', fit);
-  home();
+  if (CERT) { mode = 'cert'; js().then(form, form); } else home();
 })();
