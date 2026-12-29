@@ -363,16 +363,11 @@ async function download(d,logoBase){
  x.fillStyle='#EEF3F8';round(x,36,36,W-72,H-72,48);x.fill();
  x.textAlign='center';x.fillStyle='#283370';
  var logo=await loadImg(LOGO),logo2=await loadImg(LOGO2);
- /* غراس على اليمين وغرس على اليسار، بحجم صغير */
- var lw=190,lh=logo?lw*logo.height/logo.width:64;
- if(logo)x.drawImage(logo,W-64-lw,48,lw,lh);
- var lw2=165,lh2=logo2?lw2*logo2.height/logo2.width:77;
- if(logo2)x.drawImage(logo2,64,48,lw2,lh2);
- x.font='700 76px Ruqiaround,Tahoma';x.fillText('واجبات الأبطال 🏆',W/2,218);
- x.font='700 40px Ruqiaround,Tahoma';x.fillStyle='#0AA4AD';
- x.fillText(dayLabel(d.date)+' — مرحلة '+(d.stage||''),W/2,282);
+ /* الكليشة الموحّدة لكل التقارير (assets/ghars-id.js): العنوان يمينًا والشعاران أعلى اليسار */
+ if(!window.GharsID)await new Promise(function(ok,no){var s=document.createElement('script');s.src=new URL('ghars-id.js?v=2',document.querySelector('script[src*="hw.js"]').src).href;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+ var y=GharsID.head(x,{W:W,M:80,y:30,k:.9,title:'واجبات الأبطال',sub:'مرحلة '+(d.stage||''),date:dayLabel(d.date),gheras:logo,ghars:logo2,font:'Ruqiaround,Tahoma',icon:'book'})+14;
+ x.textAlign='center';
  var cov=await loadImg(cover(d.stage,logoBase))||await loadImg(cover(d.stage));
- var y=336;
  for(var i=0;i<SUBJECTS.length;i++){var s=SUBJECTS[i];
   x.fillStyle='#fff';round(x,80,y,W-160,178,30);x.fill();
   x.strokeStyle=s[3];x.lineWidth=5;round(x,80,y,W-160,178,30);x.stroke();
@@ -391,6 +386,7 @@ async function download(d,logoBase){
   x.fillText('🎙️ يسجل الطالب الدرس تسجيلًا صوتيًا ويرسله على المجموعة',W/2,y+64)}
  x.fillStyle='#4a5488';x.font='700 36px Ruqiaround,Tahoma';
  x.fillText('🌱 غراس اليوم.. ثمار الغد',W/2,showMic?y+156:y+56);
+ GharsID.strip(x,W-72,H-36-92,78,{x:36});
  var a=document.createElement('a');a.download='واجب-اليوم-'+(d.date||'')+'-'+(d.stage||'')+'.png';
  a.href=c.toDataURL('image/png');a.click()}
 function round(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
