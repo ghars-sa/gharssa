@@ -30,7 +30,7 @@
   }
 
   // رسومات الهوية: الأيقونات وشريط العنوان والبطاقة وشريط الرسومات (assets/ghars-id.js)
-  function ident() { return window.GharsID ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = BASE + 'ghars-id.js?v=1'; s.onload = ok; s.onerror = function () { no(new Error('id')); }; document.head.appendChild(s); }); }
+  function ident() { return window.GharsID ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = BASE + 'ghars-id.js?v=2'; s.onload = ok; s.onerror = function () { no(new Error('id')); }; document.head.appendChild(s); }); }
 
   /* أداة رسم صفحات A4 مع ترقيم تلقائي */
   function Doc(im) {
@@ -56,12 +56,7 @@
     // الكليشة: الشعاران على أبيض، ثم العنوان في شريط الهوية والتاريخ في شريط صغير
     D.head = function (title, sub, right) {
       D.title = title; D.page(true);
-      if (im[0]) { var h = 92, w = im[0].width * h / im[0].height; x.drawImage(im[0], W - M - w, 38, w, h); }
-      if (im[1]) { var h2 = 100, w2 = im[1].width * h2 / im[1].height; x.drawImage(im[1], M, 34, w2, h2); }
-      var rw = 0; if (right) { D.font(22, 700); rw = x.measureText(right).width + 60; G.ribbon(x, M, 184, rw, 52, SKY); D.T(right, M + rw / 2, 209, 22, 700, '#FFFFFF', 'center'); }
-      var sz = 44, tw; do { D.font(sz, 700); tw = x.measureText(title).width; } while (tw > W - 2 * M - rw - 210 && --sz > 26);
-      G.ribbon(x, W - M - 50 - tw - 124, 168, tw + 130, 84, NAVY); G.blob(x, W - M - 50, 208, 52, YEL, G.pick(title, 'checklist')); D.T(title, W - M - 122, 209, sz, 700, '#FFFFFF');
-      D.T(sub, W - M - 116, 278, 24, 500, SOFT); D.y = 318;
+      D.y = G.head(x, { W: W, M: M, title: title, sub: sub, date: right, gheras: im[0], ghars: im[1], font: F });
     };
     D.boxes = function (list) {   // [[عنوان, قيمة, حصة العرض]]
       var gap = 16, avail = W - 2 * M - gap * (list.length - 1), bx = W - M;
