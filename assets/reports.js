@@ -109,7 +109,7 @@
     [].forEach.call(box.querySelectorAll('[data-open]'), function (b) { b.onclick = function () { survey([r.kids[+b.dataset.open]], r, function () { showCert(r); }); }; });
     if (sent) window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' });
     var fab = window.fabric ? Promise.resolve() : new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
-    fab = fab.then(function () { return window.GharsRich || new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = DIR + 'rich-text.js?v=2'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); }); }).then(function () { return window.GharsRich.fonts(); });
+    fab = fab.then(function () { return window.GharsRich || new Promise(function (ok, no) { var sc = D.createElement('script'); sc.src = DIR + 'rich-text.js?v=3'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); }); }).then(function () { return window.GharsRich.fonts(); });
     // المرحلة والدرجة من قياس المستوى لنفس الرقم
     var tqx = fetch(API, { method: 'POST', body: JSON.stringify({ a: 'rep.tq', code: lastCode }) }).then(function (x) { return x.json(); }).then(function (t) {
       var m = {}; ((t && t.ok && t.kids) || []).forEach(function (q) { var o = { level: q.level || '' }, ds = q.days || [];
@@ -144,6 +144,7 @@
   function renderCert(design, k, year, sem, reason) {
     var lv = stageOf(k.level || k.stage || '');
     var vals = { 'مجموع الاختبار النهائي': String(k.exTotal || '').replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }), 'تقدير الاختبار النهائي': k.exGrade || '', 'الاسم': k.name, 'اسم الطفل': k.name, 'اسم الطالب': k.name, 'المعلم': k.teacher || '', 'المرحلة': lv, 'المستوى': lv, 'التقدير': String(k.grade || '').trim(), 'السنة': year, 'الفصل': sem, 'الفصل الدراسي': sem, 'السبب': reason, 'العنوان': reason, 'اسم المعلم': k.teacher || '', 'الدرجة': gradeOf(k.score, k.grade), 'الفترة': '', 'رقم التقرير': '', 'التاريخ': new Date().toLocaleDateString('ar-SA') };
+    Object.assign(vals, window.GharsRich.term(year, sem));
     var urls = [], chain = Promise.resolve();
     design.pages.forEach(function (snap) {
       chain = chain.then(function () {
