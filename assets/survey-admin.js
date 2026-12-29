@@ -7,7 +7,7 @@
   var SKY = '#0AA4AD', YEL = '#FDB515', RED = '#DE4A52', NAVY = '#283370', SOFT = '#4a5488';
   var E = { 'نعم': ['😍', SKY], 'ربما': ['🤔', YEL], 'لا': ['😔', RED], 'سعيد': ['😄', SKY], 'راضي': ['🙂', YEL], 'غير راضي': ['😕', NAVY], 'حزين': ['😢', RED] };
   var YN = ['نعم', 'لا'], YNM = ['نعم', 'ربما', 'لا'];
-  var QS = [['هل حقق البرنامج فائدة وقيمة مضافة للمستفيد؟', 'value', YNM], ['هل ستعود للتسجيل في برامج الجمعية مرة أخرى؟', 'back', YNM], ['هل ستوصي ببرامج الجمعية للآخرين؟', 'tell', YNM], ['الاستمرار الفصل القادم', 'stay', YN], ['تجربة الطلاب مع البرنامج', 'mood', ['سعيد', 'راضي', 'غير راضي', 'حزين']]];
+  var QS = [['هل استفاد ابنك من برنامج غرس؟', 'value', YNM], ['هل ستسجّل في برامج جمعية غراس مرة أخرى؟', 'back', YNM], ['هل تنصح الآخرين ببرامج جمعية غراس؟', 'tell', YNM], ['هل سيكمل معنا الفصل الدراسي القادم؟', 'stay', YN], ['ما شعور الطالب تجاه برنامج غرس؟', 'mood', ['سعيد', 'راضي', 'غير راضي', 'حزين']]];
   var kidRow = function (r) { return r.who === 'المستفيد'; };
   var stats = function (W, q) { var V = W.filter(function (r) { return r[q[1]]; }); return { n: V.length, L: q[2].map(function (a) { return [a, V.filter(function (r) { return r[q[1]] === a; }).length]; }) }; };
   var css = document.createElement('style');
@@ -44,7 +44,7 @@
 
   /* ---------- تقرير PDF ---------- */
   var kit = null;
-  function lib() { return window.TqRep && TqRep.start ? Promise.resolve() : kit || (kit = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = BASE + 'tq-report.js?v=id1'; s.onload = ok; s.onerror = function () { kit = null; no(new Error('lib')); }; document.head.appendChild(s); })); }
+  function lib() { return window.TqRep && TqRep.start ? Promise.resolve() : kit || (kit = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = BASE + 'tq-report.js?v=id2'; s.onload = ok; s.onerror = function () { kit = null; no(new Error('lib')); }; document.head.appendChild(s); })); }
   function report(R) {
     var W = 1240, M = 70, rows = R.rows.slice().sort(function (a, b) { return a.teacher.localeCompare(b.teacher, 'ar') || a.name.localeCompare(b.name, 'ar'); }), P = rows.filter(function (r) { return !kidRow(r); }), K = rows.filter(kidRow);
     return lib().then(function () { return TqRep.start(); }).then(function (d) {
