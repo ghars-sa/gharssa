@@ -228,9 +228,9 @@ details.tqdd[open] summary::after{content:" ▴"}
 <div class="hero"><h1>بوابة المعلمين</h1><p id="herop">اختر الطالب، ثم اضغط على الحروف التي أتقنها</p></div>
 <main class="wrap" id="app"></main>
 <div class="toast" id="toast"></div>
-<script src="../assets/report.js"></script>
-<script src="../assets/hw.js?v=28"></script>
-<script src="../assets/exam.js?v=6"></script>
+<script src="../assets/report.js?v=2"></script>
+<script src="../assets/hw.js?v=29"></script>
+<script src="../assets/exam.js?v=7"></script>
 <script src="../assets/loader.js?v=1"></script>
 <script src="../assets/fast.js?v=1"></script>
 <script>
@@ -489,13 +489,10 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
   const list=rows.slice(3).map((e,i)=>
    '<tr><td class="rk">'+AR(i+4)+'</td><td class="nm">'+esc(e.teacher)+'</td><td><div class="bar sm"><i style="width:'+e.total+'%"></i></div></td><td class="sc">'+AR(e.total)+' / 100</td></tr>').join('');
   const today=new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const logo=location.origin+location.pathname.replace(/teacher\/.*$/,'')+'assets/img/ghars_h.png';
+  const GP=gharsPage(location.origin+location.pathname.replace(/teacher\/.*$/,''),'تقرير تقييم المعلمين','برنامج غرس – المشرف الإداري',esc(P.value)+' — '+esc(R.value));
   const html='<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير تقييم المعلمين — '+esc(P.value)+'</title><style>'
    +'*{box-sizing:border-box}body{margin:0;background:#EEF3F8;color:#283370;font-family:Tahoma,Arial,sans-serif}'
    +'.page{max-width:900px;margin:24px auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px rgba(40,51,112,.18)}'
-   +'.head{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;text-align:center;padding:30px 20px 24px}'
-   +'.head img{height:64px;background:#fff;border-radius:14px;padding:6px 14px}'
-   +'.head h1{margin:14px 0 4px;font-size:30px}.head p{margin:2px 0;opacity:.92;font-weight:700}'
    +'.body{padding:24px 28px 30px}'
    +'.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}'
    +'.stat{background:#EEF3F8;border:2px solid #D9E2EE;border-radius:16px;text-align:center;padding:14px 8px}'
@@ -517,8 +514,8 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
    +'.acts{text-align:center;margin:0 auto 26px}.acts button{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;border:0;border-radius:999px;padding:12px 30px;font:inherit;font-weight:700;cursor:pointer;margin:0 5px}'
    +'@media print{body{background:#fff}.page{box-shadow:none;margin:0;max-width:none}.acts{display:none}}'
    +'@media(max-width:640px){.podium{grid-template-columns:1fr}.pod.p1{order:1}.pod.p2{order:2}.pod.p3{order:3}}'
-   +'</style></head><body><div class="page">'
-   +'<div class="head"><img src="'+logo+'" alt="غرس" onerror="this.remove()"><h1>تقرير تقييم المعلمين</h1><p>برنامج غرس الطلابية — المشرف الإداري</p><p>'+esc(P.value)+' — '+esc(R.value)+'</p></div>'
+   +GP.css+'</style></head><body><div class="page">'
+   +GP.head
    +'<div class="body"><div class="stats">'
    +'<div class="stat"><b>'+AR(rows.length)+' / '+AR(teachers.length)+'</b><span>معلمًا تم تقييمهم</span></div>'
    +'<div class="stat"><b>'+AR(Math.round(avg*10)/10)+'</b><span>متوسط الدرجات من 100</span></div>'
@@ -528,7 +525,7 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
    +(list?'<table><tbody>'+list+'</tbody></table>':'')
    +(rest.length?'<div class="rest"><h2>لم يُقيَّموا بعد</h2><div class="chips">'+rest.map(t=>'<span class="chip">'+esc(t)+'</span>').join('')+'</div></div>':'')
    +'<div class="foot"><span>المشرف الإداري: '+esc(ME.name||'')+'</span><span>'+esc(today)+'</span></div>'
-   +'</div></div><div class="acts"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div></body></html>';
+   +'</div>'+GP.foot+'</div><div class="acts"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div></body></html>';
   const w=window.open('','_blank');
   if(w){w.document.write(html);w.document.close()}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='تقرير-تقييم-المعلمين.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -555,12 +552,11 @@ window.gharsTplGet=async function(apiFn,type,nameHint){
   x.strokeStyle='rgba(253,181,21,.55)';x.lineWidth=2;
   x.beginPath();x.roundRect(34,34,W-68,H-68,36);x.stroke();
   const logoR=await loadImg(base+'gheras_w.png'),logoL=await loadImg(base+'ghars_w.png');
-  if(logoR){const h=88,w=h*logoR.width/logoR.height;x.drawImage(logoR,W-116-w,54,w,h)}
-  if(logoL){const h=88,w=h*logoL.width/logoL.height;x.drawImage(logoL,116,54,w,h)}
+  // الشعاران معًا أعلى اليسار كبقية التقارير
+  {let lx=80;if(logoL){x.drawImage(logoL,lx,60,150,150*logoL.height/logoL.width);lx+=172}if(logoR){x.fillStyle='rgba(255,255,255,.4)';x.fillRect(lx,68,2,54);x.drawImage(logoR,lx+22,65,179,179*logoR.height/logoR.width)}}
   const F=(w,s)=>w+' '+s+'px Ruqiaround,Tahoma';
   x.fillStyle='#FDB515';x.font=F(700,102);x.fillText('لوحة التميّز',W/2,148);
   x.fillStyle='#fff';x.font=F(500,45);x.fillText('لوحة تقييم المعلمين',W/2,222);
-  x.fillStyle='#FDB515';x.beginPath();x.roundRect(W/2-170,238,340,8,4);x.fill();
   const x0=320,x1=W-320;
   const styles=[
    {h:116,c:['#FFE082','#FFFAEB'],bd:'#FDB515',name:54,score:68,medal:'#F5A600',rank:'المركز الأول'},
@@ -703,14 +699,10 @@ async function openSvc(host){
    +'</tbody></table>'+(e.notes?'<p class="notes">ملاحظات: '+esc(e.notes)+'</p>':'')+'</div>'}).join('');
   const today=new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const base=location.origin+location.pathname.replace(/teacher\/.*$/,'');
-  const logo=base+'assets/img/ghars_h.png';
+  const GP=gharsPage(base,'تقرير تقييم الخدمات المساندة','برنامج غرس – جمعية غراس لتنمية الطفل',esc(P.value)+' — '+esc(Dt.value||todayStr()));
   const html='<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير تقييم الخدمات المساندة — '+esc(Dt.value||todayStr())+'</title><style>'
-   +'@font-face{font-family:Ruqiaround;src:url("'+base+'assets/fonts/RUQIAROUND-BOLD.OTF") format("opentype");font-weight:700}'
    +'*{box-sizing:border-box}body{margin:0;background:#EEF3F8;color:#283370;font-family:Tahoma,Arial,sans-serif}'
    +'.page{max-width:900px;margin:24px auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px rgba(40,51,112,.18)}'
-   +'.head{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;text-align:center;padding:30px 20px 24px;position:relative}'
-   +'.head img{height:64px;background:#fff;border-radius:14px;padding:6px 14px}.head h1{margin:14px 0 4px;font-size:32px;font-family:Ruqiaround,Tahoma}.head p{margin:2px 0;opacity:.92;font-weight:700}'
-   +'.gold{width:170px;height:6px;background:#FDB515;border-radius:999px;margin:14px auto 0}'
    +'.body{padding:24px 28px 30px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}'
    +'.stat{background:#EEF3F8;border:2px solid #D9E2EE;border-radius:16px;text-align:center;padding:14px 8px}.stat b{display:block;font-size:26px;color:#0AA4AD}.stat span{font-weight:700;color:#4a5488;font-size:14px}'
    +'h2{font-size:21px;margin:22px 0 14px;border-inline-start:6px solid #FDB515;padding-inline-start:10px;font-family:Ruqiaround,Tahoma}'
@@ -727,8 +719,8 @@ async function openSvc(host){
    +'.foot{margin-top:28px;border-top:2px dashed #D9E2EE;padding-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#4a5488;font-weight:700;font-size:14px}'
    +'.acts{text-align:center;margin:0 auto 26px}.acts button{background:linear-gradient(135deg,#283370,#0AA4AD);color:#fff;border:0;border-radius:999px;padding:12px 30px;font:inherit;font-weight:700;cursor:pointer}'
    +'@media print{body{background:#fff}.page{box-shadow:none;margin:0;max-width:none}.acts{display:none}}@media(max-width:640px){.podium{grid-template-columns:1fr}.pod.p1{order:1}.pod.p2{order:2}.pod.p3{order:3}}'
-   +'</style></head><body><div class="page">'
-   +'<div class="head"><img src="'+logo+'" alt="غرس" onerror="this.remove()"><h1>تقرير تقييم الخدمات المساندة</h1><p>برنامج غرس الطلابية</p><p>'+esc(P.value)+' — '+esc(Dt.value||todayStr())+'</p><div class="gold"></div></div><div class="body">'
+   +GP.css+'</style></head><body><div class="page">'
+   +GP.head+'<div class="body">'
    +'<div class="stats"><div class="stat"><b>'+AR(rows.length)+' / '+AR(staff.length)+'</b><span>موظفًا تم تقييمهم</span></div>'
    +'<div class="stat"><b>'+AR(Math.round(avg*10)/10)+'٪</b><span>متوسط نسبة الإنجاز</span></div>'
    +'<div class="stat"><b>'+AR(rows[0].total)+'٪</b><span>أعلى نسبة إنجاز — '+esc(rows[0].staff)+'</span></div>'
@@ -738,7 +730,7 @@ async function openSvc(host){
    +'<h2>📋 تفاصيل مهام كل موظف</h2>'+details
    +(rest.length?'<h2>لم يُقيَّموا بعد</h2><div class="chips">'+rest.map(n=>'<span class="chip">'+esc(n)+'</span>').join('')+'</div>':'')
    +'<div class="foot"><span>المقيّم: '+esc(ME.name||'')+'</span><span>'+esc(today)+'</span></div>'
-   +'</div></div><div class="acts"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div></body></html>';
+   +'</div>'+GP.foot+'</div><div class="acts"><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div></body></html>';
   const w=window.open('','_blank');
   if(w){w.document.write(html);w.document.close()}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='تقرير-تقييم-الخدمات-المساندة.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}};
@@ -790,7 +782,7 @@ const Att=(()=>{
   <div class="acts"><p>${st.done===D.classes.length?'✓ اكتمل تحضير جميع الفصول':'بعد الانتهاء من تحضير جميع الفصول'}</p><div class="row2">${D.full?'<button class="btn g" id="drep">تحميل تقرير اليوم (صورة)</button>':''}${D.full?`<button class="btn ${st.done===D.classes.length?'wa':'g'}" id="wa">إرسال رسائل الغياب (واتساب)</button>`:''}</div></div>`;
   bindDate();H.querySelectorAll('.cl').forEach(b=>b.onclick=()=>klass(+b.dataset.i));
   const dr=H.querySelector('#drep');if(dr)dr.onclick=dailyReport;const w=H.querySelector('#wa');if(w)w.onclick=waList}
- function libRep(){return window.GharsRep?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='../assets/att-report.js?v=4';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+ function libRep(){return window.GharsRep?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='../assets/att-report.js?v=5';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
  async function dailyReport(e){const b=e.currentTarget,t=b.textContent;b.disabled=true;b.textContent='جارٍ تجهيز التقرير...';
   try{await libRep();const x=dt();await GharsRep.dailyPng(D,{title:D.dailyTitle||'تقرير الحضور اليومي',dateText:dl(x),by:ME.name},'ghars-attendance-'+(x?x.label.replace(/[^0-9]+/g,'-'):'day'))}catch(err){toast('تعذّر تجهيز التقرير، حاول مرة أخرى',1)}b.disabled=false;b.textContent=t}
  function modal(html){const m=el('div','modal');m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m)m.remove()});return m}
@@ -875,7 +867,7 @@ const Tq=(()=>{
   H.querySelectorAll('.cl').forEach(b=>b.onclick=()=>klass(+b.dataset.i));bindRep()}
  // ===== التقرير العام (المشرف) =====
  const repBox=()=>`<div class="tqrep"><p>📊 التقرير العام لقياس المستوى (للمدير والمشرف التعليمي)</p><div class="row2"><select id="tqPer" aria-label="مدة التقرير"><option value="1">اليوم</option><option value="7" selected>آخر ٧ أيام</option><option value="30">آخر ٣٠ يومًا</option><option value="term">الفصل الدراسي كاملًا</option></select><button class="btn" id="tqRep">تحميل التقرير العام PDF</button></div></div>`;
- const lib=()=>window.TqRep?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='../assets/tq-report.js?v=id1';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+ const lib=()=>window.TqRep?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='../assets/tq-report.js?v=id2';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
  function keyBack(n){const d=new Date(Date.now()-n*864e5);try{const p=Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(d).map(x=>[x.type,x.value]));return parseInt(p.year)+'-'+String(p.month).padStart(2,'0')+'-'+String(p.day).padStart(2,'0')+'هـ'}catch(e){return ''}}
  function bindRep(){const b=H.querySelector('#tqRep');if(!b)return;b.onclick=async()=>{const per=H.querySelector('#tqPer').value,t=b.textContent;b.disabled=true;b.textContent='جارٍ تجهيز التقرير...';
   try{const q=per==='term'?{term:D.term}:{from:keyBack(+per-1),to:D.date.key};const r=await api('tq.report',q);await lib();
