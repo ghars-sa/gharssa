@@ -363,7 +363,7 @@ function watch(ctx) { css();
 
 /* ================= التقارير PDF ================= */
 let kit = null;
-function lib() { return kit || (kit = new Promise((ok, no) => { if (window.TqRep && TqRep.start) return ok(); const s = document.createElement('script'); s.src = BASE + 'tq-report.js?v=id1'; s.onload = ok; s.onerror = () => { kit = null; no(new Error('lib')); }; document.head.appendChild(s); })); }
+function lib() { return kit || (kit = new Promise((ok, no) => { if (window.TqRep && TqRep.start) return ok(); const s = document.createElement('script'); s.src = BASE + 'tq-report.js?v=id2'; s.onload = ok; s.onerror = () => { kit = null; no(new Error('lib')); }; document.head.appendChild(s); })); }
 const W = 1240, M = 70, NAVY = '#283370', SOFT = '#4a5488', SUB = 'برنامج غرس – جمعية غراس لتنمية الطفل';
 const gCell = (d, g) => (X, Y, w, h) => { const c = gOf(g) || [NOT, 0, '#EEF3F8', SOFT]; const k = Math.min(34, h - 6), f = k < 30 ? 16 : 19; d.font(f, 700); const tw = d.x.measureText(c[0]).width + 30; d.rr(X + w - 14 - tw, Y + h / 2 - k / 2, tw, k, k / 2, c[2]); d.T(c[0], X + w - 29, Y + h / 2, f, 700, c[3]); };
 function kpi(d, R, n, first) {
