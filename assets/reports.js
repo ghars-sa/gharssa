@@ -58,7 +58,7 @@
       box.querySelector('.rp-back').onclick = home; return;
     }
     var lib = new Promise(function (ok, no) {
-      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=28'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
+      var sc = D.createElement('script'); sc.src = DIR + 'hw.js?v=29'; sc.onload = ok; sc.onerror = no; D.head.appendChild(sc); });
     lib.then(function () {
       box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button>' +
         '<div class="rp-kid"><div class="rp-bar"><h2>واجب اليوم 📚</h2><div class="rp-dl"><button class="btn y" type="button" id="rpHwDl">⬇ تحميل صورة الواجب</button></div></div>' +
@@ -73,7 +73,7 @@
   // رسومات الهوية أولًا، ثم الملف المطلوب
   function js(f, name) {
     var one = function (u, n) { return window[n] ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + u; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); };
-    return one('ghars-id.js?v=1', 'GharsID').then(function () { return f && one(f, name); });
+    return one('ghars-id.js?v=2', 'GharsID').then(function () { return f && one(f, name); });
   }
   function survey(kids, r, back) {
     var go = function () {
@@ -81,7 +81,7 @@
         send: function (k, a) { return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'cert.survey', code: lastCode, child: k.name, teacher: k.teacher, a1: a }) }).then(function (x) { return x.json(); }); },
         done: function (n) { showCert(n, true); } });
     };
-    js('survey.js?v=3', 'GharsSurvey').then(go, function () { form('تعذّر فتح الاستبيان، تأكد من الإنترنت وحاول مرة أخرى'); });
+    js('survey.js?v=4', 'GharsSurvey').then(go, function () { form('تعذّر فتح الاستبيان، تأكد من الإنترنت وحاول مرة أخرى'); });
   }
   function ID(n, c) { return window.GharsID ? GharsID.svg(n, c) : ''; }
   function ctHead() { return CERT ? '<div class="rp-ci" aria-hidden="true">' + ID('cert', '#283370') + '</div>' : ''; }
@@ -101,7 +101,7 @@
       box.querySelector('.rp-back').onclick = home; return;
     }
     var year = r.year || '', sem = r.semester || r.term || '', reason = r.reason || '';
-    box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button>' + (sent ? '<div class="rp-thx" role="status"><i>' + ID('flower', '#fff') + '</i><div>أزهرت الغرسة، شكرًا لكم<small>الشهادة جاهزة، حمّلوها من الزر بالأسفل</small></div></div>' : '') + r.kids.map(function (k, i) {
+    box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button>' + (sent ? '<div class="rp-thx" role="status"><i>' + ID('flower', '#fff') + '</i><div>شكرًا لكم، وصلتنا إجاباتكم<small>الشهادة جاهزة، حمّلوها من الزر بالأسفل</small></div></div>' : '') + r.kids.map(function (k, i) {
       if (k.sv === false) return '<div class="rp-lock"><b>' + ID('pot', '#0AA4AD') + '</b><div><h2>شهادة ' + esc(k.name) + '</h2><p>بقي استبيان قصير لتُفتح</p></div><button class="btn y" type="button" data-open="' + i + '">افتح الشهادة</button></div>';
       return '<div class="rp-kid"><div class="rp-bar"><h2>شهادة ' + esc(k.name) + '</h2><div class="rp-dl"><button class="btn y" type="button" data-cert="' + i + '">⬇ تحميل الشهادة</button><small data-certmsg="' + i + '"></small></div></div><div data-certprev="' + i + '"><p style="text-align:center;color:#4a5488">جارٍ تجهيز الشهادة...</p></div></div>';
     }).join('');
@@ -211,7 +211,7 @@
     fit(); setTimeout(fit, 400); window.scrollTo(0, box.getBoundingClientRect().top + window.scrollY - 90);
   }
   /* ===== تقرير قياس المستوى ===== */
-  function tqLib() { return window.TqRep ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + 'tq-report.js?v=id1'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
+  function tqLib() { return window.TqRep ? Promise.resolve() : new Promise(function (ok, no) { var s = D.createElement('script'); s.src = DIR + 'tq-report.js?v=id2'; s.onload = ok; s.onerror = no; D.head.appendChild(s); }); }
   function showTq(r) {
     if (!r.kids.length) {
       box.innerHTML = '<button class="rp-back" type="button">' + BK + '</button><div class="rp-form"><h2>تقرير قياس المستوى</h2><p>لم يُقيَّم ابنكم في قياس المستوى بعد 🌱<br>سيظهر التقرير هنا بعد أول تقييم من المعلم بإذن الله.</p></div>';
