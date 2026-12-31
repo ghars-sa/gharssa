@@ -138,8 +138,16 @@
      "href": "tarbawiyat.html",
      "color": "t-sky",
      "icon": "tree"
+    },
+    {
+     "title": "مسابقات غرس",
+     "desc": "لوحة المتصدرين وغرسة كل بطل",
+     "href": "competitions.html",
+     "color": "t-red",
+     "icon": "cup"
     }
-   ]
+   ],
+   "cols": 4
   },
   {
    "id": "regcta",
