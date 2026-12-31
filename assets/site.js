@@ -39,7 +39,7 @@ function shell(C,title,body){
  if(PG==='register'||PG==='reports'||PG==='cert'){const l=D.createElement('script');l.src=R+'assets/loader.js?v=1';l.async=false;B.appendChild(l)}
  if(PG==='register'){window.GHARS_API=C.letters;const g=D.createElement('script');g.src=R+'assets/register.js?v=9';B.appendChild(g)}
  if(PG==='reports'||PG==='cert'){window.GHARS_API=C.letters;const a=D.createElement('script');a.src=R+'assets/att-report.js?v=5';a.onload=()=>{const h=D.createElement('script');h.src=R+'assets/reports.js?v=34';B.appendChild(h)};B.appendChild(a)}
- if(PG==='comps'){window.GHARS_API=C.letters;const g=D.createElement('script');g.src=R+'assets/board.js?v=1';B.appendChild(g)}
+ if(PG==='comps'){window.GHARS_API=C.letters;const g=D.createElement('script');g.src=R+'assets/board.js?v=2';B.appendChild(g)}
  if(window.grosHomeMount)window.grosHomeMount();else if(PG==='home'||PG==='gros'){const g=D.createElement('script');g.src=R+'assets/gros.js?v=2';g.onload=()=>{const h=D.createElement('script');h.src=R+'assets/gros-home.js?v=5';B.appendChild(h)};B.appendChild(g)}}
 const lvCards=(C,big)=>C.levels.filter(L=>L.show!==false).map(L=>`<a class="lv c-${esc(L.color)}" href="${R}level-${L.n}.html"><span class="num">${ar(L.n)}</span><b>${esc(L.name)}</b><span>${esc(L.stage)}</span></a>`).join('');
 const SEC={
