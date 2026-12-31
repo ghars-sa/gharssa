@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>تجربة تقييم المسابقة | برنامج غرس</title>
+<link rel="icon" href="assets/img/icon.png">
+<link rel="preload" href="assets/fonts/Ruqiaround-Bold.otf" as="font" type="font/otf" crossorigin>
+<style>
+@font-face{font-family:"Ruqiaround";src:url(assets/fonts/Ruqiaround-Bold.otf) format("opentype");font-weight:700}
+@font-face{font-family:"Ruqiaround";src:url(assets/fonts/Ruqiaround-Medium.otf) format("opentype");font-weight:500}
+:root{--navy:#283370;--sky:#0AA4AD;--red:#DE4A52;--yellow:#FDB515;--mist:#EEF3F8;--line:#D9E2EE;--soft:#4a5488;--grad:linear-gradient(135deg,#283370,#0AA4AD);--f:"Ruqiaround",Tahoma,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--mist);color:var(--navy);font:500 16px/1.6 var(--f);min-height:100vh}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.brand{background:var(--navy);display:flex;justify-content:center;align-items:center;gap:28px;padding:14px}.brand img{height:46px}.brand .sep{width:2px;height:40px;background:#fff}
+.hero{background:var(--grad);color:#fff;padding:20px 16px;text-align:center}.hero h1{margin:0;font-size:28px;line-height:1.5}.hero p{margin:4px 0 0}
+.wrap{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
+.card{background:#fff;border-radius:24px;padding:24px 18px}.login{max-width:460px;margin:20px auto;text-align:center}.login h2{margin:0 0 6px;font-size:26px}.login p{color:var(--soft);margin:0 0 16px}
+.btn{border:0;border-radius:999px;padding:8px 22px;font-weight:700;background:var(--yellow);color:var(--navy);font-size:17px}.btn.g{background:#fff;border:2px solid var(--line);font-size:15px;padding:6px 16px}.btn:disabled{opacity:.5;cursor:default}
+.ty{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#FFF4D6;border:2px solid #F6D98A;border-radius:22px;padding:12px 16px;margin-bottom:14px}.ty p{margin:0;flex:1 1 260px;line-height:1.7}.ty b{font-size:18px}
+.tb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.tb button{border:2px solid var(--line);background:#fff;border-radius:18px;padding:11px 8px;font-weight:700;font-size:18px}.tb [aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn:focus-visible,.tb button:focus-visible{outline:3px solid #FDB515;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="brand"><img src="assets/img/gheras_w.png" alt="جمعية غراس لتنمية الطفل"><span class="sep"></span><img src="assets/img/ghars_w.png" alt="برنامج غرس"></div>
+<div class="hero"><h1>تجربة تقييم المسابقة</h1><p>قيّم الطلاب كما يقيّمهم المعلم، ثم افتح لوحة المتصدرين</p></div>
+<div class="wrap">
+<div class="ty"><p><b id="dy" role="status"></b><br>الأسماء وهمية، ولا يصل شيء إلى الجدول. تحديث الصفحة يعيد التجربة من أولها.</p><button class="btn" type="button" id="nx">اليوم التالي</button><button class="btn g" type="button" id="z">ابدأ بلا درجات</button></div>
+<div class="tb" role="group" aria-label="الواجهة"><button type="button" data-w="t" aria-pressed="true">شاشة المعلم</button><button type="button" data-w="b" aria-pressed="false">لوحة المتصدرين</button></div>
+<div id="tv"></div>
+<div id="bw" hidden><div id="cpBoard"></div></div>
+</div>
+<script>
+/* تجربة محلية: الشاشتان الحقيقيتان نفسهما، والخادم هنا في ذاكرة الصفحة فقط */
+(function(){
+var C={"title": "مسابقة غراس لحفظ القرآن", "date": "٢٥ رجب – ٧ شعبان ١٤٤٨هـ", "days": ["2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-10", "2027-01-11", "2027-01-12", "2027-01-13", "2027-01-14"], "plan": {"L": ["الفاتحة والناس", "الفلق والإخلاص", "المسد والنصر", "الكافرون والكوثر", "الماعون وقريش", "الفيل والهمزة", "العصر والتكاثر", "القارعة", "العاديات", "الزلزلة"], "H": ["البينة الآيات ١ إلى ٤", "البينة الآيات ٥ إلى ٨", "القدر", "العلق الآيات ١ إلى ١٠", "العلق الآيات ١١ إلى ١٩", "التين", "الشرح", "الضحى", "الليل الآيات ١ إلى ١٢", "الليل الآيات ١٣ إلى ٢١"], "M": ["عبس الآيات ١ إلى ١٤", "عبس الآيات ١٥ إلى ٢٨", "عبس الآيات ٢٩ إلى ٤٢", "النازعات الآيات ١ إلى ١٢", "النازعات الآيات ١٣ إلى ٢٤", "النازعات الآيات ٢٥ إلى ٣٦", "النازعات الآيات ٣٧ إلى ٤٦", "النبإ الآيات ١ إلى ١٤", "النبإ الآيات ١٥ إلى ٢٨", "النبإ الآيات ٢٩ إلى ٤٠"], "S": ["عبس الآيات ١ إلى ١٤", "عبس الآيات ١٥ إلى ٢٨", "عبس الآيات ٢٩ إلى ٤٢", "النازعات الآيات ١ إلى ١٢", "النازعات الآيات ١٣ إلى ٢٤", "النازعات الآيات ٢٥ إلى ٣٦", "النازعات الآيات ٣٧ إلى ٤٦", "النبإ الآيات ١ إلى ١٤", "النبإ الآيات ١٥ إلى ٢٨", "النبإ الآيات ٢٩ إلى ٤٠"]}, "stages": [{"name": "مرحلة الحروف", "cat": "L"}, {"name": "مرحلة الحركات", "cat": "H"}, {"name": "مرحلة المدود والتنوينات", "cat": "M"}, {"name": "مرحلة السكون والشدات", "cat": "S"}]},$=function(i){return document.getElementById(i)},AR=function(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})};
+var T='معلم التجربة',K=[['عمر الزيتون','L',[10,9]],['بدر الياسمين','L',[8,10]],['سعد الريحان','H',[9,9]],['خالد الورد','H',[7,-1]],['فهد النخيل','M',[10,10]],['ياسر السنبل','M',[9,8]],['نايف الغصن','S',[10,8]],['ماجد البستان','S',[6,9]]].map(function(k){var m={};k[2].forEach(function(v,i){m[C.days[i]]=v});return{name:k[0],cat:k[1],stage:C.stages.filter(function(s){return s.cat===k[1]})[0].name,teacher:T,m:m}});
+var now=2,copy=function(x){return JSON.parse(JSON.stringify(x))};
+function raw(a,q){
+ if(a==='comp.tsave')q.rows.forEach(function(r){K.forEach(function(k){if(k.name===r.name){if(r.v===null)delete k.m[q.day];else k.m[q.day]=r.v}})});
+ return new Promise(function(ok){setTimeout(function(){ok(copy({ok:true,today:C.days[now],per:10,all:false,list:[{id:'try',title:C.title,days:C.days,plan:C.plan,board:false,kids:K}]}))},a==='comp.tsave'?350:0)});
+}
+function board(){var L=K.filter(function(k){return Object.keys(k.m).some(function(d){return k.m[d]>=0})}).map(function(k){var s=C.days.map(function(d){return k.m[d]>=0?k.m[d]:null});return{n:k.name,c:k.cat,s:s,t:s.reduce(function(a,b){return a+(b||0)},0)}}).sort(function(a,b){return b.t-a.t||a.n.localeCompare(b.n,'ar')});return{ok:true,today:C.days[now],per:10,comps:[{id:'try',title:C.title,date:C.date,days:C.days,reg:K.length,stages:C.stages,kids:L}]}}
+window.GHARS_API='local';window.fetch=function(){return Promise.resolve({json:function(){return Promise.resolve(copy(board()))}})};
+var ctx={raw:raw,toast:function(){}};
+function day(){$('dy').textContent='أنت الآن في اليوم '+AR(now+1)+' من ١٠';$('nx').disabled=now>=9}
+function fresh(){day();GharsCompTeach.open($('tv'),ctx);document.dispatchEvent(new Event('visibilitychange'))}
+function show(w){[].forEach.call(document.querySelectorAll('[data-w]'),function(b){b.setAttribute('aria-pressed',b.dataset.w===w)});var go=function(){$('tv').hidden=w!=='t';$('bw').hidden=w!=='b';document.dispatchEvent(new Event('visibilitychange'))};w==='b'?GharsCompTeach.flush().then(go):go()}
+[].forEach.call(document.querySelectorAll('[data-w]'),function(b){b.onclick=function(){show(b.dataset.w)}});
+$('nx').onclick=function(){if(now<9){now++;fresh()}};
+$('z').onclick=function(){GharsCompTeach.flush().then(function(){now=0;K.forEach(function(k){k.m={}});fresh()})};
+addEventListener('DOMContentLoaded',fresh);
+})();
+</script>
+<script src="assets/comp-teacher.js?v=1"></script>
+<script src="assets/board.js?v=1"></script>
+</body>
+</html>
