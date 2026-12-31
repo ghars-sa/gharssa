@@ -381,3 +381,6 @@ a:focus-visible,button:focus-visible{outline:4px solid var(--yellow);outline-off
 .rc-t{flex:1;min-width:0}.rc-t b{display:block;font-size:clamp(21px,3.2vw,28px)}.rc-t small{display:block;font-size:15px;opacity:.85;line-height:1.6}
 .rc-go{background:var(--navy);color:var(--white);border-radius:14px;padding:10px 18px;font-weight:700;white-space:nowrap}
 @media (max-width:560px){.rc{flex-wrap:wrap;padding:16px}.rc-go{width:100%;text-align:center}}
+
+/* الشاشات الأضيق من 350px: بطاقات التواصل لا تخرج عن الشاشة */
+@media (max-width:350px){.cgrid{grid-template-columns:minmax(0,1fr)}.cbtn{padding:12px;gap:9px;min-width:0}.cbtn>*{min-width:0}.cbtn b{font-size:16px;overflow-wrap:anywhere}}
