@@ -898,7 +898,7 @@ async function renderCert(kid,vals){
 function fname(kid,year,sem){return (kid.name+' - '+year+' - '+sem).replace(/[\\/:*?"<>|]/g,'-')}
 async function svResults(H){if(!window.GharsSurveyAdmin)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/survey-admin.js?v=3';s.onload=s.onerror=ok;document.head.appendChild(s)});
  if(!window.GharsSurveyAdmin){H.innerHTML='<p class="help">تعذّر تحميل النتائج، حدّث الصفحة.</p>';return}return GharsSurveyAdmin.mount(H,{api:CALL,toast:toast})}
-VIEWS.comps=async function(P){if(!window.GharsCompAdmin)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/comp-admin.js?v=1';s.onload=s.onerror=ok;document.head.appendChild(s)});
+VIEWS.comps=async function(P){if(!window.GharsCompAdmin)await new Promise(function(ok){var s=document.createElement('script');s.src='../assets/comp-admin.js?v=2';s.onload=s.onerror=ok;document.head.appendChild(s)});
  if(!window.GharsCompAdmin){P.innerHTML='<p class="help">تعذّر فتح الصفحة، حدّث الصفحة وحاول مرة أخرى.</p>';return}return GharsCompAdmin.mount(P,{api:CALL,toast:toast})};
 VIEWS.certs=async function(P){
  P.innerHTML='<h2>🎓 الشهادات</h2><p class="help">أنشئ شهادات الأطفال من قالب الشهادة المعتمد في محرر التصميم. أي تغيير تعتمده هناك ينعكس هنا وعلى موقع ولي الأمر تلقائيًا.</p>'
