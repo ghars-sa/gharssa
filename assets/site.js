@@ -39,7 +39,7 @@ function shell(C,title,body){
  if(PG==='register'||PG==='reports'||PG==='cert'){const l=D.createElement('script');l.src=R+'assets/loader.js?v=1';l.async=false;B.appendChild(l)}
  if(PG==='register'){window.GHARS_API=C.letters;const g=D.createElement('script');g.src=R+'assets/register.js?v=9';B.appendChild(g)}
  if(PG==='reports'||PG==='cert'){window.GHARS_API=C.letters;const a=D.createElement('script');a.src=R+'assets/att-report.js?v=5';a.onload=()=>{const h=D.createElement('script');h.src=R+'assets/reports.js?v=34';B.appendChild(h)};B.appendChild(a)}
- if(PG==='comps'){window.GHARS_API=C.letters;const g=D.createElement('script');g.src=R+'assets/board.js?v=2';B.appendChild(g)}
+ if(PG==='comps'){window.GHARS_API=C.letters;const g=D.createElement('script');g.src=R+'assets/board.js?v=3';B.appendChild(g)}
  if(window.grosHomeMount)window.grosHomeMount();else if(PG==='home'||PG==='gros'){const g=D.createElement('script');g.src=R+'assets/gros.js?v=2';g.onload=()=>{const h=D.createElement('script');h.src=R+'assets/gros-home.js?v=5';B.appendChild(h)};B.appendChild(g)}}
 const lvCards=(C,big)=>C.levels.filter(L=>L.show!==false).map(L=>`<a class="lv c-${esc(L.color)}" href="${R}level-${L.n}.html"><span class="num">${ar(L.n)}</span><b>${esc(L.name)}</b><span>${esc(L.stage)}</span></a>`).join('');
 const SEC={
@@ -67,7 +67,7 @@ function render(C){
   shell(C,'الرئيسية',hero(`${esc(S.titlePre)} <span>${esc(S.name)}</span>`,`${esc(S.slogan)}<br><small>${esc(S.intro)}</small>`,false,cta,` data-gros="${esc(S.gros||'left')}"${S.grosSize?` style="--gw:${+S.grosSize}px"`:''}`)+C.home.map((s,i)=>s.show!==false&&SEC[s.type]?secOpt(SEC[s.type](s,C),s,i):'').join(''));return}
  if(PG==='register'){shell(C,'سجّل ابنك',hero('سجّل ابنك الآن','انضم إلى برنامج غرس.. خطوات قليلة لا تتجاوز دقيقتين',true)+'<section class="sec"><div class="wrap" id="regPage"></div></section>');return}
  if(PG==='reports'){shell(C,'التقارير',hero('التقارير','تقارير أبنائكم في برنامج غرس في مكان واحد',true)+'<section class="sec"><div class="wrap" id="repPage"></div></section>');return}
- if(PG==='comps'){shell(C,'مسابقات غرس',hero('مسابقات غرس','لوحة المتصدرين وغرسة كل بطل',true)+'<section class="sec"><div class="wrap" id="cpBoard"></div></section>');return}
+ if(PG==='comps'){shell(C,'مسابقات غرس',hero('مسابقات غرس','اختر المسابقة لترى أبطالها',true)+'<section class="sec"><div class="wrap" id="cpBoard"></div></section>');return}
  if(PG==='cert'){shell(C,'شهادة ابني',hero('شهادة ابني','شهادة ابنكم المعتمدة من برنامج غرس',true)+'<section class="sec"><div class="wrap" id="repPage"></div></section>');return}
  if(PG==='gros'){shell(C,'تعرّف على غروس',hero('تعرّف على غروس','الغرسة التي تكبر مع كل نجمة',true)+'<section class="sec"><div class="wrap" id="grosPage"></div></section>');return}
  if(PG==='levels'){shell(C,'المستويات',hero(esc(C.levelsPage.title),esc(C.levelsPage.sub),true)+`<section class="sec"><div class="wrap"><div class="lvs big">${lvCards(C)}</div></div></section>`);return}
