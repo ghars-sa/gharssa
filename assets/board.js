@@ -41,7 +41,7 @@
   function load(quiet) {
     if (!quiet) BOX.innerHTML = '<div class="lb-w"><div class="a">' + ART.quran + '</div><p><b>جارٍ التحميل...</b></p></div>';
     return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'comp.board' }) }).then(function (r) { return r.json(); }).then(function (r) {
-      if (!r.ok) throw 0; var ch = JSON.stringify(r.comps) !== JSON.stringify(R && R.comps) || r.today !== (R && R.today); R = r; if (!quiet || ch) draw();
+      if (!r.ok) throw 0; var ch = JSON.stringify(r.comps) !== JSON.stringify(R && R.comps) || r.today !== (R && R.today); R = r; if (!quiet || ch && !(window.GharsAsk && GharsAsk.busy())) draw();
     }).catch(function () { if (quiet || R) return; BOX.innerHTML = '<div class="lb-w"><h3>تعذّر فتح اللوحة</h3><p>تأكد من الإنترنت ثم حاول مرة أخرى.</p><button class="btn y" type="button">إعادة المحاولة</button></div>'; BOX.querySelector('button').onclick = function () { load(); }; });
   }
   // غصن الطفل: ورقة لكل يوم، والعلامة الكاملة عليها زهرة صفراء
@@ -85,7 +85,7 @@
     top(null);
     BOX.innerHTML = '<div class="hub">' + L.map(function (x) {
       var k = kind(x), a = x.days[0] <= now, z = now > x.days[x.days.length - 1], p = k === 'quran' ? LEAF : SP, dc = [[6, 10, 26, 6], [84, 7, 34, 8], [12, 58, 40, 7], [80, 50, 24, 5], [46, 88, 30, 9]].map(function (f) { return '<svg viewBox="0 0 24 24" style="--x:' + f[0] + '%;--y:' + f[1] + '%;--w:' + f[2] + 'px;--d:' + f[3] + 's"><path fill="#fff" d="' + p + '"/></svg>'; }).join('');
-      return '<a class="hb ' + k + '" href="#' + encodeURIComponent(x.id) + '"><span class="dc" aria-hidden="true">' + dc + '</span><span class="ar">' + (k === 'stories' ? '<span class="bb"><span><i class="bc"></i><i class="sd"></i><img src="assets/img/book-stories.jpg" width="620" height="881" alt=""></span></span>' : '<span class="pl">' + pic(x).replace('<svg ', '<svg height="224" ') + '</span>') + '</span><span class="tx"><h3>' + br(x.title) + '</h3><span class="st' + (a && !z ? ' on' : '') + '">' + (z ? 'انتهت المسابقة' : a ? 'جارية الآن' : 'تبدأ يوم ' + WD[dt(x.days[0]).getUTCDay()] + ' ' + hj(x.days[0])) + '</span><span class="en">' + (a ? (x.mode === 'stars' ? 'نجوم الأبطال' : 'لوحة المتصدرين') : 'ادخل') + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span></span></a>';
+      return '<a class="hb ' + k + '" href="#' + encodeURIComponent(x.id) + '"><span class="dc" aria-hidden="true">' + dc + '</span><span class="ar">' + (k === 'stories' ? '<span class="bb"><span><i class="bc"></i><i class="sd"></i><img src="assets/img/book-stories.jpg" width="620" height="881" alt=""></span></span>' : '<span class="pl">' + pic(x).replace('<svg ', '<svg height="224" ') + '</span>') + '</span><span class="tx"><h3>' + br(x.title) + '</h3><span class="st' + (a && !z ? ' on' : '') + '">' + (z ? 'انتهت المسابقة' : a ? 'جارية الآن' : 'تبدأ يوم ' + WD[dt(x.days[0]).getUTCDay()] + ' ' + hj(x.days[0])) + '</span><span class="en">' + (a && !z && x.ask ? 'أجب الآن' : a ? (x.mode === 'stars' ? 'نجوم الأبطال' : 'لوحة المتصدرين') : 'ادخل') + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span></span></a>';
     }).join('') + '</div>';
   }
   function route() { var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { } var L = R.comps, i = -1; L.forEach(function (x, j) { if (x.id === id) i = j; }); return L.length === 1 ? 0 : i; }
@@ -120,7 +120,15 @@
     H.innerHTML = X.map(function (x) { return '<div><b>' + AR(x[0]) + '</b><span>' + x[1] + '</span></div>'; }).join('');
   }
   function find() { var q = norm(Q), n = 0; [].forEach.call(BOX.querySelectorAll('.kr'), function (r) { var ok = !q || norm(r.querySelector('h3').textContent).indexOf(q) >= 0; r.hidden = !ok; r.classList.toggle('hit', !!q && ok); if (ok) n++; }); var e = BOX.querySelector('.lb-e'); if (e) e.hidden = !!n; }
+  // دخول البطل لأسئلة اليوم: عنصر ثابت لا يُعاد رسمه مع تحديث اللوحة
+  var AK = null;
+  function ask(c) {
+    if (!c || !c.ask) return; var p = BOX.querySelector('.lb-dy') || BOX.querySelector('.bk0'), go = function () { if (window.GharsAsk) GharsAsk.mount(AK, { api: API, id: c.id, colors: TH[kind(c)] }); };
+    if (!AK) { AK = D.createElement('section'); AK.className = 'aq'; AK.dataset.c = c.id; var s = D.createElement('script'); s.src = 'assets/comp-answer.js?v=1'; s.onload = go; D.head.appendChild(s); }
+    if (p) p.after(AK); else BOX.prepend(AK);
+  }
   function wire() {
+    ask(R.comps[ci]);
     var c = R.comps[ci], each = function (s, f) { [].forEach.call(BOX.querySelectorAll(s), f); };
     each('[data-f]', function (b) { b.onclick = function () { F = b.dataset.f; more = {}; draw(); var a = BOX.querySelector('[data-f="' + F + '"]'); a.focus({ preventScroll: true }); a.scrollIntoView({ block: 'nearest', inline: 'center' }); }; });
     each('[data-m]', function (b) { b.onclick = function () { more[b.dataset.m] = !more[b.dataset.m]; draw(); }; });
